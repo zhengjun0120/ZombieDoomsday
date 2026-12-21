@@ -20,6 +20,9 @@ crashlytics-build.properties
 # Keep every .meta under Assets
 !/[Aa]ssets/**/*.meta
 
+# Office temporary lock files
+~$*
+
 # IDE / editor files
 .vs/
 .idea/
