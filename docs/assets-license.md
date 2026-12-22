@@ -24,13 +24,14 @@
 | --- | --- | --- | --- | --- | --- | --- |
 | FNT-01 | 方舟像素字体（Ark Pixel Font）16px | 简体中文 UI/HUD 字体 | TakWolf / GitHub | 核对 SIL OFL 1.1 许可、简体中文覆盖率、TMP 生成效果；通过后记录许可文本到 `docs/licenses/` | 张宇恒 | 待确认 |
 
-## 2. 组内自制素材登记模板
+## 2. 组内自制素材登记
 
 组内自制的 PNG、字体衍生资源、音频等也要留下记录，方便验收时确认素材来源。
 
 | 编号 | 素材/文件 | 类型 | 使用位置 | 制作人 | 制作日期 | 状态/备注 |
 | --- | --- | --- | --- | --- | --- | --- |
-|  |  |  |  |  |  |  |
+| ART-01 | `docs/art/zombiedoomsday_palette_v0.2.gpl`、`.hex`、`zombiedoomsday_palette_v0.2_preview.png` | 调色板与预览图 | 美术规范、Aseprite/GIMP 导入 | 张宇恒 | 2026-12-22 | 自制；颜色表由本组设计，预览图为内部参考 |
+| ART-02 | `docs/art/zombiedoomsday_zombie_colors_v0.2_preview.png`、`docs/art/zombiedoomsday_hit_feedback_v0.2_preview.png` | 角色配色与受击反馈预览图 | 美术规范 | 张宇恒 | 2026-12-22 | 自制；角色像素为效果示意，不代表最终游戏素材 |
 
 ## 3. 许可证文本存放
 
