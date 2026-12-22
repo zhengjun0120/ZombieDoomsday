@@ -48,7 +48,7 @@
 - 子弹：`prj_bullet.png` 只有一帧；若程序直接画圆点也可以不使用该图。
 - 地板/墙体：`FloorTile.asset` 和 `WallTile.asset` 可直接用于 Tilemap；墙体已经设置为 Grid 碰撞类型，程序在墙体 Tilemap 上加 `TilemapCollider2D` 即可作为房间边界视觉。
 - 准星可选用；若使用系统光标，忽略 `ui_crosshair.png` 即可。
-- HUD 按 P0 清单不生成图片素材：程序用纯色 `Image` 块 + 内置字体/TextMeshPro 实现血条、弹药、回合数、当前武器。`ui_crosshair.png` 是可选素材。
+- HUD 按 P0 清单不生成图片素材：当前原型用 uGUI 内置字体文本 + 描边显示生命、弹药、回合数和当前武器（未额外做血条图片）。`ui_crosshair.png` 是可选素材。
 
 ## 玩家枪口说明
 
