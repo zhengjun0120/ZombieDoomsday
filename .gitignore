@@ -27,6 +27,7 @@ crashlytics-build.properties
 .vs/
 .idea/
 .vscode/
+.vsconfig
 *.csproj
 *.unityproj
 *.sln
@@ -55,3 +56,9 @@ crashlytics-build.properties
 *.aab
 *.app
 *.unitypackage
+
+# AI assistant / MCP local state (not part of the Unity project)
+/.workbuddy/
+/.claude/
+/.cursor/
+/.mcp.json
