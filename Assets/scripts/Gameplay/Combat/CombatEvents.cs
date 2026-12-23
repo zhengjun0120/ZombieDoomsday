@@ -78,4 +78,32 @@ namespace ZombieDoomsday.Gameplay.Combat
             Cost = cost;
         }
     }
+
+    /// <summary>Published once when a door opens (before AreaUnlocked for the same door).</summary>
+    public readonly struct DoorOpened
+    {
+        public readonly string DoorId;
+        public DoorOpened(string doorId) => DoorId = doorId ?? string.Empty;
+    }
+
+    /// <summary>Published once when an area becomes unlocked for the session.</summary>
+    public readonly struct AreaUnlocked
+    {
+        public readonly string AreaId;
+        public AreaUnlocked(string areaId) => AreaId = areaId ?? string.Empty;
+    }
+
+    /// <summary>Published once whenever a hatch's board count changed (tear, repair, reset).</summary>
+    public readonly struct HatchBoardsChanged
+    {
+        public readonly string HatchId;
+        public readonly int Boards;
+        public readonly int MaxBoards;
+        public HatchBoardsChanged(string hatchId, int boards, int maxBoards)
+        {
+            HatchId = hatchId ?? string.Empty;
+            Boards = boards;
+            MaxBoards = maxBoards;
+        }
+    }
 }

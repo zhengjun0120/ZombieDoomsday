@@ -60,16 +60,11 @@ namespace ZombieDoomsday.PlayModeTests
             Assert.Greater(director.ActiveZombieCount, 0, "expected at least one zombie spawn");
             Assert.AreEqual(1, director.RoundNumber);
 
-            // The zombie should close distance to the player.
+            // Map-defense behaviour: the first zombie spawns outside the boarded hatch and tears boards.
             var zombie = director.ActiveZombies[0];
-            float distanceBefore = Vector2.Distance(zombie.Position, director.PlayerPosition);
-            for (int i = 0; i < 20; i++)
-            {
-                yield return null;
-            }
-
-            float distanceAfter = Vector2.Distance(zombie.Position, director.PlayerPosition);
-            Assert.Less(distanceAfter, distanceBefore, "zombie must approach the player");
+            Assert.IsTrue(zombie.IsTearing, "with full boards the zombie must be tearing outside");
+            Assert.Less(zombie.Position.x, -13.5f, "the first zombie spawns west, outside area A");
+            yield return null;
 
             // Pause freezes both player and zombies.
             Assert.AreEqual(SessionCommandResult.Executed, root.Session.TogglePause());

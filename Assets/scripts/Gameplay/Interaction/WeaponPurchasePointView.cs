@@ -16,7 +16,6 @@ namespace ZombieDoomsday.Gameplay.Interaction
         [SerializeField] private Color placeholderColor = new Color(0.9f, 0.7f, 0.2f, 1f);
         [SerializeField] private Vector2 placeholderSize = new Vector2(1.2f, 1.2f);
 
-        private static Sprite placeholderSprite;
         private WeaponPurchasePointLogic logic;
 
         public void BindLogic(WeaponPurchasePointLogic value)
@@ -28,7 +27,7 @@ namespace ZombieDoomsday.Gameplay.Interaction
         {
             if (spriteRenderer != null && spriteRenderer.sprite == null)
             {
-                spriteRenderer.sprite = GetPlaceholderSprite();
+                spriteRenderer.sprite = RuntimePlaceholderSprite.GetSquare();
                 spriteRenderer.color = placeholderColor;
                 spriteRenderer.transform.localScale = new Vector3(placeholderSize.x, placeholderSize.y, 1f);
             }
@@ -66,24 +65,6 @@ namespace ZombieDoomsday.Gameplay.Interaction
             }
 
             return logic.TryInteract(operationId);
-        }
-
-        private static Sprite GetPlaceholderSprite()
-        {
-            if (placeholderSprite != null)
-            {
-                return placeholderSprite;
-            }
-
-            var texture = new Texture2D(1, 1, TextureFormat.RGBA32, false)
-            {
-                name = "RuntimePlaceholderSquare"
-            };
-            texture.SetPixel(0, 0, Color.white);
-            texture.Apply();
-            placeholderSprite = Sprite.Create(texture, new Rect(0f, 0f, 1f, 1f), new Vector2(0.5f, 0.5f), 1f);
-            placeholderSprite.name = "RuntimePlaceholderSquare";
-            return placeholderSprite;
         }
     }
 }

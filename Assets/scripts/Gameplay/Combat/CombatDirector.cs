@@ -1,4 +1,4 @@
-// @trace DR-34 DR-35 DR-36 DR-37 DR-42 DR-44 DR-45 DR-47 DR-48 DR-49 DR-52 DR-55 DR-58 DR-59 DR-61 DR-63 DR-68..DR-92 SYS-01 SYS-02 SYS-03 SYS-04 SYS-06 SYS-08 SYS-13
+// @trace DR-34..DR-130 SYS-01 SYS-02 SYS-03 SYS-04 SYS-05 SYS-06 SYS-07 SYS-08 SYS-13
 namespace ZombieDoomsday.Gameplay.Combat
 {
     using System.Collections.Generic;
@@ -8,8 +8,11 @@ namespace ZombieDoomsday.Gameplay.Combat
     using ZombieDoomsday.Core.Diagnostics;
     using ZombieDoomsday.Core.Events;
     using ZombieDoomsday.Core.Pooling;
+    using ZombieDoomsday.Gameplay.Boards;
     using ZombieDoomsday.Gameplay.Economy;
     using ZombieDoomsday.Gameplay.Interaction;
+    using ZombieDoomsday.Gameplay.Map;
+    using ZombieDoomsday.Gameplay.Navigation;
     using ZombieDoomsday.Gameplay.Player;
     using ZombieDoomsday.Gameplay.Rounds;
     using ZombieDoomsday.Gameplay.Stats;
@@ -21,8 +24,9 @@ namespace ZombieDoomsday.Gameplay.Combat
     /// <summary>
     /// Combat orchestrator (MonoBehaviour, runs after CompositionRoot). Owns pure rule
     /// objects (PlayerSurvival, WeaponInventory, RoundFlow, EconomyWallet, RewardService,
-    /// TransactionService, WeaponPurchasePointLogic), spawns pooled zombies and bullets,
-    /// wires session lifecycle to combat reset/teardown, rewards and publishes events.
+    /// TransactionService, WeaponPurchasePointLogic, DoorLogic, HatchBoardRuntime,
+    /// NavigationGrid, MapSpawnSelector), spawns pooled zombies and bullets, wires session
+    /// lifecycle to combat/map reset and teardown, rewards and publishes events.
     /// </summary>
     [DisallowMultipleComponent]
     [DefaultExecutionOrder(0)]
@@ -36,19 +40,28 @@ namespace ZombieDoomsday.Gameplay.Combat
         [SerializeField] private ZombieConfigAsset zombieConfig;
         [SerializeField] private RoundConfigAsset roundConfig;
         [SerializeField] private WeaponConfigAsset buyPointWeaponConfig;
+        [SerializeField] private MapConfigAsset mapConfig;
 
         [Header("Scene wiring")]
         [SerializeField] private PlayerView playerView;
         [SerializeField] private ZombieView zombiePrefab;
         [SerializeField] private BulletView bulletPrefab;
-        [SerializeField] private Transform[] spawnPoints;
         [SerializeField] private CombatHudView hud;
         [SerializeField] private WeaponPurchasePointView purchasePointView;
         [SerializeField] private InteractionController interactionController;
+        [SerializeField] private DoorView[] doorViews;
+        [SerializeField] private SpawnHatchView[] hatchViews;
 
         private readonly List<ZombieView> activeZombies = new List<ZombieView>();
         private readonly List<BulletView> activeBullets = new List<BulletView>();
         private readonly List<EventSubscription> subscriptions = new List<EventSubscription>();
+
+        private readonly Dictionary<string, DoorLogic> doorLogics = new Dictionary<string, DoorLogic>();
+        private readonly Dictionary<string, DoorView> doorViewsById = new Dictionary<string, DoorView>();
+        private readonly Dictionary<string, HatchBoardRuntime> hatchRuntimes = new Dictionary<string, HatchBoardRuntime>();
+        private readonly Dictionary<string, SpawnHatchView> hatchViewsById = new Dictionary<string, SpawnHatchView>();
+        private readonly HashSet<string> unlockedAreas = new HashSet<string>();
+        private readonly MapSpawnSelector spawnSelector = new MapSpawnSelector();
 
         private CompositionRoot root;
         private IEventBus bus;
@@ -58,6 +71,7 @@ namespace ZombieDoomsday.Gameplay.Combat
 
         private PlayerDefinition playerDef;
         private ZombieDefinition zombieDef;
+        private MapDefinition mapDef;
         private StatBlock playerStats;
         private PlayerSurvival player;
         private WeaponInventory inventory;
@@ -67,9 +81,9 @@ namespace ZombieDoomsday.Gameplay.Combat
         private RewardService rewards;
         private TransactionService transactions;
         private WeaponPurchasePointLogic purchaseLogic;
+        private NavigationGrid navigation;
 
         private Vector2 playerSpawnPosition;
-        private int nextSpawnPointIndex;
         private long nextZombieUid;
         private long nextBulletUid;
         private bool runActive;
@@ -94,6 +108,24 @@ namespace ZombieDoomsday.Gameplay.Combat
         public int Score => wallet != null ? wallet.Score : 0;
         public int Gold => wallet != null ? wallet.Gold : 0;
         public InteractionPrompt CurrentPrompt => interactionController != null ? interactionController.CurrentPrompt : default;
+
+        public NavigationGrid Navigation => navigation;
+        public IReadOnlyList<HatchDefinition> EligibleHatches => spawnSelector.Slots;
+
+        public bool IsAreaUnlocked(string areaId)
+        {
+            return !string.IsNullOrEmpty(areaId) && unlockedAreas.Contains(areaId);
+        }
+
+        public bool IsDoorOpen(string doorId)
+        {
+            return !string.IsNullOrEmpty(doorId) && doorLogics.TryGetValue(doorId, out var logic) && logic.IsOpen;
+        }
+
+        public int GetHatchBoards(string hatchId)
+        {
+            return !string.IsNullOrEmpty(hatchId) && hatchRuntimes.TryGetValue(hatchId, out var runtime) ? runtime.Boards : -1;
+        }
 
         private void Awake()
         {
@@ -143,6 +175,11 @@ namespace ZombieDoomsday.Gameplay.Combat
 
             if (root.Session.CurrentPhase != SessionPhase.Running)
             {
+                if (interactionController != null)
+                {
+                    interactionController.CancelHold();
+                }
+
                 return;
             }
 
@@ -185,7 +222,9 @@ namespace ZombieDoomsday.Gameplay.Combat
 
             if (interactionController != null && playerView != null)
             {
-                TransactionOutcome outcome = interactionController.Tick(playerView.Position, input.InteractPressed);
+                bool playerMoved = input.Move.sqrMagnitude > 0.0001f;
+                TransactionOutcome outcome = interactionController.Tick(
+                    playerView.Position, input.InteractPressed, input.InteractHeld, dt, playerMoved);
                 if (outcome.IsSuccess)
                 {
                     PublishWallet();
@@ -224,13 +263,13 @@ namespace ZombieDoomsday.Gameplay.Combat
         private bool ValidateAndLoadConfigs()
         {
             if (playerConfig == null || zombieConfig == null || roundConfig == null || buyPointWeaponConfig == null
-                || initialWeapons == null || initialWeapons.Length == 0)
+                || mapConfig == null || initialWeapons == null || initialWeapons.Length == 0)
             {
                 GameLog.Error(GameLog.Config, "CombatDirector configs missing; run menu ZombieDoomsday/Combat/Generate Combat Scene And Configs");
                 return false;
             }
 
-            var assets = new List<RuntimeConfigAsset> { playerConfig, zombieConfig, roundConfig, buyPointWeaponConfig };
+            var assets = new List<RuntimeConfigAsset> { playerConfig, zombieConfig, roundConfig, buyPointWeaponConfig, mapConfig };
             for (int i = 0; i < initialWeapons.Length; i++)
             {
                 if (initialWeapons[i] == null)
@@ -254,6 +293,7 @@ namespace ZombieDoomsday.Gameplay.Combat
 
             playerDef = playerConfig.ToDefinition();
             zombieDef = zombieConfig.ToDefinition();
+            mapDef = mapConfig.ToDefinition();
             return true;
         }
 
@@ -290,6 +330,8 @@ namespace ZombieDoomsday.Gameplay.Combat
                 purchasePointView.BindLogic(purchaseLogic);
             }
 
+            BuildMapRuntime();
+
             if (interactionController != null)
             {
                 interactionController.BindForSession();
@@ -300,7 +342,6 @@ namespace ZombieDoomsday.Gameplay.Combat
             roundFlow.RoundCleared += OnRoundCleared;
             roundFlow.IntermissionStarted += OnIntermissionStarted;
 
-            nextSpawnPointIndex = 0;
             nextZombieUid = 0;
             nextBulletUid = 0;
             if (playerView != null)
@@ -310,6 +351,72 @@ namespace ZombieDoomsday.Gameplay.Combat
 
             runActive = true;
             roundFlow.StartNewSession();
+        }
+
+        private void BuildMapRuntime()
+        {
+            navigation = mapDef.CreateNavigationGrid();
+
+            unlockedAreas.Clear();
+            for (int i = 0; i < mapDef.Areas.Length; i++)
+            {
+                if (mapDef.Areas[i].InitiallyUnlocked)
+                {
+                    unlockedAreas.Add(mapDef.Areas[i].Id);
+                }
+            }
+
+            doorLogics.Clear();
+            doorViewsById.Clear();
+            if (doorViews != null)
+            {
+                for (int i = 0; i < doorViews.Length; i++)
+                {
+                    if (doorViews[i] != null && !string.IsNullOrEmpty(doorViews[i].DoorId))
+                    {
+                        doorViewsById[doorViews[i].DoorId] = doorViews[i];
+                    }
+                }
+            }
+
+            for (int i = 0; i < mapDef.Doors.Length; i++)
+            {
+                DoorDefinition doorDef = mapDef.Doors[i];
+                string doorId = doorDef.Id;
+                var logic = new DoorLogic(doorDef, transactions, wallet, () => OnDoorOpened(doorId));
+                doorLogics[doorId] = logic;
+                if (doorViewsById.TryGetValue(doorId, out var view))
+                {
+                    view.Bind(logic);
+                }
+            }
+
+            hatchRuntimes.Clear();
+            hatchViewsById.Clear();
+            if (hatchViews != null)
+            {
+                for (int i = 0; i < hatchViews.Length; i++)
+                {
+                    if (hatchViews[i] != null && !string.IsNullOrEmpty(hatchViews[i].HatchId))
+                    {
+                        hatchViewsById[hatchViews[i].HatchId] = hatchViews[i];
+                    }
+                }
+            }
+
+            for (int i = 0; i < mapDef.Hatches.Length; i++)
+            {
+                HatchDefinition hatchDef = mapDef.Hatches[i];
+                string hatchId = hatchDef.Id;
+                var runtime = new HatchBoardRuntime(hatchDef, rewards, (boards, max) => OnHatchBoardsChanged(hatchId, boards, max));
+                hatchRuntimes[hatchId] = runtime;
+                if (hatchViewsById.TryGetValue(hatchId, out var view))
+                {
+                    view.Bind(runtime, unlockedAreas.Contains(hatchDef.AreaId));
+                }
+            }
+
+            spawnSelector.Clear();
         }
 
         private void Teardown()
@@ -361,6 +468,28 @@ namespace ZombieDoomsday.Gameplay.Combat
                 purchasePointView.BindLogic(null);
             }
 
+            foreach (var view in doorViewsById.Values)
+            {
+                if (view != null)
+                {
+                    view.Bind(null);
+                }
+            }
+
+            foreach (var view in hatchViewsById.Values)
+            {
+                if (view != null)
+                {
+                    view.Bind(null, false);
+                }
+            }
+
+            doorLogics.Clear();
+            hatchRuntimes.Clear();
+            unlockedAreas.Clear();
+            spawnSelector.Clear();
+            navigation = null;
+
             if (playerView != null)
             {
                 playerView.SetVisible(false);
@@ -378,6 +507,7 @@ namespace ZombieDoomsday.Gameplay.Combat
 
         private void OnRoundStarted(int round)
         {
+            spawnSelector.BeginRound(mapDef.Hatches, unlockedAreas);
             bus.Publish(new RoundStarted(round));
         }
 
@@ -389,6 +519,71 @@ namespace ZombieDoomsday.Gameplay.Combat
         private void OnIntermissionStarted(int nextRound, float seconds)
         {
             bus.Publish(new IntermissionStarted(nextRound, seconds));
+        }
+
+        private void OnDoorOpened(string doorId)
+        {
+            if (!doorLogics.TryGetValue(doorId, out var logic))
+            {
+                return;
+            }
+
+            DoorDefinition doorDef = logic.Definition;
+            if (navigation != null)
+            {
+                for (int i = 0; i < doorDef.GridCells.Length; i++)
+                {
+                    Vector2Int cell = doorDef.GridCells[i];
+                    navigation.SetWalkable(cell.x, cell.y, true);
+                }
+            }
+
+            bool newlyUnlocked = !string.IsNullOrEmpty(doorDef.UnlocksAreaId) && unlockedAreas.Add(doorDef.UnlocksAreaId);
+            if (newlyUnlocked)
+            {
+                for (int i = 0; i < mapDef.Hatches.Length; i++)
+                {
+                    if (mapDef.Hatches[i].AreaId == doorDef.UnlocksAreaId
+                        && hatchViewsById.TryGetValue(mapDef.Hatches[i].Id, out var hatchView))
+                    {
+                        hatchView.SetAreaUnlocked(true);
+                    }
+                }
+            }
+
+            bus.Publish(new DoorOpened(doorId));
+            if (newlyUnlocked)
+            {
+                bus.Publish(new AreaUnlocked(doorDef.UnlocksAreaId));
+            }
+
+            GameLog.Info(GameLog.Session, "door opened: " + doorId + " -> area unlocked: " + doorDef.UnlocksAreaId);
+        }
+
+        private void OnHatchBoardsChanged(string hatchId, int boards, int maxBoards)
+        {
+            if (navigation != null && mapDef != null)
+            {
+                for (int i = 0; i < mapDef.Hatches.Length; i++)
+                {
+                    if (mapDef.Hatches[i].Id == hatchId)
+                    {
+                        Vector2Int cell = mapDef.Hatches[i].ExitCell;
+                        navigation.SetWalkable(cell.x, cell.y, boards <= 0);
+                        break;
+                    }
+                }
+            }
+
+            if (hatchViewsById.TryGetValue(hatchId, out var view))
+            {
+                view.RefreshVisuals();
+            }
+
+            if (bus != null)
+            {
+                bus.Publish(new HatchBoardsChanged(hatchId, boards, maxBoards));
+            }
         }
 
         private void PublishWallet()
@@ -422,13 +617,17 @@ namespace ZombieDoomsday.Gameplay.Combat
 
         private void SpawnZombie(RoundDefinition definition)
         {
-            if (zombiePool == null || spawnPoints == null || spawnPoints.Length == 0 || zombiePrefab == null || playerView == null)
+            if (zombiePool == null || zombiePrefab == null || playerView == null || navigation == null)
             {
                 return;
             }
 
-            Vector3 point = spawnPoints[nextSpawnPointIndex % spawnPoints.Length].position;
-            nextSpawnPointIndex++;
+            if (!spawnSelector.TryGetNext(out HatchDefinition hatchDef))
+            {
+                return;
+            }
+
+            hatchRuntimes.TryGetValue(hatchDef.Id, out HatchBoardRuntime hatchRuntime);
             long spawnUid = ++nextZombieUid;
             var jitter = new Vector2(Random.Range(-0.25f, 0.25f), Random.Range(-0.25f, 0.25f));
             ZombieView view = zombiePool.Get();
@@ -436,7 +635,10 @@ namespace ZombieDoomsday.Gameplay.Combat
                 zombieDef,
                 definition.HealthMultiplier,
                 definition.SpeedMultiplier,
-                new Vector2(point.x, point.y) + jitter,
+                hatchDef.SpawnPosition + jitter,
+                hatchDef.TearPosition,
+                hatchRuntime,
+                navigation,
                 spawnUid,
                 playerView,
                 root.Clock,
@@ -521,6 +723,11 @@ namespace ZombieDoomsday.Gameplay.Combat
             if (outcome == DamageOutcome.Ignored)
             {
                 return;
+            }
+
+            if (interactionController != null)
+            {
+                interactionController.CancelHold();
             }
 
             bus.Publish(new PlayerDamaged(player.Health, player.MaxHealth));

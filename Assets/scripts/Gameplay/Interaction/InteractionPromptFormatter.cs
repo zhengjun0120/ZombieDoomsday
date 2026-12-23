@@ -1,4 +1,4 @@
-// @trace DR-89 DR-91 FR-08-01 FR-08-05 FR-13-03 FR-13-05 SYS-13
+// @trace DR-89 DR-91 DR-124 FR-08-01 FR-08-05 FR-13-03 FR-13-05 FR-14-09 SYS-13
 namespace ZombieDoomsday.Gameplay.Interaction
 {
     /// <summary>Maps structured prompts to display text (ASCII to match the existing HUD).</summary>
@@ -18,6 +18,16 @@ namespace ZombieDoomsday.Gameplay.Interaction
                     return "Need " + prompt.Cost + " gold to refill";
                 case InteractionPromptKind.WeaponAmmoFull:
                     return "Ammo full";
+                case InteractionPromptKind.OpenDoor:
+                    return "[E] Open door - " + prompt.Label + " (" + prompt.Cost + " gold)";
+                case InteractionPromptKind.DoorInsufficientGold:
+                    return "Need " + prompt.Cost + " gold for " + prompt.Label;
+                case InteractionPromptKind.BoardRepair:
+                    return "[Hold E] Repair boards (" + prompt.Count + "/" + prompt.MaxCount + ")";
+                case InteractionPromptKind.BoardRepairing:
+                    return "Repairing... (" + prompt.Count + "/" + prompt.MaxCount + ")";
+                case InteractionPromptKind.BoardFull:
+                    return "Boards full";
                 default:
                     return string.Empty;
             }

@@ -1,14 +1,19 @@
-// @trace DR-87 SYS-13
+// @trace DR-122 SYS-13
 namespace ZombieDoomsday.Gameplay.Interaction
 {
     using UnityEngine;
     using ZombieDoomsday.Gameplay.Economy;
 
+    public enum InteractionKind
+    {
+        Instant,
+        Hold
+    }
+
     /// <summary>
     /// Unified interaction contract (SYS-13). Every facility derives from this and is
-    /// registered on InteractionController: weapon buy point now; doors, drinks, upgrade
-    /// station, mystery box and board repair join later. This batch handles single-press
-    /// interaction; hold interactions extend this contract in the map/defense batch.
+    /// registered on InteractionController. Instant interactions (weapon buy point, doors)
+    /// use Interact; hold interactions (board repair) are driven by HoldTick/HoldCancel.
     /// </summary>
     public abstract class InteractableBehaviour : MonoBehaviour
     {
@@ -17,9 +22,21 @@ namespace ZombieDoomsday.Gameplay.Interaction
         public Vector2 Position => transform.position;
         public float InteractionRadius => interactionRadius;
 
+        public virtual InteractionKind Kind => InteractionKind.Instant;
+
         public abstract InteractionPrompt GetPrompt();
 
         public abstract TransactionOutcome Interact(string operationId);
+
+        /// <summary>Driven every Running frame while the interact key is held on this target.</summary>
+        public virtual void HoldTick(float deltaTime, bool playerMoved)
+        {
+        }
+
+        /// <summary>Cancels any in-progress hold interaction (key release, move, damage, pause, leaving range).</summary>
+        public virtual void HoldCancel()
+        {
+        }
 
         /// <summary>Called on session start/reset so the facility rebinds to the new run.</summary>
         public virtual void BindForSession()

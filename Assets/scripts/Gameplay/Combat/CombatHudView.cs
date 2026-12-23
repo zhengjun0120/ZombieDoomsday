@@ -47,6 +47,8 @@ namespace ZombieDoomsday.Gameplay.Combat
         private int cachedPromptKind = -1;
         private string cachedPromptLabel = "";
         private int cachedPromptCost = -1;
+        private int cachedPromptCount = -1;
+        private int cachedPromptMaxCount = -1;
         private int cachedHint = -1;
 
         private void Update()
@@ -122,11 +124,14 @@ namespace ZombieDoomsday.Gameplay.Combat
 
             InteractionPrompt prompt = director.CurrentPrompt;
             string promptLabel = prompt.Label ?? "";
-            if ((int)prompt.Kind != cachedPromptKind || promptLabel != cachedPromptLabel || prompt.Cost != cachedPromptCost)
+            if ((int)prompt.Kind != cachedPromptKind || promptLabel != cachedPromptLabel || prompt.Cost != cachedPromptCost
+                || prompt.Count != cachedPromptCount || prompt.MaxCount != cachedPromptMaxCount)
             {
                 cachedPromptKind = (int)prompt.Kind;
                 cachedPromptLabel = promptLabel;
                 cachedPromptCost = prompt.Cost;
+                cachedPromptCount = prompt.Count;
+                cachedPromptMaxCount = prompt.MaxCount;
                 if (promptText != null)
                 {
                     promptText.text = InteractionPromptFormatter.Format(prompt);

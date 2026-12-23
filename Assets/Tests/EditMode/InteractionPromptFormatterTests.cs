@@ -46,5 +46,40 @@ namespace ZombieDoomsday.EditModeTests
             var prompt = new InteractionPrompt(InteractionPromptKind.WeaponAmmoFull, "Rifle", 0);
             Assert.AreEqual("Ammo full", InteractionPromptFormatter.Format(prompt));
         }
+
+        [Test]
+        public void OpenDoor_ShowsKeyLabelAndPrice()
+        {
+            var prompt = new InteractionPrompt(InteractionPromptKind.OpenDoor, "A-B Door", 750);
+            Assert.AreEqual("[E] Open door - A-B Door (750 gold)", InteractionPromptFormatter.Format(prompt));
+        }
+
+        [Test]
+        public void DoorInsufficientGold_ShowsNeedPrice()
+        {
+            var prompt = new InteractionPrompt(InteractionPromptKind.DoorInsufficientGold, "A-B Door", 750);
+            Assert.AreEqual("Need 750 gold for A-B Door", InteractionPromptFormatter.Format(prompt));
+        }
+
+        [Test]
+        public void BoardRepair_ShowsHoldKeyAndBoardCounts()
+        {
+            var prompt = new InteractionPrompt(InteractionPromptKind.BoardRepair, string.Empty, 0, 5, 6);
+            Assert.AreEqual("[Hold E] Repair boards (5/6)", InteractionPromptFormatter.Format(prompt));
+        }
+
+        [Test]
+        public void BoardRepairing_ShowsProgressAndBoardCounts()
+        {
+            var prompt = new InteractionPrompt(InteractionPromptKind.BoardRepairing, string.Empty, 0, 4, 6);
+            Assert.AreEqual("Repairing... (4/6)", InteractionPromptFormatter.Format(prompt));
+        }
+
+        [Test]
+        public void BoardFull_ShowsBoardsFull()
+        {
+            var prompt = new InteractionPrompt(InteractionPromptKind.BoardFull, string.Empty, 0, 6, 6);
+            Assert.AreEqual("Boards full", InteractionPromptFormatter.Format(prompt));
+        }
     }
 }
