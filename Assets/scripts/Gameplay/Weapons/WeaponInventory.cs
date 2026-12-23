@@ -18,6 +18,26 @@ namespace ZombieDoomsday.Gameplay.Weapons
         public int Count => slots.Count;
         public int CurrentIndex => currentIndex;
         public WeaponRuntime Current => slots.Count > 0 ? slots[currentIndex] : null;
+        public IReadOnlyList<WeaponRuntime> Weapons => slots;
+
+        /// <summary>First owned weapon whose stable WeaponId matches; null when not owned.</summary>
+        public WeaponRuntime FindById(string weaponId)
+        {
+            if (string.IsNullOrEmpty(weaponId))
+            {
+                return null;
+            }
+
+            for (int i = 0; i < slots.Count; i++)
+            {
+                if (slots[i] != null && slots[i].Definition.WeaponId == weaponId)
+                {
+                    return slots[i];
+                }
+            }
+
+            return null;
+        }
 
         public bool Add(WeaponRuntime weapon)
         {

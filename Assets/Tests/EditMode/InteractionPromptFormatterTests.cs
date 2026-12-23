@@ -81,5 +81,68 @@ namespace ZombieDoomsday.EditModeTests
             var prompt = new InteractionPrompt(InteractionPromptKind.BoardFull, string.Empty, 0, 6, 6);
             Assert.AreEqual("Boards full", InteractionPromptFormatter.Format(prompt));
         }
+
+        [Test]
+        public void UpgradeAvailable_ShowsKeyAndPrice()
+        {
+            var prompt = new InteractionPrompt(InteractionPromptKind.UpgradeAvailable, "Upgrade Station", 400);
+            Assert.AreEqual("[E] Upgrade weapon (400 gold)", InteractionPromptFormatter.Format(prompt));
+        }
+
+        [Test]
+        public void UpgradeInsufficientGold_ShowsNeedPrice()
+        {
+            var prompt = new InteractionPrompt(InteractionPromptKind.UpgradeInsufficientGold, "Upgrade Station", 400);
+            Assert.AreEqual("Need 400 gold to upgrade", InteractionPromptFormatter.Format(prompt));
+        }
+
+        [Test]
+        public void UpgradeAlreadyUpgraded_ShowsMessage()
+        {
+            var prompt = new InteractionPrompt(InteractionPromptKind.UpgradeAlreadyUpgraded, "Upgrade Station", 0);
+            Assert.AreEqual("Weapon already upgraded", InteractionPromptFormatter.Format(prompt));
+        }
+
+        [Test]
+        public void DrinkBuy_ShowsLabelAndPrice()
+        {
+            var prompt = new InteractionPrompt(InteractionPromptKind.DrinkBuy, "Health Drink", 300);
+            Assert.AreEqual("[E] Buy Health Drink (300 gold)", InteractionPromptFormatter.Format(prompt));
+        }
+
+        [Test]
+        public void DrinkBuyInsufficientGold_ShowsNeedPrice()
+        {
+            var prompt = new InteractionPrompt(InteractionPromptKind.DrinkBuyInsufficientGold, "Health Drink", 300);
+            Assert.AreEqual("Need 300 gold for Health Drink", InteractionPromptFormatter.Format(prompt));
+        }
+
+        [Test]
+        public void DrinkAlreadyOwned_ShowsLabel()
+        {
+            var prompt = new InteractionPrompt(InteractionPromptKind.DrinkAlreadyOwned, "Health Drink", 0);
+            Assert.AreEqual("Already owned: Health Drink", InteractionPromptFormatter.Format(prompt));
+        }
+
+        [Test]
+        public void MysteryBoxOpen_ShowsKeyAndPrice()
+        {
+            var prompt = new InteractionPrompt(InteractionPromptKind.MysteryBoxOpen, "Mystery Box", 600);
+            Assert.AreEqual("[E] Open mystery box (600 gold)", InteractionPromptFormatter.Format(prompt));
+        }
+
+        [Test]
+        public void MysteryBoxInsufficientGold_ShowsNeedPrice()
+        {
+            var prompt = new InteractionPrompt(InteractionPromptKind.MysteryBoxInsufficientGold, "Mystery Box", 600);
+            Assert.AreEqual("Need 600 gold for mystery box", InteractionPromptFormatter.Format(prompt));
+        }
+
+        [Test]
+        public void MysteryBoxBusy_ShowsOpeningMessage()
+        {
+            var prompt = new InteractionPrompt(InteractionPromptKind.MysteryBoxBusy, "Mystery Box", 0);
+            Assert.AreEqual("Opening mystery box...", InteractionPromptFormatter.Format(prompt));
+        }
     }
 }

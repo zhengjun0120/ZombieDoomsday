@@ -1,4 +1,4 @@
-// @trace DR-64 DR-65 DR-89 DR-91 DR-94 DR-95 FR-13-01 FR-13-05 SYS-14
+// @trace DR-64 DR-65 DR-89 DR-91 DR-94 DR-95 DR-178 DR-180 DR-181 DR-184 FR-13-01 FR-13-02 FR-13-05 SYS-14
 namespace ZombieDoomsday.Gameplay.Combat
 {
     using UnityEngine;
@@ -7,10 +7,10 @@ namespace ZombieDoomsday.Gameplay.Combat
     using ZombieDoomsday.Gameplay.Rounds;
 
     /// <summary>
-    /// Combat HUD placeholder: round/phase, health, weapon/ammo, score, gold, interaction
-    /// prompt and hint. Reads a readonly snapshot from CombatDirector every frame but only
-    /// rebuilds strings when a displayed value actually changes (RL-04). Never writes
-    /// gameplay state.
+    /// Combat HUD placeholder: round/phase, health, weapon/ammo (with upgrade marks), score,
+    /// gold, revives, timed buffs, interaction prompt, hint and toast. Reads a readonly
+    /// snapshot from CombatDirector every frame but only rebuilds strings when a displayed
+    /// value actually changes (RL-04). Never writes gameplay state.
     /// </summary>
     public sealed class CombatHudView : MonoBehaviour
     {
@@ -30,8 +30,11 @@ namespace ZombieDoomsday.Gameplay.Combat
         [SerializeField] private Text weaponText;
         [SerializeField] private Text scoreText;
         [SerializeField] private Text goldText;
+        [SerializeField] private Text reviveText;
+        [SerializeField] private Text buffText;
         [SerializeField] private Text promptText;
         [SerializeField] private Text hintText;
+        [SerializeField] private Text toastText;
 
         private int cachedRound = -1;
         private int cachedPhase = -1;
@@ -42,14 +45,22 @@ namespace ZombieDoomsday.Gameplay.Combat
         private int cachedAmmo = -1;
         private int cachedReserve = -1;
         private int cachedReloading = -1;
+        private int cachedDevice = -1;
+        private int cachedMystery = -1;
         private int cachedScore = -1;
         private int cachedGold = -1;
+        private int cachedRevives = -1;
+        private int cachedDoubleActive = -1;
+        private int cachedDoubleSecond = -1;
+        private int cachedInfiniteActive = -1;
+        private int cachedInfiniteSecond = -1;
         private int cachedPromptKind = -1;
         private string cachedPromptLabel = "";
         private int cachedPromptCost = -1;
         private int cachedPromptCount = -1;
         private int cachedPromptMaxCount = -1;
         private int cachedHint = -1;
+        private string cachedToast = "";
 
         private void Update()
         {
@@ -90,15 +101,31 @@ namespace ZombieDoomsday.Gameplay.Combat
             int ammo = director.AmmoInMagazine;
             int reserve = director.ReserveAmmo;
             int reloading = director.IsReloading ? 1 : 0;
-            if (weaponName != cachedWeapon || ammo != cachedAmmo || reserve != cachedReserve || reloading != cachedReloading)
+            int device = director.IsCurrentWeaponDeviceUpgraded ? 1 : 0;
+            int mystery = director.CurrentWeaponMysteryStacks;
+            if (weaponName != cachedWeapon || ammo != cachedAmmo || reserve != cachedReserve || reloading != cachedReloading
+                || device != cachedDevice || mystery != cachedMystery)
             {
                 cachedWeapon = weaponName;
                 cachedAmmo = ammo;
                 cachedReserve = reserve;
                 cachedReloading = reloading;
+                cachedDevice = device;
+                cachedMystery = mystery;
                 if (weaponText != null)
                 {
-                    weaponText.text = weaponName + "  " + ammo + "/" + reserve + (reloading == 1 ? "  [Reloading]" : "");
+                    string text = weaponName + "  " + ammo + "/" + reserve + (reloading == 1 ? "  [Reloading]" : "");
+                    if (device == 1)
+                    {
+                        text += "  [DEV]";
+                    }
+
+                    if (mystery > 0)
+                    {
+                        text += "  [MYST x" + mystery + "]";
+                    }
+
+                    weaponText.text = text;
                 }
             }
 
@@ -119,6 +146,45 @@ namespace ZombieDoomsday.Gameplay.Combat
                 if (goldText != null)
                 {
                     goldText.text = "Gold " + gold;
+                }
+            }
+
+            int revives = director.RevivesAvailable;
+            if (revives != cachedRevives)
+            {
+                cachedRevives = revives;
+                if (reviveText != null)
+                {
+                    reviveText.text = "Revives: " + revives;
+                }
+            }
+
+            int doubleActive = director.IsDoubleDamageActive ? 1 : 0;
+            int doubleSecond = doubleActive == 1 ? Mathf.CeilToInt(director.DoubleDamageRemaining) : 0;
+            int infiniteActive = director.IsInfiniteAmmoActive ? 1 : 0;
+            int infiniteSecond = infiniteActive == 1 ? Mathf.CeilToInt(director.InfiniteAmmoRemaining) : 0;
+            if (doubleActive != cachedDoubleActive || doubleSecond != cachedDoubleSecond
+                || infiniteActive != cachedInfiniteActive || infiniteSecond != cachedInfiniteSecond)
+            {
+                cachedDoubleActive = doubleActive;
+                cachedDoubleSecond = doubleSecond;
+                cachedInfiniteActive = infiniteActive;
+                cachedInfiniteSecond = infiniteSecond;
+                if (buffText != null)
+                {
+                    string buffs = "";
+                    if (doubleActive == 1)
+                    {
+                        buffs = "DMG x2 " + doubleSecond + "s";
+                    }
+
+                    if (infiniteActive == 1)
+                    {
+                        string infinite = "INF AMMO " + infiniteSecond + "s";
+                        buffs = buffs.Length > 0 ? buffs + "  |  " + infinite : infinite;
+                    }
+
+                    buffText.text = buffs;
                 }
             }
 
@@ -147,6 +213,16 @@ namespace ZombieDoomsday.Gameplay.Combat
                     hintText.text = HintMessage((Hint)hint);
                 }
             }
+
+            string toast = director.ToastText ?? "";
+            if (toast != cachedToast)
+            {
+                cachedToast = toast;
+                if (toastText != null)
+                {
+                    toastText.text = toast;
+                }
+            }
         }
 
         private static Hint ComputeHint(CombatDirector d)
@@ -161,14 +237,17 @@ namespace ZombieDoomsday.Gameplay.Combat
                 return Hint.Reloading;
             }
 
-            if (d.AmmoInMagazine <= 0 && d.ReserveAmmo <= 0)
+            if (!d.IsInfiniteAmmoActive)
             {
-                return Hint.EmptyNoReserve;
-            }
+                if (d.AmmoInMagazine <= 0 && d.ReserveAmmo <= 0)
+                {
+                    return Hint.EmptyNoReserve;
+                }
 
-            if (d.AmmoInMagazine <= 0)
-            {
-                return Hint.Empty;
+                if (d.AmmoInMagazine <= 0)
+                {
+                    return Hint.Empty;
+                }
             }
 
             if (d.RoundPhaseState == RoundPhase.Intermission)

@@ -116,6 +116,47 @@ namespace ZombieDoomsday.EditModeTests
         }
 
         [Test]
+        public void Revive_StartsInvulnerabilityWindow_ThatIgnoresDamage()
+        {
+            var player = new PlayerSurvival(Definition(), new StatBlock(), () => true, 1.5f);
+            var outcome = player.TakeDamage(999f);
+            Assert.AreEqual(DamageOutcome.Damaged, outcome);
+            Assert.AreEqual(100f, player.Health, 0.0001f);
+            Assert.AreEqual(1.5f, player.InvulnerableRemaining, 0.0001f, "revive starts the protection window");
+
+            Assert.AreEqual(DamageOutcome.Ignored, player.TakeDamage(50f), "damage is ignored during protection");
+            Assert.AreEqual(100f, player.Health, 0.0001f);
+            Assert.AreEqual(0f, player.TimeSinceDamage, 0.0001f, "ignored damage does not reset timers");
+
+            player.Tick(1.4f);
+            Assert.Greater(player.InvulnerableRemaining, 0f);
+            player.Tick(0.2f);
+            Assert.AreEqual(0f, player.InvulnerableRemaining, 0.0001f);
+            Assert.AreEqual(DamageOutcome.Damaged, player.TakeDamage(10f), "damage applies once protection expires");
+            Assert.AreEqual(90f, player.Health, 0.0001f);
+        }
+
+        [Test]
+        public void ReviveInvulnerability_Zero_DisablesProtection()
+        {
+            var player = new PlayerSurvival(Definition(), new StatBlock(), () => true, 0f);
+            player.TakeDamage(999f);
+            Assert.AreEqual(0f, player.InvulnerableRemaining, 0.0001f);
+            Assert.AreEqual(DamageOutcome.Damaged, player.TakeDamage(10f));
+            Assert.AreEqual(90f, player.Health, 0.0001f);
+        }
+
+        [Test]
+        public void Reset_ClearsInvulnerability()
+        {
+            var player = new PlayerSurvival(Definition(), new StatBlock(), () => true, 1.5f);
+            player.TakeDamage(999f);
+            Assert.Greater(player.InvulnerableRemaining, 0f);
+            player.Reset();
+            Assert.AreEqual(0f, player.InvulnerableRemaining, 0.0001f);
+        }
+
+        [Test]
         public void Reset_RestoresFullHealth()
         {
             var player = new PlayerSurvival(Definition(), new StatBlock());

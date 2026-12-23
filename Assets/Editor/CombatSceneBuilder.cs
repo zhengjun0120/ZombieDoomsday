@@ -14,10 +14,15 @@ namespace ZombieDoomsday.EditorTools
     using ZombieDoomsday.Config;
     using ZombieDoomsday.DebugUI;
     using ZombieDoomsday.Gameplay.Combat;
+    using ZombieDoomsday.Gameplay.Drinks;
+    using ZombieDoomsday.Gameplay.Drops;
     using ZombieDoomsday.Gameplay.Interaction;
     using ZombieDoomsday.Gameplay.Map;
+    using ZombieDoomsday.Gameplay.MysteryBox;
     using ZombieDoomsday.Gameplay.Player;
     using ZombieDoomsday.Gameplay.Rounds;
+    using ZombieDoomsday.Gameplay.Stats;
+    using ZombieDoomsday.Gameplay.Upgrades;
     using ZombieDoomsday.Gameplay.Weapons;
     using ZombieDoomsday.Gameplay.Zombies;
     using ZombieDoomsday.Input;
@@ -44,6 +49,16 @@ namespace ZombieDoomsday.EditorTools
         private const string RoundConfigPath = ConfigsFolder + "/RoundConfig.asset";
         private const string MapConfigPath = ConfigsFolder + "/MapConfig.asset";
 
+        private const string DrinkHealthConfigPath = ConfigsFolder + "/DrinkHealthConfig.asset";
+        private const string DrinkFireRateConfigPath = ConfigsFolder + "/DrinkFireRateConfig.asset";
+        private const string DrinkReloadConfigPath = ConfigsFolder + "/DrinkReloadConfig.asset";
+        private const string DrinkMoveSpeedConfigPath = ConfigsFolder + "/DrinkMoveSpeedConfig.asset";
+        private const string DrinkDamageConfigPath = ConfigsFolder + "/DrinkDamageConfig.asset";
+        private const string UpgradeStationConfigPath = ConfigsFolder + "/UpgradeStationConfig.asset";
+        private const string MysteryBoxConfigPath = ConfigsFolder + "/MysteryBoxConfig.asset";
+        private const string ReviveConfigPath = ConfigsFolder + "/ReviveConfig.asset";
+        private const string DropConfigPath = ConfigsFolder + "/DropConfig.asset";
+
         private const string ArtP0 = "Assets/Art/P0";
 
         // Grid (tile cells cover world [c, c+1), centres at c + 0.5).
@@ -63,6 +78,22 @@ namespace ZombieDoomsday.EditorTools
 
         private static readonly Vector2Int[] DoorCells = { new Vector2Int(12, -1), new Vector2Int(12, 0) };
 
+        // Growth facilities in area A (world positions; facilities carry no colliders).
+        private static readonly string[] DrinkIds = { "drink.health", "drink.fire_rate", "drink.reload", "drink.move_speed", "drink.damage" };
+        private static readonly string[] DrinkMachineNames = { "DrinkMachine_Health", "DrinkMachine_FireRate", "DrinkMachine_Reload", "DrinkMachine_MoveSpeed", "DrinkMachine_Damage" };
+        private static readonly string[] DrinkMachineArtFiles = { "fac_drink_health.png", "fac_drink_quick.png", "fac_drink_reload.png", "fac_drink_move.png", "fac_drink_damage.png" };
+        private static readonly Vector2[] DrinkMachinePositions = { new Vector2(-9.5f, 4.6f), new Vector2(-5.5f, 4.6f), new Vector2(-1.5f, 4.6f), new Vector2(2.5f, 4.6f), new Vector2(6.5f, 4.6f) };
+        private static readonly Color[] DrinkMachineColors =
+        {
+            new Color(0.85f, 0.3f, 0.3f, 1f),
+            new Color(0.95f, 0.65f, 0.2f, 1f),
+            new Color(0.25f, 0.75f, 0.8f, 1f),
+            new Color(0.3f, 0.8f, 0.45f, 1f),
+            new Color(0.75f, 0.3f, 0.8f, 1f)
+        };
+        private static readonly Vector2 UpgradeStationPosition = new Vector2(4.5f, -4.6f);
+        private static readonly Vector2 MysteryBoxPosition = new Vector2(8.5f, -4.6f);
+
         private sealed class BuildInputs
         {
             public SessionConfigAsset sessionConfig;
@@ -73,16 +104,30 @@ namespace ZombieDoomsday.EditorTools
             public ZombieConfigAsset zombieConfig;
             public RoundConfigAsset roundConfig;
             public MapConfigAsset mapConfig;
+            public DrinkConfigAsset[] drinkConfigs;
+            public UpgradeStationConfigAsset upgradeStationConfig;
+            public MysteryBoxConfigAsset mysteryBoxConfig;
+            public ReviveConfigAsset reviveConfig;
+            public DropConfigAsset dropConfig;
             public Sprite playerIdle;
             public Sprite[] playerWalk;
             public ZombieView zombiePrefab;
             public BulletView bulletPrefab;
+            public DropView dropPrefab;
             public Sprite buyPointSprite;
             public Sprite doorClosed;
             public Sprite doorOpen;
             public Sprite hatchClosed;
             public Sprite hatchOpen;
             public Sprite plankSprite;
+            public Sprite[] drinkSprites;
+            public Sprite upgradeSprite;
+            public Sprite mysteryClosed;
+            public Sprite mysteryOpen;
+            public Sprite[] mysterySpin;
+            public Sprite dropDoubleDamageSprite;
+            public Sprite dropInfiniteAmmoSprite;
+            public Sprite dropAmmoRefillSprite;
             public Tile floorTile;
             public Tile wallTile;
         }
@@ -98,6 +143,18 @@ namespace ZombieDoomsday.EditorTools
             var zombieConfig = EnsureAsset<ZombieConfigAsset>(ZombieConfigPath, "zombie.normal");
             var roundConfig = EnsureRoundConfig();
             var mapConfig = EnsureMapConfig();
+            var drinkConfigs = new[]
+            {
+                EnsureDrinkConfig(DrinkHealthConfigPath, DrinkIds[0], "生命饮料", DrinkKind.MaxHealth, 300, StatId.PlayerMaxHealth, ModifierOp.Multiply, 1.25f),
+                EnsureDrinkConfig(DrinkFireRateConfigPath, DrinkIds[1], "射速饮料", DrinkKind.FireInterval, 350, StatId.WeaponFireInterval, ModifierOp.Multiply, 0.85f),
+                EnsureDrinkConfig(DrinkReloadConfigPath, DrinkIds[2], "换弹饮料", DrinkKind.ReloadTime, 300, StatId.WeaponReloadTime, ModifierOp.Multiply, 0.8f),
+                EnsureDrinkConfig(DrinkMoveSpeedConfigPath, DrinkIds[3], "移速饮料", DrinkKind.MoveSpeed, 250, StatId.PlayerMoveSpeed, ModifierOp.Multiply, 1.12f),
+                EnsureDrinkConfig(DrinkDamageConfigPath, DrinkIds[4], "伤害饮料", DrinkKind.Damage, 400, StatId.WeaponDamage, ModifierOp.Multiply, 1.2f)
+            };
+            var upgradeStationConfig = EnsureUpgradeStationConfig();
+            var mysteryBoxConfig = EnsureMysteryBoxConfig(weaponConfig, rifleConfig);
+            var reviveConfig = EnsureReviveConfig();
+            var dropConfig = EnsureDropConfig();
 
             Sprite playerIdle = LoadSingleSprite(ArtP0 + "/Characters/chr_player_idle_up.png");
             Sprite[] playerWalk = LoadSprites(ArtP0 + "/Characters/chr_player_walk_up.png", "chr_player_walk_up");
@@ -117,6 +174,11 @@ namespace ZombieDoomsday.EditorTools
             ZombieView zombiePrefab = BuildZombiePrefab(zombieWalk, zombieAttack);
             BulletView bulletPrefab = BuildBulletPrefab(bulletSprite);
 
+            Sprite dropDoubleDamageSprite = LoadOptionalSingleSprite(ArtP0 + "/Props/item_double_damage.png");
+            Sprite dropInfiniteAmmoSprite = LoadOptionalSingleSprite(ArtP0 + "/Props/item_infinite_ammo.png");
+            Sprite dropAmmoRefillSprite = LoadOptionalSingleSprite(ArtP0 + "/Props/item_ammo_refill.png");
+            DropView dropPrefab = BuildDropPrefab(dropDoubleDamageSprite, dropInfiniteAmmoSprite, dropAmmoRefillSprite);
+
             var inputs = new BuildInputs
             {
                 sessionConfig = sessionConfig,
@@ -127,16 +189,39 @@ namespace ZombieDoomsday.EditorTools
                 zombieConfig = zombieConfig,
                 roundConfig = roundConfig,
                 mapConfig = mapConfig,
+                drinkConfigs = drinkConfigs,
+                upgradeStationConfig = upgradeStationConfig,
+                mysteryBoxConfig = mysteryBoxConfig,
+                reviveConfig = reviveConfig,
+                dropConfig = dropConfig,
                 playerIdle = playerIdle,
                 playerWalk = playerWalk,
                 zombiePrefab = zombiePrefab,
                 bulletPrefab = bulletPrefab,
+                dropPrefab = dropPrefab,
                 buyPointSprite = LoadOptionalSingleSprite(ArtP0 + "/Props/prop_weapon_buy.png"),
                 doorClosed = LoadOptionalSingleSprite(ArtP0 + "/Props/door_a_b_closed.png"),
                 doorOpen = LoadOptionalSingleSprite(ArtP0 + "/Props/door_a_b_open.png"),
                 hatchClosed = LoadOptionalSingleSprite(ArtP0 + "/Props/spawn_hatch_closed.png"),
                 hatchOpen = LoadOptionalSingleSprite(ArtP0 + "/Props/spawn_hatch_open.png"),
                 plankSprite = LoadOptionalSingleSprite(ArtP0 + "/Props/spawn_board_plank.png"),
+                drinkSprites = new[]
+                {
+                    LoadOptionalSingleSprite(ArtP0 + "/Props/" + DrinkMachineArtFiles[0]),
+                    LoadOptionalSingleSprite(ArtP0 + "/Props/" + DrinkMachineArtFiles[1]),
+                    LoadOptionalSingleSprite(ArtP0 + "/Props/" + DrinkMachineArtFiles[2]),
+                    LoadOptionalSingleSprite(ArtP0 + "/Props/" + DrinkMachineArtFiles[3]),
+                    LoadOptionalSingleSprite(ArtP0 + "/Props/" + DrinkMachineArtFiles[4])
+                },
+                upgradeSprite = LoadOptionalSingleSprite(ArtP0 + "/Props/fac_upgrade_machine.png"),
+                mysteryClosed = LoadOptionalSingleSprite(ArtP0 + "/Props/fac_mystery_box_closed.png"),
+                mysteryOpen = LoadOptionalSingleSprite(ArtP0 + "/Props/fac_mystery_box_open.png"),
+                mysterySpin = File.Exists(ArtP0 + "/Props/fac_mystery_box_spin.png")
+                    ? LoadSprites(ArtP0 + "/Props/fac_mystery_box_spin.png", "fac_mystery_box_spin")
+                    : new Sprite[0],
+                dropDoubleDamageSprite = dropDoubleDamageSprite,
+                dropInfiniteAmmoSprite = dropInfiniteAmmoSprite,
+                dropAmmoRefillSprite = dropAmmoRefillSprite,
                 floorTile = floorTile,
                 wallTile = wallTile
             };
@@ -290,6 +375,131 @@ namespace ZombieDoomsday.EditorTools
             serialized.FindProperty("refillPrice").intValue = 100;
             serialized.ApplyModifiedPropertiesWithoutUndo();
             AssetDatabase.CreateAsset(asset, RifleConfigPath);
+            return asset;
+        }
+
+        private static DrinkConfigAsset EnsureDrinkConfig(string path, string configId, string displayName, DrinkKind kind, int price, StatId stat, ModifierOp op, float value)
+        {
+            var existing = AssetDatabase.LoadAssetAtPath<DrinkConfigAsset>(path);
+            if (existing != null)
+            {
+                return existing;
+            }
+
+            EnsureFolder(ConfigsFolder);
+            var asset = ScriptableObject.CreateInstance<DrinkConfigAsset>();
+            var serialized = new SerializedObject(asset);
+            serialized.FindProperty("configId").stringValue = configId;
+            serialized.FindProperty("displayName").stringValue = displayName;
+            serialized.FindProperty("kind").enumValueIndex = (int)kind;
+            serialized.FindProperty("price").intValue = price;
+            serialized.FindProperty("stat").enumValueIndex = (int)stat;
+            serialized.FindProperty("op").enumValueIndex = (int)op;
+            serialized.FindProperty("value").floatValue = value;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            AssetDatabase.CreateAsset(asset, path);
+            return asset;
+        }
+
+        private static UpgradeStationConfigAsset EnsureUpgradeStationConfig()
+        {
+            var existing = AssetDatabase.LoadAssetAtPath<UpgradeStationConfigAsset>(UpgradeStationConfigPath);
+            if (existing != null)
+            {
+                return existing;
+            }
+
+            EnsureFolder(ConfigsFolder);
+            var asset = ScriptableObject.CreateInstance<UpgradeStationConfigAsset>();
+            var serialized = new SerializedObject(asset);
+            serialized.FindProperty("configId").stringValue = "upgrade.station";
+            serialized.FindProperty("label").stringValue = "Upgrade Station";
+            serialized.FindProperty("price").intValue = 400;
+            serialized.FindProperty("stat").enumValueIndex = (int)StatId.WeaponDamage;
+            serialized.FindProperty("op").enumValueIndex = (int)ModifierOp.Multiply;
+            serialized.FindProperty("value").floatValue = 1.35f;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            AssetDatabase.CreateAsset(asset, UpgradeStationConfigPath);
+            return asset;
+        }
+
+        private static MysteryBoxConfigAsset EnsureMysteryBoxConfig(WeaponConfigAsset pistol, WeaponConfigAsset rifle)
+        {
+            var existing = AssetDatabase.LoadAssetAtPath<MysteryBoxConfigAsset>(MysteryBoxConfigPath);
+            if (existing != null)
+            {
+                return existing;
+            }
+
+            EnsureFolder(ConfigsFolder);
+            var asset = ScriptableObject.CreateInstance<MysteryBoxConfigAsset>();
+            var serialized = new SerializedObject(asset);
+            serialized.FindProperty("configId").stringValue = "mystery.box";
+            serialized.FindProperty("label").stringValue = "Mystery Box";
+            serialized.FindProperty("price").intValue = 600;
+            serialized.FindProperty("spinSeconds").floatValue = 2.5f;
+            serialized.FindProperty("ownedWeightFactor").floatValue = 0.35f;
+            serialized.FindProperty("repeatStat").enumValueIndex = (int)StatId.WeaponDamage;
+            serialized.FindProperty("repeatOp").enumValueIndex = (int)ModifierOp.Multiply;
+            serialized.FindProperty("repeatValue").floatValue = 1.15f;
+            var pool = serialized.FindProperty("weaponPool");
+            pool.arraySize = 2;
+            pool.GetArrayElementAtIndex(0).objectReferenceValue = pistol;
+            pool.GetArrayElementAtIndex(1).objectReferenceValue = rifle;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            AssetDatabase.CreateAsset(asset, MysteryBoxConfigPath);
+            return asset;
+        }
+
+        private static ReviveConfigAsset EnsureReviveConfig()
+        {
+            var existing = AssetDatabase.LoadAssetAtPath<ReviveConfigAsset>(ReviveConfigPath);
+            if (existing != null)
+            {
+                return existing;
+            }
+
+            EnsureFolder(ConfigsFolder);
+            var asset = ScriptableObject.CreateInstance<ReviveConfigAsset>();
+            var serialized = new SerializedObject(asset);
+            serialized.FindProperty("configId").stringValue = "revive.rules";
+            serialized.FindProperty("invulnerabilitySeconds").floatValue = 1.5f;
+            var grants = serialized.FindProperty("grants");
+            grants.arraySize = 2;
+            var first = grants.GetArrayElementAtIndex(0);
+            first.FindPropertyRelative("round").intValue = 3;
+            first.FindPropertyRelative("count").intValue = 1;
+            var second = grants.GetArrayElementAtIndex(1);
+            second.FindPropertyRelative("round").intValue = 6;
+            second.FindPropertyRelative("count").intValue = 1;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            AssetDatabase.CreateAsset(asset, ReviveConfigPath);
+            return asset;
+        }
+
+        private static DropConfigAsset EnsureDropConfig()
+        {
+            var existing = AssetDatabase.LoadAssetAtPath<DropConfigAsset>(DropConfigPath);
+            if (existing != null)
+            {
+                return existing;
+            }
+
+            EnsureFolder(ConfigsFolder);
+            var asset = ScriptableObject.CreateInstance<DropConfigAsset>();
+            var serialized = new SerializedObject(asset);
+            serialized.FindProperty("configId").stringValue = "drop.table";
+            serialized.FindProperty("dropChancePercent").floatValue = 4f;
+            serialized.FindProperty("doubleDamageWeight").floatValue = 1f;
+            serialized.FindProperty("infiniteAmmoWeight").floatValue = 1f;
+            serialized.FindProperty("ammoRefillWeight").floatValue = 1f;
+            serialized.FindProperty("doubleDamageSeconds").floatValue = 15f;
+            serialized.FindProperty("doubleDamageMultiplier").floatValue = 2f;
+            serialized.FindProperty("infiniteAmmoSeconds").floatValue = 15f;
+            serialized.FindProperty("dropLifetimeSeconds").floatValue = 25f;
+            serialized.FindProperty("pickupRadius").floatValue = 0.9f;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            AssetDatabase.CreateAsset(asset, DropConfigPath);
             return asset;
         }
 
@@ -559,6 +769,28 @@ namespace ZombieDoomsday.EditorTools
             return prefab.GetComponent<BulletView>();
         }
 
+        private static DropView BuildDropPrefab(Sprite doubleDamage, Sprite infiniteAmmo, Sprite ammoRefill)
+        {
+            EnsureFolder("Assets/Prefabs");
+            EnsureFolder(PrefabFolder);
+
+            var go = new GameObject("Drop");
+            var renderer = go.AddComponent<SpriteRenderer>();
+            renderer.sortingOrder = 7;
+
+            var view = go.AddComponent<DropView>();
+            var serialized = new SerializedObject(view);
+            serialized.FindProperty("spriteRenderer").objectReferenceValue = renderer;
+            serialized.FindProperty("doubleDamageSprite").objectReferenceValue = doubleDamage;
+            serialized.FindProperty("infiniteAmmoSprite").objectReferenceValue = infiniteAmmo;
+            serialized.FindProperty("ammoRefillSprite").objectReferenceValue = ammoRefill;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+
+            var prefab = PrefabUtility.SaveAsPrefabAsset(go, PrefabFolder + "/Drop.prefab");
+            UnityEngine.Object.DestroyImmediate(go);
+            return prefab.GetComponent<DropView>();
+        }
+
         private static void SetSpriteArray(SerializedProperty property, Sprite[] sprites)
         {
             property.arraySize = sprites.Length;
@@ -619,6 +851,8 @@ namespace ZombieDoomsday.EditorTools
             var weaponText = CreateRightText(combatHudGo.transform, font, "WeaponText", new Vector2(-20f, -100f), 30);
             var scoreText = CreateRightText(combatHudGo.transform, font, "ScoreText", new Vector2(-20f, -140f), 30);
             var goldText = CreateRightText(combatHudGo.transform, font, "GoldText", new Vector2(-20f, -180f), 30);
+            var reviveText = CreateRightText(combatHudGo.transform, font, "ReviveText", new Vector2(-20f, -220f), 30);
+            var buffText = CreateRightText(combatHudGo.transform, font, "BuffText", new Vector2(-20f, -260f), 30);
 
             var hintTextGo = new GameObject("HintText");
             hintTextGo.transform.SetParent(combatHudGo.transform, false);
@@ -648,13 +882,30 @@ namespace ZombieDoomsday.EditorTools
             promptRect.anchoredPosition = new Vector2(0f, 72f);
             promptRect.sizeDelta = new Vector2(700f, 36f);
 
+            var toastTextGo = new GameObject("ToastText");
+            toastTextGo.transform.SetParent(combatHudGo.transform, false);
+            var toastText = toastTextGo.AddComponent<Text>();
+            toastText.font = font;
+            toastText.fontSize = 28;
+            toastText.color = new Color(1f, 0.92f, 0.6f, 1f);
+            toastText.alignment = TextAnchor.MiddleCenter;
+            var toastRect = toastText.rectTransform;
+            toastRect.anchorMin = new Vector2(0.5f, 1f);
+            toastRect.anchorMax = new Vector2(0.5f, 1f);
+            toastRect.pivot = new Vector2(0.5f, 1f);
+            toastRect.anchoredPosition = new Vector2(0f, -160f);
+            toastRect.sizeDelta = new Vector2(800f, 40f);
+
             combatSerialized.FindProperty("roundText").objectReferenceValue = roundText;
             combatSerialized.FindProperty("healthText").objectReferenceValue = healthText;
             combatSerialized.FindProperty("weaponText").objectReferenceValue = weaponText;
             combatSerialized.FindProperty("scoreText").objectReferenceValue = scoreText;
             combatSerialized.FindProperty("goldText").objectReferenceValue = goldText;
+            combatSerialized.FindProperty("reviveText").objectReferenceValue = reviveText;
+            combatSerialized.FindProperty("buffText").objectReferenceValue = buffText;
             combatSerialized.FindProperty("promptText").objectReferenceValue = promptText;
             combatSerialized.FindProperty("hintText").objectReferenceValue = hintText;
+            combatSerialized.FindProperty("toastText").objectReferenceValue = toastText;
             combatSerialized.ApplyModifiedPropertiesWithoutUndo();
 
             // Two-area room: A (24x12) + B (16x12) behind one door; four hatches on outer walls.
@@ -759,18 +1010,69 @@ namespace ZombieDoomsday.EditorTools
             buyPointSerialized.FindProperty("spriteRenderer").objectReferenceValue = buyPointRenderer;
             buyPointSerialized.ApplyModifiedPropertiesWithoutUndo();
 
-            // Interaction controller: buy point + door + four hatches.
+            // Growth facilities in area A: five drink machines on the top row, one upgrade
+            // station and one mystery box on the bottom row (no colliders on any of them).
+            var drinkViews = new DrinkMachineView[DrinkIds.Length];
+            for (int d = 0; d < DrinkIds.Length; d++)
+            {
+                var machineGo = new GameObject(DrinkMachineNames[d]);
+                machineGo.transform.position = new Vector3(DrinkMachinePositions[d].x, DrinkMachinePositions[d].y, 0f);
+                var machineRenderer = machineGo.AddComponent<SpriteRenderer>();
+                machineRenderer.sprite = inputs.drinkSprites != null && d < inputs.drinkSprites.Length ? inputs.drinkSprites[d] : null;
+                machineRenderer.sortingOrder = 8;
+                var machineView = machineGo.AddComponent<DrinkMachineView>();
+                var machineSerialized = new SerializedObject(machineView);
+                machineSerialized.FindProperty("drinkId").stringValue = DrinkIds[d];
+                machineSerialized.FindProperty("spriteRenderer").objectReferenceValue = machineRenderer;
+                machineSerialized.FindProperty("placeholderColor").colorValue = DrinkMachineColors[d];
+                machineSerialized.ApplyModifiedPropertiesWithoutUndo();
+                drinkViews[d] = machineView;
+            }
+
+            var upgradeStationGo = new GameObject("UpgradeStation");
+            upgradeStationGo.transform.position = new Vector3(UpgradeStationPosition.x, UpgradeStationPosition.y, 0f);
+            var upgradeRenderer = upgradeStationGo.AddComponent<SpriteRenderer>();
+            upgradeRenderer.sprite = inputs.upgradeSprite;
+            upgradeRenderer.sortingOrder = 8;
+            var upgradeStationView = upgradeStationGo.AddComponent<UpgradeStationView>();
+            var upgradeSerialized = new SerializedObject(upgradeStationView);
+            upgradeSerialized.FindProperty("spriteRenderer").objectReferenceValue = upgradeRenderer;
+            upgradeSerialized.ApplyModifiedPropertiesWithoutUndo();
+
+            var mysteryBoxGo = new GameObject("MysteryBox");
+            mysteryBoxGo.transform.position = new Vector3(MysteryBoxPosition.x, MysteryBoxPosition.y, 0f);
+            var mysteryRenderer = mysteryBoxGo.AddComponent<SpriteRenderer>();
+            mysteryRenderer.sprite = inputs.mysteryClosed;
+            mysteryRenderer.sortingOrder = 8;
+            var mysteryBoxView = mysteryBoxGo.AddComponent<MysteryBoxView>();
+            var mysterySerialized = new SerializedObject(mysteryBoxView);
+            mysterySerialized.FindProperty("spriteRenderer").objectReferenceValue = mysteryRenderer;
+            mysterySerialized.FindProperty("closedSprite").objectReferenceValue = inputs.mysteryClosed;
+            mysterySerialized.FindProperty("openSprite").objectReferenceValue = inputs.mysteryOpen;
+            SetSpriteArray(mysterySerialized.FindProperty("spinSprites"), inputs.mysterySpin ?? new Sprite[0]);
+            mysterySerialized.ApplyModifiedPropertiesWithoutUndo();
+
+            // Interaction controller: buy point + door + four hatches + five drink machines + upgrade station + mystery box.
             var interactionGo = new GameObject("Interaction");
             var interactionController = interactionGo.AddComponent<InteractionController>();
             var interactionSerialized = new SerializedObject(interactionController);
             var interactablesProp = interactionSerialized.FindProperty("interactables");
-            interactablesProp.arraySize = 2 + hatchViews.Length;
-            interactablesProp.GetArrayElementAtIndex(0).objectReferenceValue = buyPointView;
-            interactablesProp.GetArrayElementAtIndex(1).objectReferenceValue = doorView;
+            interactablesProp.arraySize = 2 + hatchViews.Length + drinkViews.Length + 2;
+            int interactableIndex = 0;
+            interactablesProp.GetArrayElementAtIndex(interactableIndex++).objectReferenceValue = buyPointView;
+            interactablesProp.GetArrayElementAtIndex(interactableIndex++).objectReferenceValue = doorView;
             for (int h = 0; h < hatchViews.Length; h++)
             {
-                interactablesProp.GetArrayElementAtIndex(2 + h).objectReferenceValue = hatchViews[h];
+                interactablesProp.GetArrayElementAtIndex(interactableIndex++).objectReferenceValue = hatchViews[h];
             }
+
+            for (int d = 0; d < drinkViews.Length; d++)
+            {
+                interactablesProp.GetArrayElementAtIndex(interactableIndex++).objectReferenceValue = drinkViews[d];
+            }
+
+            interactablesProp.GetArrayElementAtIndex(interactableIndex++).objectReferenceValue = upgradeStationView;
+            interactablesProp.GetArrayElementAtIndex(interactableIndex).objectReferenceValue = mysteryBoxView;
 
             interactionSerialized.ApplyModifiedPropertiesWithoutUndo();
 
@@ -801,6 +1103,28 @@ namespace ZombieDoomsday.EditorTools
             {
                 hatchViewsProp.GetArrayElementAtIndex(h).objectReferenceValue = hatchViews[h];
             }
+
+            var drinksProp = directorSerialized.FindProperty("drinkConfigs");
+            drinksProp.arraySize = inputs.drinkConfigs.Length;
+            for (int d = 0; d < inputs.drinkConfigs.Length; d++)
+            {
+                drinksProp.GetArrayElementAtIndex(d).objectReferenceValue = inputs.drinkConfigs[d];
+            }
+
+            directorSerialized.FindProperty("upgradeStationConfig").objectReferenceValue = inputs.upgradeStationConfig;
+            directorSerialized.FindProperty("mysteryBoxConfig").objectReferenceValue = inputs.mysteryBoxConfig;
+            directorSerialized.FindProperty("reviveConfig").objectReferenceValue = inputs.reviveConfig;
+            directorSerialized.FindProperty("dropConfig").objectReferenceValue = inputs.dropConfig;
+            var drinkViewsProp = directorSerialized.FindProperty("drinkMachineViews");
+            drinkViewsProp.arraySize = drinkViews.Length;
+            for (int d = 0; d < drinkViews.Length; d++)
+            {
+                drinkViewsProp.GetArrayElementAtIndex(d).objectReferenceValue = drinkViews[d];
+            }
+
+            directorSerialized.FindProperty("upgradeStationView").objectReferenceValue = upgradeStationView;
+            directorSerialized.FindProperty("mysteryBoxView").objectReferenceValue = mysteryBoxView;
+            directorSerialized.FindProperty("dropPrefab").objectReferenceValue = inputs.dropPrefab;
 
             directorSerialized.ApplyModifiedPropertiesWithoutUndo();
 

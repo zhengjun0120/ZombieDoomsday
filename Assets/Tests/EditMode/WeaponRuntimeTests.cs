@@ -144,6 +144,47 @@ namespace ZombieDoomsday.EditModeTests
             Assert.IsFalse(weapon.RefillReserve());
         }
 
+        [Test]
+        public void TryFireWithoutConsume_LeavesAmmoUntouched_AndStillUsesCooldown()
+        {
+            var weapon = new WeaponRuntime(new WeaponDefinition("Tiny", 10f, 0.1f, 1f, 1, 0, 20f, 1f, 0.55f));
+            Assert.AreEqual(FireOutcome.Fired, weapon.TryFire(false));
+            Assert.AreEqual(1, weapon.AmmoInMagazine, "infinite ammo never consumes");
+            Assert.AreEqual(FireOutcome.Cooling, weapon.TryFire(false), "cooldown still applies");
+
+            weapon.Tick(0.1f);
+            Assert.AreEqual(FireOutcome.Fired, weapon.TryFire(true), "normal fire consumes");
+            Assert.AreEqual(0, weapon.AmmoInMagazine);
+            weapon.Tick(0.1f);
+            Assert.AreEqual(FireOutcome.Empty, weapon.TryFire(true), "empty magazine blocks normal fire");
+            Assert.AreEqual(FireOutcome.Fired, weapon.TryFire(false), "infinite ammo fires from an empty magazine");
+            Assert.AreEqual(0, weapon.AmmoInMagazine);
+        }
+
+        [Test]
+        public void RefillAllAmmo_FillsMagazineAndReserve_AndCancelsReload()
+        {
+            var weapon = new WeaponRuntime(Pistol());
+            FireTimes(weapon, 5);
+            Assert.AreEqual(7, weapon.AmmoInMagazine);
+            Assert.AreEqual(ReloadOutcome.Started, weapon.TryReload());
+            Assert.IsTrue(weapon.IsReloading);
+
+            Assert.IsTrue(weapon.RefillAllAmmo());
+            Assert.AreEqual(12, weapon.AmmoInMagazine);
+            Assert.AreEqual(60, weapon.ReserveAmmo);
+            Assert.IsFalse(weapon.IsReloading, "refill cancels an in-progress reload");
+            Assert.IsFalse(weapon.RefillAllAmmo(), "nothing left to refill");
+        }
+
+        [Test]
+        public void WeaponDefinition_WeaponId_FallsBackToDisplayName_WhenNotProvided()
+        {
+            Assert.AreEqual("Pistol", Pistol().WeaponId);
+            var identified = new WeaponDefinition("Rifle", 25f, 0.12f, 1.6f, 24, 120, 24f, 1.2f, 0.6f, "weapon.rifle");
+            Assert.AreEqual("weapon.rifle", identified.WeaponId);
+        }
+
         private static void FireTimes(WeaponRuntime weapon, int times)
         {
             for (int i = 0; i < times; i++)

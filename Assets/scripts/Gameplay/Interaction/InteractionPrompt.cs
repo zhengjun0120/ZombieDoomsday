@@ -13,7 +13,16 @@ namespace ZombieDoomsday.Gameplay.Interaction
         DoorInsufficientGold,
         BoardRepair,
         BoardRepairing,
-        BoardFull
+        BoardFull,
+        UpgradeAvailable,
+        UpgradeInsufficientGold,
+        UpgradeAlreadyUpgraded,
+        DrinkBuy,
+        DrinkBuyInsufficientGold,
+        DrinkAlreadyOwned,
+        MysteryBoxOpen,
+        MysteryBoxInsufficientGold,
+        MysteryBoxBusy
     }
 
     /// <summary>

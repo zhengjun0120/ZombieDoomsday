@@ -34,7 +34,8 @@ namespace ZombieDoomsday.Gameplay.Weapons
                 reserveAmmo,
                 bulletSpeed,
                 bulletLifetimeSeconds,
-                muzzleOffset);
+                muzzleOffset,
+                ConfigId);
         }
     }
 }
