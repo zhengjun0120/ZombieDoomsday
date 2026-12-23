@@ -1,0 +1,128 @@
+// @trace DR-40 DR-41 DR-42 FR-02-03 FR-02-04 FR-02-05 FR-02-06 SYS-02
+namespace ZombieDoomsday.EditModeTests
+{
+    using NUnit.Framework;
+    using ZombieDoomsday.Gameplay.Player;
+    using ZombieDoomsday.Gameplay.Stats;
+
+    public sealed class PlayerSurvivalTests
+    {
+        private static PlayerDefinition Definition()
+        {
+            return new PlayerDefinition(100f, 4.5f, 3.5f, 10f);
+        }
+
+        [Test]
+        public void StartsFullHealth()
+        {
+            var player = new PlayerSurvival(Definition(), new StatBlock());
+            Assert.AreEqual(100f, player.Health, 0.0001f);
+            Assert.IsFalse(player.IsDead);
+        }
+
+        [Test]
+        public void Damage_ReducesHealth_AndResetsRegenTimer()
+        {
+            var player = new PlayerSurvival(Definition(), new StatBlock());
+            player.Tick(10f);
+            Assert.AreEqual(100f, player.Health, 0.0001f, "full health does not overheal");
+
+            var outcome = player.TakeDamage(30f);
+            Assert.AreEqual(DamageOutcome.Damaged, outcome);
+            Assert.AreEqual(70f, player.Health, 0.0001f);
+            Assert.AreEqual(0f, player.TimeSinceDamage, 0.0001f);
+        }
+
+        [Test]
+        public void LethalDamage_KillsExactlyOnce()
+        {
+            var player = new PlayerSurvival(Definition(), new StatBlock());
+            Assert.AreEqual(DamageOutcome.Damaged, player.TakeDamage(60f));
+            Assert.AreEqual(DamageOutcome.Died, player.TakeDamage(60f));
+            Assert.IsTrue(player.IsDead);
+            Assert.AreEqual(0f, player.Health, 0.0001f);
+
+            Assert.AreEqual(DamageOutcome.Ignored, player.TakeDamage(10f), "hits on a dead player are ignored");
+        }
+
+        [Test]
+        public void ReviveSeam_SavesLethalDamage_WhenItReturnsTrue()
+        {
+            var player = new PlayerSurvival(Definition(), new StatBlock(), () => true);
+            var outcome = player.TakeDamage(999f);
+            Assert.AreEqual(DamageOutcome.Damaged, outcome);
+            Assert.IsFalse(player.IsDead);
+            Assert.AreEqual(100f, player.Health, 0.0001f);
+        }
+
+        [Test]
+        public void ReviveSeam_AllowsOrdinaryDeath_WhenItReturnsFalse()
+        {
+            var player = new PlayerSurvival(Definition(), new StatBlock(), () => false);
+            Assert.AreEqual(DamageOutcome.Died, player.TakeDamage(999f));
+            Assert.IsTrue(player.IsDead);
+        }
+
+        [Test]
+        public void Regen_OnlyAfterDelay_AndCapsAtMax()
+        {
+            var player = new PlayerSurvival(Definition(), new StatBlock());
+            player.TakeDamage(30f);
+
+            player.Tick(3f);
+            Assert.AreEqual(70f, player.Health, 0.0001f, "no regen before the delay elapses");
+
+            player.Tick(0.5f);
+            Assert.AreEqual(75f, player.Health, 0.0001f, "regen starts once delay is reached");
+
+            player.Tick(100f);
+            Assert.AreEqual(100f, player.Health, 0.0001f, "regen never exceeds max health");
+        }
+
+        [Test]
+        public void DamageDuringRegen_StopsRegen_AndRestartsDelay()
+        {
+            var player = new PlayerSurvival(Definition(), new StatBlock());
+            player.TakeDamage(30f);
+            player.Tick(3.4f);
+            player.Tick(0.2f);
+            Assert.Greater(player.Health, 70f, "regen has started");
+
+            var healthAfterRegen = player.Health;
+            player.TakeDamage(5f);
+            Assert.AreEqual(healthAfterRegen - 5f, player.Health, 0.0001f);
+            Assert.AreEqual(0f, player.TimeSinceDamage, 0.0001f, "taking damage resets the regen delay");
+
+            player.Tick(3f);
+            Assert.AreEqual(healthAfterRegen - 5f, player.Health, 0.0001f, "regen must not resume before delay again");
+        }
+
+        [Test]
+        public void DeadPlayer_DoesNotRegen()
+        {
+            var player = new PlayerSurvival(Definition(), new StatBlock());
+            player.TakeDamage(200f);
+            player.Tick(100f);
+            Assert.AreEqual(0f, player.Health, 0.0001f);
+        }
+
+        [Test]
+        public void MaxHealth_EvaluatesThroughStatBlock()
+        {
+            var stats = new StatBlock();
+            stats.AddSource("drink.health", new[] { new StatModifier(StatId.PlayerMaxHealth, ModifierOp.Add, 50f) });
+            var player = new PlayerSurvival(Definition(), stats);
+            Assert.AreEqual(150f, player.MaxHealth, 0.0001f);
+        }
+
+        [Test]
+        public void Reset_RestoresFullHealth()
+        {
+            var player = new PlayerSurvival(Definition(), new StatBlock());
+            player.TakeDamage(999f);
+            player.Reset();
+            Assert.IsFalse(player.IsDead);
+            Assert.AreEqual(100f, player.Health, 0.0001f);
+        }
+    }
+}

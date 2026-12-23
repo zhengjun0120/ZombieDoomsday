@@ -59,16 +59,26 @@ namespace ZombieDoomsday.EditModeTests
         }
 
         [Test]
-        public void DuplicateType_IsRejected()
+        public void MultipleInstancesOfSameType_AreAllowed_WithDistinctIds()
         {
             var first = Create<TestConfigA>("a.one", "First");
             var second = Create<TestConfigA>("a.two", "Second");
 
-            var ex = Assert.Throws<ConfigValidationException>(
-                () => ConfigCatalog.Load(new RuntimeConfigAsset[] { first, second }));
+            var catalog = ConfigCatalog.Load(new RuntimeConfigAsset[] { first, second });
 
-            StringAssert.Contains("First", ex.Message);
-            StringAssert.Contains("Second", ex.Message);
+            Assert.AreEqual(2, catalog.Count);
+            Assert.AreSame(first, catalog.Get<TestConfigA>("a.one"));
+            Assert.AreSame(second, catalog.Get<TestConfigA>("a.two"));
+        }
+
+        [Test]
+        public void GetSingle_ThrowsWhenTypeHasMultipleInstances()
+        {
+            var first = Create<TestConfigA>("a.one", "First");
+            var second = Create<TestConfigA>("a.two", "Second");
+            var catalog = ConfigCatalog.Load(new RuntimeConfigAsset[] { first, second });
+
+            Assert.Throws<System.InvalidOperationException>(() => catalog.GetSingle<TestConfigA>());
         }
 
         [Test]

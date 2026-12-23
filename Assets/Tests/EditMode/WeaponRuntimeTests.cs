@@ -1,0 +1,156 @@
+// @trace DR-45 DR-46 DR-47 DR-48 DR-49 DR-51 FR-03-02 FR-03-03 FR-03-04 SYS-03
+namespace ZombieDoomsday.EditModeTests
+{
+    using NUnit.Framework;
+    using ZombieDoomsday.Gameplay.Stats;
+    using ZombieDoomsday.Gameplay.Weapons;
+
+    public sealed class WeaponRuntimeTests
+    {
+        private static WeaponDefinition Pistol()
+        {
+            return new WeaponDefinition("Pistol", 20f, 0.2f, 1.2f, 12, 60, 20f, 1f, 0.55f);
+        }
+
+        [Test]
+        public void Fire_ConsumesAmmo_AndStartsCooldown()
+        {
+            var weapon = new WeaponRuntime(Pistol());
+            Assert.AreEqual(FireOutcome.Fired, weapon.TryFire());
+            Assert.AreEqual(11, weapon.AmmoInMagazine);
+            Assert.AreEqual(0.2f, weapon.CooldownRemaining, 0.0001f);
+            Assert.AreEqual(FireOutcome.Cooling, weapon.TryFire(), "cannot fire again before cooldown ends");
+
+            weapon.Tick(0.2f);
+            Assert.AreEqual(FireOutcome.Fired, weapon.TryFire());
+            Assert.AreEqual(10, weapon.AmmoInMagazine);
+        }
+
+        [Test]
+        public void EmptyMagazine_RefusesFire()
+        {
+            var weapon = new WeaponRuntime(new WeaponDefinition("Tiny", 10f, 0.1f, 1f, 2, 4, 20f, 1f, 0.55f));
+            Assert.AreEqual(FireOutcome.Fired, weapon.TryFire());
+            weapon.Tick(0.1f);
+            Assert.AreEqual(FireOutcome.Fired, weapon.TryFire());
+            weapon.Tick(0.1f);
+            Assert.AreEqual(FireOutcome.Empty, weapon.TryFire());
+            Assert.AreEqual(0, weapon.AmmoInMagazine, "empty fire never produces negative ammo");
+        }
+
+        [Test]
+        public void Reload_TransfersFromReserve_AfterDuration()
+        {
+            var weapon = new WeaponRuntime(Pistol());
+            FireTimes(weapon, 3);
+            Assert.AreEqual(9, weapon.AmmoInMagazine);
+
+            Assert.AreEqual(ReloadOutcome.Started, weapon.TryReload());
+            Assert.IsTrue(weapon.IsReloading);
+            Assert.AreEqual(FireOutcome.Reloading, weapon.TryFire(), "cannot fire while reloading");
+
+            weapon.Tick(1.19f);
+            Assert.IsTrue(weapon.IsReloading);
+            weapon.Tick(0.02f);
+            Assert.IsFalse(weapon.IsReloading);
+            Assert.AreEqual(12, weapon.AmmoInMagazine);
+            Assert.AreEqual(57, weapon.ReserveAmmo);
+        }
+
+        [Test]
+        public void Reload_Rejected_WhenMagazineFull()
+        {
+            var weapon = new WeaponRuntime(Pistol());
+            Assert.AreEqual(ReloadOutcome.Rejected, weapon.TryReload());
+            Assert.IsFalse(weapon.IsReloading);
+            Assert.AreEqual(12, weapon.AmmoInMagazine);
+            Assert.AreEqual(60, weapon.ReserveAmmo);
+        }
+
+        [Test]
+        public void Reload_Rejected_WhenNoReserve()
+        {
+            var weapon = new WeaponRuntime(new WeaponDefinition("Dry", 10f, 0.1f, 1f, 4, 0, 20f, 1f, 0.55f));
+            weapon.TryFire();
+            Assert.AreEqual(ReloadOutcome.Rejected, weapon.TryReload());
+            Assert.AreEqual(3, weapon.AmmoInMagazine);
+            Assert.AreEqual(0, weapon.ReserveAmmo);
+        }
+
+        [Test]
+        public void Reload_UsesPartialReserve_WhenReserveIsSmall()
+        {
+            var weapon = new WeaponRuntime(new WeaponDefinition("Scarce", 10f, 0.1f, 1f, 12, 2, 20f, 1f, 0.55f));
+            FireTimes(weapon, 5);
+            Assert.AreEqual(7, weapon.AmmoInMagazine);
+
+            Assert.AreEqual(ReloadOutcome.Started, weapon.TryReload());
+            weapon.Tick(1f);
+            Assert.AreEqual(9, weapon.AmmoInMagazine);
+            Assert.AreEqual(0, weapon.ReserveAmmo);
+        }
+
+        [Test]
+        public void CancelReload_LeavesAmmoUntouched()
+        {
+            var weapon = new WeaponRuntime(Pistol());
+            weapon.TryFire();
+            weapon.TryReload();
+            weapon.CancelReload();
+            weapon.Tick(5f);
+
+            Assert.IsFalse(weapon.IsReloading);
+            Assert.AreEqual(11, weapon.AmmoInMagazine);
+            Assert.AreEqual(60, weapon.ReserveAmmo);
+        }
+
+        [Test]
+        public void StatBlock_ModifiesDamageFireIntervalAndReloadTime()
+        {
+            var weapon = new WeaponRuntime(Pistol());
+            weapon.Stats.AddSource("upgrade.test", new[]
+            {
+                new StatModifier(StatId.WeaponDamage, ModifierOp.Multiply, 1.5f),
+                new StatModifier(StatId.WeaponFireInterval, ModifierOp.Multiply, 0.5f),
+                new StatModifier(StatId.WeaponReloadTime, ModifierOp.Add, -0.4f)
+            });
+
+            Assert.AreEqual(30f, weapon.Damage, 0.0001f);
+            Assert.AreEqual(0.1f, weapon.FireInterval, 0.0001f);
+            Assert.AreEqual(0.8f, weapon.ReloadSeconds, 0.0001f);
+
+            weapon.Stats.RemoveSource("upgrade.test");
+            Assert.AreEqual(20f, weapon.Damage, 0.0001f);
+            Assert.AreEqual(0.2f, weapon.FireInterval, 0.0001f);
+            Assert.AreEqual(1.2f, weapon.ReloadSeconds, 0.0001f);
+        }
+
+        [Test]
+        public void RefillReserve_OnlyWhenBelowMaximum()
+        {
+            var weapon = new WeaponRuntime(Pistol());
+            Assert.IsTrue(weapon.IsReserveFull);
+            Assert.IsFalse(weapon.RefillReserve(), "full reserve needs no refill");
+
+            weapon.TryFire();
+            weapon.TryReload();
+            weapon.Tick(10f);
+            Assert.AreEqual(59, weapon.ReserveAmmo);
+            Assert.IsFalse(weapon.IsReserveFull);
+
+            Assert.IsTrue(weapon.RefillReserve());
+            Assert.AreEqual(60, weapon.ReserveAmmo);
+            Assert.IsTrue(weapon.IsReserveFull);
+            Assert.IsFalse(weapon.RefillReserve());
+        }
+
+        private static void FireTimes(WeaponRuntime weapon, int times)
+        {
+            for (int i = 0; i < times; i++)
+            {
+                weapon.Tick(10f);
+                weapon.TryFire();
+            }
+        }
+    }
+}

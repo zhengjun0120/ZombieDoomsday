@@ -6,13 +6,13 @@ namespace ZombieDoomsday.Config
     using ZombieDoomsday.Core.Diagnostics;
 
     /// <summary>
-    /// Loaded and validated set of config assets. Loading validates stable IDs,
-    /// duplicate IDs and duplicate types up front; afterwards lookups are read-only.
+    /// Loaded and validated set of config assets. Loading validates stable unique config IDs
+    /// up front; multiple instances of the same config type are allowed (e.g. several
+    /// weapons) and are addressed by ID. Afterwards lookups are read-only.
     /// </summary>
     public sealed class ConfigCatalog
     {
         private readonly Dictionary<string, RuntimeConfigAsset> byId = new Dictionary<string, RuntimeConfigAsset>();
-        private readonly Dictionary<System.Type, RuntimeConfigAsset> byType = new Dictionary<System.Type, RuntimeConfigAsset>();
 
         public int Count => byId.Count;
 
@@ -44,16 +44,8 @@ namespace ZombieDoomsday.Config
                         "duplicate configId '" + id + "' in assets '" + existing.name + "' and '" + asset.name + "'");
                 }
 
-                var type = asset.GetType();
-                if (catalog.byType.TryGetValue(type, out var existingOfType))
-                {
-                    throw new ConfigValidationException(
-                        "duplicate config type " + type.Name + " in assets '" + existingOfType.name + "' and '" + asset.name + "'");
-                }
-
                 catalog.byId[id] = asset;
-                catalog.byType[type] = asset;
-                GameLog.Info(GameLog.Config, "loaded config '" + id + "' (" + type.Name + ")");
+                GameLog.Info(GameLog.Config, "loaded config '" + id + "' (" + asset.GetType().Name + ")");
             }
 
             return catalog;
@@ -75,15 +67,35 @@ namespace ZombieDoomsday.Config
             return typed;
         }
 
-        /// <summary>Single-instance lookup: this batch allows at most one asset per config type.</summary>
+        /// <summary>
+        /// Lookup for config types that have exactly one instance. Throws when the type has
+        /// zero instances (KeyNotFoundException) or more than one (InvalidOperationException).
+        /// </summary>
         public T GetSingle<T>() where T : RuntimeConfigAsset
         {
-            if (!byType.TryGetValue(typeof(T), out var asset))
+            T found = null;
+            foreach (var asset in byId.Values)
+            {
+                if (!(asset is T typed))
+                {
+                    continue;
+                }
+
+                if (found != null)
+                {
+                    throw new InvalidOperationException(
+                        "multiple configs of type " + typeof(T).Name + " loaded; use Get(configId) instead");
+                }
+
+                found = typed;
+            }
+
+            if (found == null)
             {
                 throw new KeyNotFoundException("config type not found: " + typeof(T).Name);
             }
 
-            return (T)asset;
+            return found;
         }
     }
 }

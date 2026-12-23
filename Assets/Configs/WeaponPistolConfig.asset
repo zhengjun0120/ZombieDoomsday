@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cc6b5e62fb7141f4b945a9e5124fb34c, type: 3}
+  m_Name: WeaponPistolConfig
+  m_EditorClassIdentifier: 
+  configId: weapon.pistol
+  displayName: "\u624B\u67AA"
+  damage: 20
+  fireInterval: 0.2
+  reloadSeconds: 1.2
+  magazineSize: 12
+  reserveAmmo: 60
+  bulletSpeed: 20
+  bulletLifetimeSeconds: 1
+  muzzleOffset: 0.55
