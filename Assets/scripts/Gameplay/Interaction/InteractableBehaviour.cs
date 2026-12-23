@@ -24,6 +24,9 @@ namespace ZombieDoomsday.Gameplay.Interaction
 
         public virtual InteractionKind Kind => InteractionKind.Instant;
 
+        /// <summary>Short label of the offer used for purchase feedback/toasts; empty when not applicable.</summary>
+        public virtual string OfferLabel => string.Empty;
+
         public abstract InteractionPrompt GetPrompt();
 
         public abstract TransactionOutcome Interact(string operationId);

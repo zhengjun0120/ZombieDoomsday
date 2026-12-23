@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ad6ef2445137c7b4d9ba57c125995f32, type: 3}
+  m_Name: DrinkHealthConfig
+  m_EditorClassIdentifier: 
+  configId: drink.health
+  displayName: "\u751F\u547D\u996E\u6599"
+  kind: 0
+  price: 300
+  stat: 4
+  op: 1
+  value: 1.25

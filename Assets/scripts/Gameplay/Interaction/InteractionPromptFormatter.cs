@@ -28,6 +28,24 @@ namespace ZombieDoomsday.Gameplay.Interaction
                     return "Repairing... (" + prompt.Count + "/" + prompt.MaxCount + ")";
                 case InteractionPromptKind.BoardFull:
                     return "Boards full";
+                case InteractionPromptKind.UpgradeAvailable:
+                    return "[E] Upgrade weapon (" + prompt.Cost + " gold)";
+                case InteractionPromptKind.UpgradeInsufficientGold:
+                    return "Need " + prompt.Cost + " gold to upgrade";
+                case InteractionPromptKind.UpgradeAlreadyUpgraded:
+                    return "Weapon already upgraded";
+                case InteractionPromptKind.DrinkBuy:
+                    return "[E] Buy " + prompt.Label + " (" + prompt.Cost + " gold)";
+                case InteractionPromptKind.DrinkBuyInsufficientGold:
+                    return "Need " + prompt.Cost + " gold for " + prompt.Label;
+                case InteractionPromptKind.DrinkAlreadyOwned:
+                    return "Already owned: " + prompt.Label;
+                case InteractionPromptKind.MysteryBoxOpen:
+                    return "[E] Open mystery box (" + prompt.Cost + " gold)";
+                case InteractionPromptKind.MysteryBoxInsufficientGold:
+                    return "Need " + prompt.Cost + " gold for mystery box";
+                case InteractionPromptKind.MysteryBoxBusy:
+                    return "Opening mystery box...";
                 default:
                     return string.Empty;
             }

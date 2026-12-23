@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 076865da02a095844b663503d5c4c877, type: 3}
+  m_Name: MysteryBoxConfig
+  m_EditorClassIdentifier: 
+  configId: mystery.box
+  label: Mystery Box
+  price: 600
+  spinSeconds: 2.5
+  ownedWeightFactor: 0.35
+  repeatStat: 0
+  repeatOp: 1
+  repeatValue: 1.15
+  weaponPool:
+  - {fileID: 11400000, guid: f2a40bb13efe8f04d97e4559cb82992d, type: 2}
+  - {fileID: 11400000, guid: 6ab12e6ed523a6a4a9166c83eef403bc, type: 2}

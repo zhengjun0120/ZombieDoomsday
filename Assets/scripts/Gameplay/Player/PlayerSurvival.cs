@@ -13,21 +13,25 @@ namespace ZombieDoomsday.Gameplay.Player
 
     /// <summary>
     /// Player survival rules (pure C#): health, out-of-combat regeneration, lethal damage
-    /// handling with a revive check seam. Batch 2 passes no revive provider, so lethal
-    /// damage always results in ordinary death exactly once.
+    /// handling with a revive check seam and optional short post-revive invulnerability.
+    /// Without a revive provider lethal damage kills exactly once.
     /// </summary>
     public sealed class PlayerSurvival
     {
         private readonly PlayerDefinition definition;
         private readonly StatBlock stats;
         private readonly Func<bool> tryRevive;
+        private readonly float reviveInvulnerabilitySeconds;
+        private float invulnerableRemaining;
         private bool dead;
 
-        public PlayerSurvival(PlayerDefinition definition, StatBlock stats, Func<bool> tryRevive = null)
+        public PlayerSurvival(PlayerDefinition definition, StatBlock stats, Func<bool> tryRevive = null, float reviveInvulnerabilitySeconds = 0f)
         {
             this.definition = definition;
             this.stats = stats;
             this.tryRevive = tryRevive;
+            this.reviveInvulnerabilitySeconds = reviveInvulnerabilitySeconds < 0f ? 0f : reviveInvulnerabilitySeconds;
+            invulnerableRemaining = 0f;
             dead = false;
             Health = MaxHealth;
             TimeSinceDamage = 0f;
@@ -46,6 +50,7 @@ namespace ZombieDoomsday.Gameplay.Player
 
         public bool IsDead => dead;
         public float TimeSinceDamage { get; private set; }
+        public float InvulnerableRemaining => invulnerableRemaining;
         public float RegenDelay => definition.RegenDelay;
         public float RegenPerSecond => definition.RegenPerSecond;
         public float BaseMoveSpeed => definition.MoveSpeed;
@@ -55,12 +60,22 @@ namespace ZombieDoomsday.Gameplay.Player
             dead = false;
             Health = MaxHealth;
             TimeSinceDamage = 0f;
+            invulnerableRemaining = 0f;
         }
 
-        /// <summary>Applies damage. Lethal damage asks the revive check first; without revive it kills once.</summary>
+        /// <summary>
+        /// Applies damage. Invulnerability ignores damage without touching timers; lethal
+        /// damage asks the revive check first, which restores full health and starts the
+        /// post-revive protection window. Without revive it kills once.
+        /// </summary>
         public DamageOutcome TakeDamage(float amount)
         {
             if (dead || amount <= 0f)
+            {
+                return DamageOutcome.Ignored;
+            }
+
+            if (invulnerableRemaining > 0f)
             {
                 return DamageOutcome.Ignored;
             }
@@ -76,6 +91,7 @@ namespace ZombieDoomsday.Gameplay.Player
             if (tryRevive != null && tryRevive())
             {
                 Health = MaxHealth;
+                invulnerableRemaining = reviveInvulnerabilitySeconds;
                 return DamageOutcome.Damaged;
             }
 
@@ -89,6 +105,15 @@ namespace ZombieDoomsday.Gameplay.Player
             if (dead || deltaTime <= 0f)
             {
                 return;
+            }
+
+            if (invulnerableRemaining > 0f)
+            {
+                invulnerableRemaining -= deltaTime;
+                if (invulnerableRemaining < 0f)
+                {
+                    invulnerableRemaining = 0f;
+                }
             }
 
             TimeSinceDamage += deltaTime;

@@ -1,6 +1,7 @@
 // @trace DR-81 DR-82 DR-83 DR-84 DR-85 FR-03-06 FR-08-02 FR-08-03 FR-08-04 SYS-08
 namespace ZombieDoomsday.Gameplay.Interaction
 {
+    using System;
     using ZombieDoomsday.Gameplay.Economy;
     using ZombieDoomsday.Gameplay.Weapons;
 
@@ -26,6 +27,7 @@ namespace ZombieDoomsday.Gameplay.Interaction
         private readonly WeaponInventory inventory;
         private readonly TransactionService transactions;
         private readonly EconomyWallet wallet;
+        private readonly Action<WeaponRuntime> onWeaponCreated;
         private WeaponRuntime ownedWeapon;
 
         public WeaponPurchasePointLogic(
@@ -34,7 +36,8 @@ namespace ZombieDoomsday.Gameplay.Interaction
             int refillPrice,
             WeaponInventory inventory,
             TransactionService transactions,
-            EconomyWallet wallet)
+            EconomyWallet wallet,
+            Action<WeaponRuntime> onWeaponCreated = null)
         {
             this.offer = offer;
             this.purchasePrice = purchasePrice < 0 ? 0 : purchasePrice;
@@ -42,6 +45,7 @@ namespace ZombieDoomsday.Gameplay.Interaction
             this.inventory = inventory;
             this.transactions = transactions;
             this.wallet = wallet;
+            this.onWeaponCreated = onWeaponCreated;
         }
 
         public string OfferLabel => offer.DisplayName ?? string.Empty;
@@ -89,6 +93,10 @@ namespace ZombieDoomsday.Gameplay.Interaction
             var runtime = new WeaponRuntime(offer);
             inventory.AddOrReplaceCurrent(runtime);
             ownedWeapon = runtime;
+            if (onWeaponCreated != null)
+            {
+                onWeaponCreated(runtime);
+            }
         }
 
         private string ValidateRefill()

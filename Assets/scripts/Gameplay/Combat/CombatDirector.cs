@@ -1,4 +1,4 @@
-// @trace DR-34..DR-130 SYS-01 SYS-02 SYS-03 SYS-04 SYS-05 SYS-06 SYS-07 SYS-08 SYS-13
+// @trace DR-34..DR-185 SYS-01 SYS-02 SYS-03 SYS-04 SYS-05 SYS-06 SYS-07 SYS-08 SYS-09 SYS-10 SYS-11 SYS-12 SYS-13 SYS-14
 namespace ZombieDoomsday.Gameplay.Combat
 {
     using System.Collections.Generic;
@@ -9,13 +9,18 @@ namespace ZombieDoomsday.Gameplay.Combat
     using ZombieDoomsday.Core.Events;
     using ZombieDoomsday.Core.Pooling;
     using ZombieDoomsday.Gameplay.Boards;
+    using ZombieDoomsday.Gameplay.Common;
+    using ZombieDoomsday.Gameplay.Drinks;
+    using ZombieDoomsday.Gameplay.Drops;
     using ZombieDoomsday.Gameplay.Economy;
     using ZombieDoomsday.Gameplay.Interaction;
     using ZombieDoomsday.Gameplay.Map;
+    using ZombieDoomsday.Gameplay.MysteryBox;
     using ZombieDoomsday.Gameplay.Navigation;
     using ZombieDoomsday.Gameplay.Player;
     using ZombieDoomsday.Gameplay.Rounds;
     using ZombieDoomsday.Gameplay.Stats;
+    using ZombieDoomsday.Gameplay.Upgrades;
     using ZombieDoomsday.Gameplay.Weapons;
     using ZombieDoomsday.Gameplay.Zombies;
     using ZombieDoomsday.Input;
@@ -23,15 +28,20 @@ namespace ZombieDoomsday.Gameplay.Combat
 
     /// <summary>
     /// Combat orchestrator (MonoBehaviour, runs after CompositionRoot). Owns pure rule
-    /// objects (PlayerSurvival, WeaponInventory, RoundFlow, EconomyWallet, RewardService,
-    /// TransactionService, WeaponPurchasePointLogic, DoorLogic, HatchBoardRuntime,
-    /// NavigationGrid, MapSpawnSelector), spawns pooled zombies and bullets, wires session
-    /// lifecycle to combat/map reset and teardown, rewards and publishes events.
+    /// objects (PlayerSurvival, WeaponInventory, WeaponStatService, WeaponUpgradeRegistry,
+    /// DrinkLoadout, ReviveService, UpgradeStationLogic, MysteryBoxLogic, TimedBuffsRuntime,
+    /// DropService, RoundFlow, EconomyWallet, RewardService, TransactionService,
+    /// WeaponPurchasePointLogic, DoorLogic, HatchBoardRuntime, NavigationGrid,
+    /// MapSpawnSelector), spawns pooled zombies, bullets and drops, wires session lifecycle
+    /// to combat/map/growth reset and teardown, rewards and publishes events.
     /// </summary>
     [DisallowMultipleComponent]
     [DefaultExecutionOrder(0)]
     public sealed class CombatDirector : MonoBehaviour
     {
+        private const string DoubleDamageSourceId = "drop:double_damage";
+        private const float ToastSeconds = 2.5f;
+
         public static CombatDirector Instance { get; private set; }
 
         [Header("Configs")]
@@ -41,6 +51,13 @@ namespace ZombieDoomsday.Gameplay.Combat
         [SerializeField] private RoundConfigAsset roundConfig;
         [SerializeField] private WeaponConfigAsset buyPointWeaponConfig;
         [SerializeField] private MapConfigAsset mapConfig;
+
+        [Header("Growth configs")]
+        [SerializeField] private DrinkConfigAsset[] drinkConfigs;
+        [SerializeField] private UpgradeStationConfigAsset upgradeStationConfig;
+        [SerializeField] private MysteryBoxConfigAsset mysteryBoxConfig;
+        [SerializeField] private ReviveConfigAsset reviveConfig;
+        [SerializeField] private DropConfigAsset dropConfig;
 
         [Header("Scene wiring")]
         [SerializeField] private PlayerView playerView;
@@ -52,14 +69,29 @@ namespace ZombieDoomsday.Gameplay.Combat
         [SerializeField] private DoorView[] doorViews;
         [SerializeField] private SpawnHatchView[] hatchViews;
 
+        [Header("Growth scene wiring")]
+        [SerializeField] private DrinkMachineView[] drinkMachineViews;
+        [SerializeField] private UpgradeStationView upgradeStationView;
+        [SerializeField] private MysteryBoxView mysteryBoxView;
+        [SerializeField] private DropView dropPrefab;
+
+        private sealed class ActiveDrop
+        {
+            public DropView View;
+            public DropKind Kind;
+            public float Remaining;
+        }
+
         private readonly List<ZombieView> activeZombies = new List<ZombieView>();
         private readonly List<BulletView> activeBullets = new List<BulletView>();
+        private readonly List<ActiveDrop> activeDrops = new List<ActiveDrop>();
         private readonly List<EventSubscription> subscriptions = new List<EventSubscription>();
 
         private readonly Dictionary<string, DoorLogic> doorLogics = new Dictionary<string, DoorLogic>();
         private readonly Dictionary<string, DoorView> doorViewsById = new Dictionary<string, DoorView>();
         private readonly Dictionary<string, HatchBoardRuntime> hatchRuntimes = new Dictionary<string, HatchBoardRuntime>();
         private readonly Dictionary<string, SpawnHatchView> hatchViewsById = new Dictionary<string, SpawnHatchView>();
+        private readonly Dictionary<string, DrinkMachineLogic> drinkLogics = new Dictionary<string, DrinkMachineLogic>();
         private readonly HashSet<string> unlockedAreas = new HashSet<string>();
         private readonly MapSpawnSelector spawnSelector = new MapSpawnSelector();
         private readonly Dictionary<string, int> hatchTearCursors = new Dictionary<string, int>();
@@ -68,6 +100,7 @@ namespace ZombieDoomsday.Gameplay.Combat
         private IEventBus bus;
         private ObjectPool<ZombieView> zombiePool;
         private ObjectPool<BulletView> bulletPool;
+        private ObjectPool<DropView> dropPool;
         private Transform runtimeRoot;
 
         private PlayerDefinition playerDef;
@@ -83,6 +116,20 @@ namespace ZombieDoomsday.Gameplay.Combat
         private TransactionService transactions;
         private WeaponPurchasePointLogic purchaseLogic;
         private NavigationGrid navigation;
+
+        private WeaponStatService weaponStats;
+        private WeaponUpgradeRegistry upgrades;
+        private DrinkLoadout drinks;
+        private ReviveService revives;
+        private UpgradeStationLogic upgradeLogic;
+        private MysteryBoxLogic mysteryLogic;
+        private TimedBuffsRuntime buffs;
+        private DropService drops;
+        private DropDefinition dropDef;
+        private IRandomSource random;
+        private string toastText = string.Empty;
+        private float toastRemaining;
+        private bool reviveJustTriggered;
 
         private Vector2 playerSpawnPosition;
         private long nextZombieUid;
@@ -113,6 +160,17 @@ namespace ZombieDoomsday.Gameplay.Combat
         public NavigationGrid Navigation => navigation;
         public IReadOnlyList<HatchDefinition> EligibleHatches => spawnSelector.Slots;
 
+        public int RevivesAvailable => revives != null ? revives.Available : 0;
+        public bool IsDoubleDamageActive => buffs != null && buffs.DoubleDamageActive;
+        public float DoubleDamageRemaining => buffs != null ? buffs.DoubleDamageRemaining : 0f;
+        public bool IsInfiniteAmmoActive => buffs != null && buffs.InfiniteAmmoActive;
+        public float InfiniteAmmoRemaining => buffs != null ? buffs.InfiniteAmmoRemaining : 0f;
+        public bool IsCurrentWeaponDeviceUpgraded => upgrades != null && inventory != null && inventory.Current != null && upgrades.HasDeviceUpgrade(inventory.Current);
+        public int CurrentWeaponMysteryStacks => upgrades != null && inventory != null && inventory.Current != null ? upgrades.GetMysteryStacks(inventory.Current) : 0;
+        public int OwnedDrinkCount => drinks != null ? drinks.Count : 0;
+        public int ActiveDropCount => activeDrops.Count;
+        public string ToastText => toastText ?? string.Empty;
+
         public bool IsAreaUnlocked(string areaId)
         {
             return !string.IsNullOrEmpty(areaId) && unlockedAreas.Contains(areaId);
@@ -126,6 +184,11 @@ namespace ZombieDoomsday.Gameplay.Combat
         public int GetHatchBoards(string hatchId)
         {
             return !string.IsNullOrEmpty(hatchId) && hatchRuntimes.TryGetValue(hatchId, out var runtime) ? runtime.Boards : -1;
+        }
+
+        public bool OwnsDrink(string drinkId)
+        {
+            return drinks != null && drinks.Owns(drinkId);
         }
 
         private void Awake()
@@ -157,6 +220,7 @@ namespace ZombieDoomsday.Gameplay.Combat
             runtimeRoot = new GameObject("CombatRuntime").transform;
             zombiePool = new ObjectPool<ZombieView>(CreateZombie, OnZombieGet, OnZombieRelease, 8);
             bulletPool = new ObjectPool<BulletView>(CreateBullet, OnBulletGet, OnBulletRelease, 16);
+            dropPool = new ObjectPool<DropView>(CreateDrop, OnDropGet, OnDropRelease, 8);
 
             subscriptions.Add(bus.Subscribe<SessionCleanedUp>(_ => Teardown()));
             subscriptions.Add(bus.Subscribe<SessionStarted>(_ => BeginRun()));
@@ -192,8 +256,36 @@ namespace ZombieDoomsday.Gameplay.Combat
             float dt = root.Clock.DeltaTime;
             InputSnapshot input = root.CurrentInput;
 
+            // 1. Player survival (invulnerability window / regen).
             player.Tick(dt);
 
+            // 2. Timed drop buff expiry.
+            if (buffs != null)
+            {
+                HandleBuffExpiry(buffs.Tick(dt));
+            }
+
+            // 3. World drops: lifetime and auto pickup.
+            TickDrops(dt);
+
+            // 4. Mystery box spin completion (fixed result applied here).
+            if (mysteryLogic != null && mysteryLogic.Tick(dt))
+            {
+                HandleMysteryCompleted();
+            }
+
+            // 5. Toast timer.
+            if (toastRemaining > 0f)
+            {
+                toastRemaining -= dt;
+                if (toastRemaining <= 0f)
+                {
+                    toastRemaining = 0f;
+                    toastText = string.Empty;
+                }
+            }
+
+            // 6. Weapon: cooldown, swap, reload, fire (infinite ammo skips consumption).
             WeaponRuntime weapon = inventory.Current;
             if (weapon != null)
             {
@@ -212,7 +304,8 @@ namespace ZombieDoomsday.Gameplay.Combat
 
                 if (input.FireHeld)
                 {
-                    FireOutcome outcome = weapon.TryFire();
+                    bool consumeAmmo = buffs == null || !buffs.InfiniteAmmoActive;
+                    FireOutcome outcome = weapon.TryFire(consumeAmmo);
                     if (outcome == FireOutcome.Fired)
                     {
                         FireWeapon(weapon, input.AimWorld);
@@ -220,12 +313,14 @@ namespace ZombieDoomsday.Gameplay.Combat
                 }
             }
 
+            // 7. Player view (movement/aim driven by stats).
             if (playerView != null)
             {
                 float moveSpeed = playerStats.Evaluate(StatId.PlayerMoveSpeed, playerDef.MoveSpeed);
                 playerView.Tick(dt, input, input.AimWorld, moveSpeed, !player.IsDead);
             }
 
+            // 8. Interactions (purchases go through TransactionService; gold only).
             if (interactionController != null && playerView != null)
             {
                 bool playerMoved = input.Move.sqrMagnitude > 0.0001f;
@@ -233,11 +328,15 @@ namespace ZombieDoomsday.Gameplay.Combat
                     playerView.Position, input.InteractPressed, input.InteractHeld, dt, playerMoved);
                 if (outcome.IsSuccess)
                 {
+                    InteractableBehaviour target = interactionController.CurrentTarget;
+                    string label = target != null ? target.OfferLabel : string.Empty;
                     PublishWallet();
-                    bus.Publish(new PurchaseCompleted(purchaseLogic != null ? purchaseLogic.OfferLabel : string.Empty, outcome.Cost));
+                    bus.Publish(new PurchaseCompleted(label, outcome.Cost));
+                    HandlePurchaseFeedback(target, outcome.Cost);
                 }
             }
 
+            // 9. Rounds and spawning.
             roundFlow.Tick(dt);
             int spawnCount = roundFlow.RequestSpawns(dt);
             for (int i = 0; i < spawnCount; i++)
@@ -269,13 +368,19 @@ namespace ZombieDoomsday.Gameplay.Combat
         private bool ValidateAndLoadConfigs()
         {
             if (playerConfig == null || zombieConfig == null || roundConfig == null || buyPointWeaponConfig == null
-                || mapConfig == null || initialWeapons == null || initialWeapons.Length == 0)
+                || mapConfig == null || initialWeapons == null || initialWeapons.Length == 0
+                || drinkConfigs == null || drinkConfigs.Length == 0
+                || upgradeStationConfig == null || mysteryBoxConfig == null || reviveConfig == null || dropConfig == null)
             {
                 GameLog.Error(GameLog.Config, "CombatDirector configs missing; run menu ZombieDoomsday/Combat/Generate Combat Scene And Configs");
                 return false;
             }
 
-            var assets = new List<RuntimeConfigAsset> { playerConfig, zombieConfig, roundConfig, buyPointWeaponConfig, mapConfig };
+            var assets = new List<RuntimeConfigAsset>
+            {
+                playerConfig, zombieConfig, roundConfig, buyPointWeaponConfig, mapConfig,
+                upgradeStationConfig, mysteryBoxConfig, reviveConfig, dropConfig
+            };
             for (int i = 0; i < initialWeapons.Length; i++)
             {
                 if (initialWeapons[i] == null)
@@ -285,6 +390,17 @@ namespace ZombieDoomsday.Gameplay.Combat
                 }
 
                 assets.Add(initialWeapons[i]);
+            }
+
+            for (int i = 0; i < drinkConfigs.Length; i++)
+            {
+                if (drinkConfigs[i] == null)
+                {
+                    GameLog.Error(GameLog.Config, "CombatDirector drinkConfigs contains null at index " + i);
+                    return false;
+                }
+
+                assets.Add(drinkConfigs[i]);
             }
 
             try
@@ -311,18 +427,24 @@ namespace ZombieDoomsday.Gameplay.Combat
             }
 
             playerStats = new StatBlock();
-            player = new PlayerSurvival(playerDef, playerStats, null);
+            inventory = new WeaponInventory(2);
+            weaponStats = new WeaponStatService(inventory, playerStats);
+            upgrades = new WeaponUpgradeRegistry();
+            drinks = new DrinkLoadout();
+            revives = new ReviveService(reviveConfig.ToDefinition());
+            player = new PlayerSurvival(playerDef, playerStats, HandleReviveRequest, revives.InvulnerabilitySeconds);
             player.Reset();
+
+            for (int i = 0; i < initialWeapons.Length && i < 2; i++)
+            {
+                var runtime = new WeaponRuntime(initialWeapons[i].ToDefinition());
+                inventory.Add(runtime);
+                weaponStats.AttachWeapon(runtime);
+            }
 
             wallet = new EconomyWallet();
             rewards = new RewardService(wallet);
             transactions = new TransactionService(wallet);
-
-            inventory = new WeaponInventory(2);
-            for (int i = 0; i < initialWeapons.Length && i < 2; i++)
-            {
-                inventory.Add(new WeaponRuntime(initialWeapons[i].ToDefinition()));
-            }
 
             purchaseLogic = new WeaponPurchasePointLogic(
                 buyPointWeaponConfig.ToDefinition(),
@@ -330,11 +452,35 @@ namespace ZombieDoomsday.Gameplay.Combat
                 buyPointWeaponConfig.RefillPrice,
                 inventory,
                 transactions,
-                wallet);
+                wallet,
+                runtime => weaponStats.AttachWeapon(runtime));
             if (purchasePointView != null)
             {
                 purchasePointView.BindLogic(purchaseLogic);
             }
+
+            BindDrinkMachines();
+
+            upgradeLogic = new UpgradeStationLogic(upgradeStationConfig.ToDefinition(), inventory, upgrades, transactions, wallet);
+            if (upgradeStationView != null)
+            {
+                upgradeStationView.Bind(upgradeLogic);
+            }
+
+            random = new SystemRandomSource();
+            buffs = new TimedBuffsRuntime();
+            dropDef = dropConfig.ToDefinition();
+            drops = new DropService(dropDef, random);
+            mysteryLogic = new MysteryBoxLogic(mysteryBoxConfig.ToDefinition(), inventory, upgrades, weaponStats, transactions, wallet, random);
+            if (mysteryBoxView != null)
+            {
+                mysteryBoxView.Bind(mysteryLogic);
+            }
+
+            activeDrops.Clear();
+            toastText = string.Empty;
+            toastRemaining = 0f;
+            reviveJustTriggered = false;
 
             BuildMapRuntime();
 
@@ -357,6 +503,58 @@ namespace ZombieDoomsday.Gameplay.Combat
 
             runActive = true;
             roundFlow.StartNewSession();
+        }
+
+        private void BindDrinkMachines()
+        {
+            drinkLogics.Clear();
+            if (drinkMachineViews != null)
+            {
+                for (int i = 0; i < drinkMachineViews.Length; i++)
+                {
+                    if (drinkMachineViews[i] != null)
+                    {
+                        drinkMachineViews[i].Bind(null);
+                    }
+                }
+            }
+
+            if (drinkConfigs != null)
+            {
+                for (int i = 0; i < drinkConfigs.Length; i++)
+                {
+                    DrinkConfigAsset config = drinkConfigs[i];
+                    if (config == null)
+                    {
+                        continue;
+                    }
+
+                    DrinkDefinition def = config.ToDefinition();
+                    drinkLogics[def.Id] = new DrinkMachineLogic(def, transactions, wallet, drinks, weaponStats);
+                }
+            }
+
+            if (drinkMachineViews == null)
+            {
+                return;
+            }
+
+            for (int i = 0; i < drinkMachineViews.Length; i++)
+            {
+                DrinkMachineView view = drinkMachineViews[i];
+                if (view == null)
+                {
+                    continue;
+                }
+
+                DrinkMachineLogic logic = null;
+                if (!string.IsNullOrEmpty(view.DrinkId))
+                {
+                    drinkLogics.TryGetValue(view.DrinkId, out logic);
+                }
+
+                view.Bind(logic);
+            }
         }
 
         private void BuildMapRuntime()
@@ -465,6 +663,17 @@ namespace ZombieDoomsday.Gameplay.Combat
 
             activeBullets.Clear();
 
+            for (int i = activeDrops.Count - 1; i >= 0; i--)
+            {
+                ActiveDrop drop = activeDrops[i];
+                if (drop != null && drop.View != null && dropPool != null)
+                {
+                    dropPool.Release(drop.View);
+                }
+            }
+
+            activeDrops.Clear();
+
             if (interactionController != null)
             {
                 interactionController.Clear();
@@ -473,6 +682,27 @@ namespace ZombieDoomsday.Gameplay.Combat
             if (purchasePointView != null)
             {
                 purchasePointView.BindLogic(null);
+            }
+
+            if (drinkMachineViews != null)
+            {
+                for (int i = 0; i < drinkMachineViews.Length; i++)
+                {
+                    if (drinkMachineViews[i] != null)
+                    {
+                        drinkMachineViews[i].Bind(null);
+                    }
+                }
+            }
+
+            if (upgradeStationView != null)
+            {
+                upgradeStationView.Bind(null);
+            }
+
+            if (mysteryBoxView != null)
+            {
+                mysteryBoxView.Bind(null);
             }
 
             foreach (var view in doorViewsById.Values)
@@ -493,6 +723,7 @@ namespace ZombieDoomsday.Gameplay.Combat
 
             doorLogics.Clear();
             hatchRuntimes.Clear();
+            drinkLogics.Clear();
             unlockedAreas.Clear();
             spawnSelector.Clear();
             hatchTearCursors.Clear();
@@ -510,6 +741,19 @@ namespace ZombieDoomsday.Gameplay.Combat
             rewards = null;
             transactions = null;
             purchaseLogic = null;
+            weaponStats = null;
+            upgrades = null;
+            drinks = null;
+            revives = null;
+            upgradeLogic = null;
+            mysteryLogic = null;
+            buffs = null;
+            drops = null;
+            dropDef = default;
+            random = null;
+            toastText = string.Empty;
+            toastRemaining = 0f;
+            reviveJustTriggered = false;
             GameLog.Info(GameLog.Cleanup, "combat world torn down, active zombies=0 active bullets=0");
         }
 
@@ -517,6 +761,16 @@ namespace ZombieDoomsday.Gameplay.Combat
         {
             spawnSelector.BeginRound(mapDef.Hatches, unlockedAreas);
             bus.Publish(new RoundStarted(round));
+
+            if (revives != null)
+            {
+                int granted = revives.OnRoundStarted(round);
+                if (granted > 0)
+                {
+                    bus.Publish(new ReviveGranted(round, revives.Available));
+                    ShowToast("Revive granted (" + revives.Available + ")");
+                }
+            }
         }
 
         private void OnRoundCleared(int round)
@@ -600,6 +854,277 @@ namespace ZombieDoomsday.Gameplay.Combat
             {
                 bus.Publish(new WalletChanged(wallet.Score, wallet.Gold));
             }
+        }
+
+        private void HandlePurchaseFeedback(InteractableBehaviour target, int cost)
+        {
+            if (target == null)
+            {
+                return;
+            }
+
+            var drinkView = target as DrinkMachineView;
+            if (drinkView != null)
+            {
+                string name = drinkView.DrinkName;
+                if (bus != null)
+                {
+                    bus.Publish(new DrinkPurchased(drinkView.DrinkId, name, cost));
+                }
+
+                ShowToast(string.IsNullOrEmpty(name) ? "Drink acquired" : name + " acquired");
+                return;
+            }
+
+            if (target as UpgradeStationView != null)
+            {
+                if (bus != null)
+                {
+                    bus.Publish(new WeaponUpgraded(WeaponName, false, 0));
+                }
+
+                ShowToast("Weapon upgraded");
+                return;
+            }
+
+            if (target as MysteryBoxView != null)
+            {
+                if (mysteryBoxView != null)
+                {
+                    mysteryBoxView.RefreshVisuals();
+                }
+
+                ShowToast("Mystery box opening...");
+            }
+        }
+
+        private void HandleMysteryCompleted()
+        {
+            if (mysteryLogic == null)
+            {
+                return;
+            }
+
+            MysteryBoxResult result = mysteryLogic.LastResult;
+            if (mysteryBoxView != null)
+            {
+                mysteryBoxView.RefreshVisuals();
+            }
+
+            if (result.Type == MysteryBoxResultType.None)
+            {
+                return;
+            }
+
+            if (bus != null)
+            {
+                bus.Publish(new MysteryBoxOpened(
+                    result.WeaponName,
+                    result.Type == MysteryBoxResultType.NewWeapon,
+                    result.MysteryStacks));
+
+                if (result.Type == MysteryBoxResultType.DuplicateUpgrade)
+                {
+                    bus.Publish(new WeaponUpgraded(result.WeaponName, true, result.MysteryStacks));
+                }
+            }
+
+            if (result.Type == MysteryBoxResultType.NewWeapon)
+            {
+                ShowToast("Got " + result.WeaponName + "!");
+            }
+            else
+            {
+                ShowToast(result.WeaponName + " upgraded (Myst x" + result.MysteryStacks + ")");
+            }
+        }
+
+        private void ShowToast(string message)
+        {
+            toastText = message ?? string.Empty;
+            toastRemaining = ToastSeconds;
+        }
+
+        // ------------------------------------------------------------ drops / timed buffs
+
+        private void HandleBuffExpiry(TimedBuffExpiry expired)
+        {
+            if (expired == TimedBuffExpiry.None)
+            {
+                return;
+            }
+
+            if ((expired & TimedBuffExpiry.DoubleDamage) != 0)
+            {
+                if (weaponStats != null)
+                {
+                    weaponStats.RemoveGlobalSource(DoubleDamageSourceId);
+                }
+
+                if (bus != null)
+                {
+                    bus.Publish(new BuffExpired(DropKind.DoubleDamage));
+                }
+
+                ShowToast("Double damage ended");
+            }
+
+            if ((expired & TimedBuffExpiry.InfiniteAmmo) != 0)
+            {
+                if (bus != null)
+                {
+                    bus.Publish(new BuffExpired(DropKind.InfiniteAmmo));
+                }
+
+                ShowToast("Infinite ammo ended");
+            }
+        }
+
+        private void TryDropLoot(Vector2 position)
+        {
+            if (drops == null || dropPool == null || dropPrefab == null)
+            {
+                return;
+            }
+
+            DropKind kind = drops.Roll();
+            if (kind == DropKind.None)
+            {
+                return;
+            }
+
+            DropView view = dropPool.Get();
+            view.Activate(kind, position);
+            activeDrops.Add(new ActiveDrop
+            {
+                View = view,
+                Kind = kind,
+                Remaining = dropDef.DropLifetimeSeconds
+            });
+
+            if (bus != null)
+            {
+                bus.Publish(new DropSpawned(kind, position));
+            }
+        }
+
+        private void TickDrops(float deltaTime)
+        {
+            if (activeDrops.Count == 0)
+            {
+                return;
+            }
+
+            float pickupSqr = dropDef.PickupRadius * dropDef.PickupRadius;
+            for (int i = activeDrops.Count - 1; i >= 0; i--)
+            {
+                ActiveDrop drop = activeDrops[i];
+                drop.Remaining -= deltaTime;
+
+                bool picked = false;
+                Vector2 dropPosition = playerView != null ? playerView.Position : Vector2.zero;
+                if (playerView != null && drop.View != null)
+                {
+                    dropPosition = drop.View.Position;
+                    Vector2 delta = dropPosition - playerView.Position;
+                    picked = delta.sqrMagnitude <= pickupSqr;
+                }
+
+                if (picked)
+                {
+                    DropKind kind = drop.Kind;
+                    RemoveDropAt(i);
+                    ApplyDropPickup(kind);
+                    if (bus != null)
+                    {
+                        bus.Publish(new DropPickedUp(kind, dropPosition));
+                    }
+                }
+                else if (drop.Remaining <= 0f)
+                {
+                    RemoveDropAt(i);
+                }
+            }
+        }
+
+        private void RemoveDropAt(int index)
+        {
+            ActiveDrop drop = activeDrops[index];
+            activeDrops.RemoveAt(index);
+            if (drop.View != null && dropPool != null)
+            {
+                dropPool.Release(drop.View);
+            }
+        }
+
+        private void ApplyDropPickup(DropKind kind)
+        {
+            if (kind == DropKind.None)
+            {
+                return;
+            }
+
+            switch (kind)
+            {
+                case DropKind.DoubleDamage:
+                    bool first = buffs != null && !buffs.DoubleDamageActive;
+                    if (buffs != null)
+                    {
+                        buffs.ApplyDoubleDamage(dropDef.DoubleDamageSeconds);
+                    }
+
+                    if (first && weaponStats != null)
+                    {
+                        weaponStats.AddGlobalSource(
+                            DoubleDamageSourceId,
+                            new[] { new StatModifier(StatId.WeaponDamage, ModifierOp.Multiply, dropDef.DoubleDamageMultiplier) });
+                    }
+
+                    if (bus != null)
+                    {
+                        bus.Publish(new BuffApplied(kind, dropDef.DoubleDamageSeconds));
+                    }
+
+                    ShowToast("Double damage");
+                    break;
+                case DropKind.InfiniteAmmo:
+                    if (buffs != null)
+                    {
+                        buffs.ApplyInfiniteAmmo(dropDef.InfiniteAmmoSeconds);
+                    }
+
+                    if (bus != null)
+                    {
+                        bus.Publish(new BuffApplied(kind, dropDef.InfiniteAmmoSeconds));
+                    }
+
+                    ShowToast("Infinite ammo");
+                    break;
+                case DropKind.AmmoRefill:
+                    if (inventory != null)
+                    {
+                        for (int i = 0; i < inventory.Weapons.Count; i++)
+                        {
+                            inventory.Weapons[i].RefillAllAmmo();
+                        }
+                    }
+
+                    ShowToast("Ammo refilled");
+                    break;
+            }
+        }
+
+        // ------------------------------------------------------------ revive / combat
+
+        private bool HandleReviveRequest()
+        {
+            if (revives != null && revives.TryConsume())
+            {
+                reviveJustTriggered = true;
+                return true;
+            }
+
+            return false;
         }
 
         private void FireWeapon(WeaponRuntime weapon, Vector3 aimWorld)
@@ -760,6 +1285,7 @@ namespace ZombieDoomsday.Gameplay.Combat
                 }
             }
 
+            TryDropLoot(position);
             roundFlow?.NotifyZombieDied();
         }
 
@@ -770,6 +1296,7 @@ namespace ZombieDoomsday.Gameplay.Combat
                 return;
             }
 
+            reviveJustTriggered = false;
             DamageOutcome outcome = player.TakeDamage(damage);
             if (outcome == DamageOutcome.Ignored)
             {
@@ -782,6 +1309,14 @@ namespace ZombieDoomsday.Gameplay.Combat
             }
 
             bus.Publish(new PlayerDamaged(player.Health, player.MaxHealth));
+            if (reviveJustTriggered)
+            {
+                reviveJustTriggered = false;
+                int remaining = revives != null ? revives.Available : 0;
+                bus.Publish(new PlayerRevived(player.Health, remaining));
+                ShowToast("Revived! (" + remaining + " left)");
+            }
+
             if (outcome == DamageOutcome.Died)
             {
                 int round = roundFlow != null ? roundFlow.RoundNumber : 1;
@@ -840,6 +1375,26 @@ namespace ZombieDoomsday.Gameplay.Combat
         {
             view.Stop();
             view.gameObject.SetActive(false);
+        }
+
+        private DropView CreateDrop()
+        {
+            DropView view = Instantiate(dropPrefab, runtimeRoot);
+            view.gameObject.SetActive(false);
+            return view;
+        }
+
+        private void OnDropGet(DropView view)
+        {
+            view.gameObject.SetActive(true);
+        }
+
+        private void OnDropRelease(DropView view)
+        {
+            if (view != null)
+            {
+                view.Deactivate();
+            }
         }
     }
 }

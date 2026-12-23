@@ -2,6 +2,7 @@
 namespace ZombieDoomsday.Gameplay.Combat
 {
     using UnityEngine;
+    using ZombieDoomsday.Gameplay.Drops;
 
     /// <summary>Readonly combat event payloads published on the session event bus, once per fact.</summary>
     public readonly struct RoundStarted
@@ -104,6 +105,118 @@ namespace ZombieDoomsday.Gameplay.Combat
             HatchId = hatchId ?? string.Empty;
             Boards = boards;
             MaxBoards = maxBoards;
+        }
+    }
+
+    /// <summary>Published once when a normal drink purchase commits.</summary>
+    public readonly struct DrinkPurchased
+    {
+        public readonly string DrinkId;
+        public readonly string DisplayName;
+        public readonly int Cost;
+        public DrinkPurchased(string drinkId, string displayName, int cost)
+        {
+            DrinkId = drinkId ?? string.Empty;
+            DisplayName = displayName ?? string.Empty;
+            Cost = cost;
+        }
+    }
+
+    /// <summary>Published once when a weapon was upgraded (device or mystery box).</summary>
+    public readonly struct WeaponUpgraded
+    {
+        public readonly string WeaponName;
+        public readonly bool FromMysteryBox;
+        public readonly int MysteryStacks;
+        public WeaponUpgraded(string weaponName, bool fromMysteryBox, int mysteryStacks)
+        {
+            WeaponName = weaponName ?? string.Empty;
+            FromMysteryBox = fromMysteryBox;
+            MysteryStacks = mysteryStacks;
+        }
+    }
+
+    /// <summary>Published once when a mystery box spin finished and its fixed result was applied.</summary>
+    public readonly struct MysteryBoxOpened
+    {
+        public readonly string WeaponName;
+        public readonly bool IsNewWeapon;
+        public readonly int MysteryStacks;
+        public MysteryBoxOpened(string weaponName, bool isNewWeapon, int mysteryStacks)
+        {
+            WeaponName = weaponName ?? string.Empty;
+            IsNewWeapon = isNewWeapon;
+            MysteryStacks = mysteryStacks;
+        }
+    }
+
+    /// <summary>Published once when a drop spawned at a valid kill position.</summary>
+    public readonly struct DropSpawned
+    {
+        public readonly DropKind Kind;
+        public readonly Vector2 Position;
+        public DropSpawned(DropKind kind, Vector2 position)
+        {
+            Kind = kind;
+            Position = position;
+        }
+    }
+
+    /// <summary>Published once when the player picked up a drop.</summary>
+    public readonly struct DropPickedUp
+    {
+        public readonly DropKind Kind;
+        public readonly Vector2 Position;
+        public DropPickedUp(DropKind kind, Vector2 position)
+        {
+            Kind = kind;
+            Position = position;
+        }
+    }
+
+    /// <summary>Published once when a timed drop buff starts or is refreshed.</summary>
+    public readonly struct BuffApplied
+    {
+        public readonly DropKind Kind;
+        public readonly float Seconds;
+        public BuffApplied(DropKind kind, float seconds)
+        {
+            Kind = kind;
+            Seconds = seconds;
+        }
+    }
+
+    /// <summary>Published once when a timed drop buff expires.</summary>
+    public readonly struct BuffExpired
+    {
+        public readonly DropKind Kind;
+        public BuffExpired(DropKind kind)
+        {
+            Kind = kind;
+        }
+    }
+
+    /// <summary>Published once when a configured round grants revive rations.</summary>
+    public readonly struct ReviveGranted
+    {
+        public readonly int Round;
+        public readonly int Available;
+        public ReviveGranted(int round, int available)
+        {
+            Round = round;
+            Available = available;
+        }
+    }
+
+    /// <summary>Published once when a lethal hit consumed a revive and restored the player.</summary>
+    public readonly struct PlayerRevived
+    {
+        public readonly float Health;
+        public readonly int RevivesRemaining;
+        public PlayerRevived(float health, int revivesRemaining)
+        {
+            Health = health;
+            RevivesRemaining = revivesRemaining;
         }
     }
 }

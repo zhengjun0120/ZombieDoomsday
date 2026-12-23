@@ -65,7 +65,37 @@ namespace ZombieDoomsday.Gameplay.Weapons
             return true;
         }
 
-        public FireOutcome TryFire()
+        /// <summary>Refills magazine and reserve to full and cancels any reload. Returns true when something changed.</summary>
+        public bool RefillAllAmmo()
+        {
+            bool changed = false;
+            if (ammoInMagazine < definition.MagazineSize)
+            {
+                ammoInMagazine = definition.MagazineSize;
+                changed = true;
+            }
+
+            if (reserveAmmo < definition.ReserveAmmo)
+            {
+                reserveAmmo = definition.ReserveAmmo;
+                changed = true;
+            }
+
+            if (isReloading)
+            {
+                isReloading = false;
+                reloadRemaining = 0f;
+                changed = true;
+            }
+
+            return changed;
+        }
+
+        /// <summary>
+        /// Fires when cooldown is ready. consumeAmmo=false (infinite ammo drop) skips the
+        /// magazine check and consumption while still honouring cooldown and reload state.
+        /// </summary>
+        public FireOutcome TryFire(bool consumeAmmo = true)
         {
             if (isReloading)
             {
@@ -77,12 +107,16 @@ namespace ZombieDoomsday.Gameplay.Weapons
                 return FireOutcome.Cooling;
             }
 
-            if (ammoInMagazine <= 0)
+            if (consumeAmmo && ammoInMagazine <= 0)
             {
                 return FireOutcome.Empty;
             }
 
-            ammoInMagazine--;
+            if (consumeAmmo)
+            {
+                ammoInMagazine--;
+            }
+
             cooldownRemaining = FireInterval;
             return FireOutcome.Fired;
         }

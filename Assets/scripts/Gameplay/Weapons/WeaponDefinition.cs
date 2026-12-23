@@ -3,6 +3,7 @@ namespace ZombieDoomsday.Gameplay.Weapons
 {
     public readonly struct WeaponDefinition
     {
+        public readonly string WeaponId;
         public readonly string DisplayName;
         public readonly float Damage;
         public readonly float FireInterval;
@@ -22,8 +23,10 @@ namespace ZombieDoomsday.Gameplay.Weapons
             int reserveAmmo,
             float bulletSpeed,
             float bulletLifetimeSeconds,
-            float muzzleOffset)
+            float muzzleOffset,
+            string weaponId = null)
         {
+            WeaponId = string.IsNullOrEmpty(weaponId) ? (displayName ?? string.Empty) : weaponId;
             DisplayName = displayName;
             Damage = damage;
             FireInterval = fireInterval;
