@@ -1,0 +1,176 @@
+// @trace DR-58 DR-60 DR-61 DR-62 FR-01-02 FR-01-03 FR-05-05 FR-05-06 SYS-01
+namespace ZombieDoomsday.EditModeTests
+{
+    using System.Collections.Generic;
+    using NUnit.Framework;
+    using ZombieDoomsday.Gameplay.Rounds;
+
+    public sealed class RoundFlowTests
+    {
+        private static RoundDefinition[] Table()
+        {
+            return new[]
+            {
+                new RoundDefinition(2, 0.5f, 2, 1f, 1f),
+                new RoundDefinition(3, 0.5f, 2, 1.5f, 1.2f)
+            };
+        }
+
+        [Test]
+        public void StartNewSession_BeginsRoundOneIntermission()
+        {
+            var flow = new RoundFlow(2f, Table());
+            int startedRound = -1;
+            float startedSeconds = -1f;
+            flow.IntermissionStarted += (round, seconds) =>
+            {
+                startedRound = round;
+                startedSeconds = seconds;
+            };
+
+            flow.StartNewSession();
+
+            Assert.AreEqual(RoundPhase.Intermission, flow.Phase);
+            Assert.AreEqual(1, flow.RoundNumber);
+            Assert.AreEqual(2f, flow.IntermissionRemaining, 0.0001f);
+            Assert.AreEqual(1, startedRound);
+            Assert.AreEqual(2f, startedSeconds, 0.0001f);
+        }
+
+        [Test]
+        public void IntermissionCountdown_StartsCombat()
+        {
+            var flow = new RoundFlow(2f, Table());
+            var started = new List<int>();
+            flow.RoundStarted += r => started.Add(r);
+            flow.StartNewSession();
+
+            flow.Tick(1.9f);
+            Assert.AreEqual(RoundPhase.Intermission, flow.Phase);
+            flow.Tick(0.2f);
+            Assert.AreEqual(RoundPhase.Combat, flow.Phase);
+            Assert.AreEqual(1, started.Count);
+            Assert.AreEqual(1, started[0]);
+        }
+
+        [Test]
+        public void ZeroIntermission_StartsCombatOnFirstTick()
+        {
+            var flow = new RoundFlow(0f, Table());
+            flow.StartNewSession();
+            flow.Tick(0.01f);
+            Assert.AreEqual(RoundPhase.Combat, flow.Phase);
+        }
+
+        [Test]
+        public void Spawns_DoNotExceedTotal_AndClearNeedsAllSpawnedAndDead()
+        {
+            var flow = new RoundFlow(1f, Table());
+            var cleared = new List<int>();
+            flow.RoundCleared += r => cleared.Add(r);
+            flow.StartNewSession();
+            flow.Tick(1f);
+
+            Assert.AreEqual(1, flow.RequestSpawns(0f), "first spawn immediate");
+            Assert.AreEqual(1, flow.AliveZombies);
+            Assert.AreEqual(0, flow.RequestSpawns(0.1f), "interval not elapsed");
+
+            flow.NotifyZombieDied();
+            Assert.AreEqual(RoundPhase.Combat, flow.Phase, "pending spawns remain: round must not clear");
+            Assert.AreEqual(0, cleared.Count);
+
+            Assert.AreEqual(1, flow.RequestSpawns(0.4f), "second spawn after interval");
+            Assert.AreEqual(1, flow.AliveZombies, "first zombie is dead, only the second is alive");
+            flow.NotifyZombieDied();
+
+            Assert.AreEqual(1, cleared.Count);
+            Assert.AreEqual(1, cleared[0]);
+            Assert.AreEqual(RoundPhase.Intermission, flow.Phase);
+            Assert.AreEqual(2, flow.RoundNumber);
+            Assert.AreEqual(0, flow.AliveZombies);
+        }
+
+        [Test]
+        public void NextRound_UsesNextDefinition_AndAnnouncesIntermission()
+        {
+            var flow = new RoundFlow(1f, Table());
+            int intermissionRound = -1;
+            flow.IntermissionStarted += (round, seconds) => intermissionRound = round;
+            flow.StartNewSession();
+            flow.Tick(1f);
+            flow.RequestSpawns(0f);
+            flow.RequestSpawns(0.5f);
+            flow.NotifyZombieDied();
+            flow.NotifyZombieDied();
+
+            Assert.AreEqual(2, flow.RoundNumber);
+            Assert.AreEqual(2, intermissionRound);
+            Assert.AreEqual(1.5f, flow.CurrentDefinition.HealthMultiplier, 0.0001f);
+            Assert.AreEqual(3, flow.CurrentDefinition.ZombieCount);
+        }
+
+        [Test]
+        public void DefinitionBeyondTable_ReusesLastRow()
+        {
+            var flow = new RoundFlow(0f, Table());
+            flow.StartNewSession();
+
+            for (int round = 1; round <= 4; round++)
+            {
+                flow.Tick(0.01f);
+                Assert.AreEqual(RoundPhase.Combat, flow.Phase);
+
+                // Simulate a real fight: spawn when the alive cap allows, kill when zombies exist.
+                int spawned = 0;
+                int guard = 0;
+                while (flow.Phase == RoundPhase.Combat && guard++ < 100)
+                {
+                    if (flow.RequestSpawns(10f) > 0)
+                    {
+                        spawned++;
+                    }
+                    else if (flow.AliveZombies > 0)
+                    {
+                        flow.NotifyZombieDied();
+                    }
+                }
+
+                Assert.AreEqual(RoundPhase.Intermission, flow.Phase, "round " + round + " must clear");
+                Assert.AreEqual(round == 1 ? 2 : 3, spawned, "round " + round + " spawns its configured total");
+
+                if (round >= 2)
+                {
+                    Assert.AreEqual(1.5f, flow.CurrentDefinition.HealthMultiplier, 0.0001f, "rounds beyond the table reuse last row");
+                    Assert.AreEqual(3, flow.CurrentDefinition.ZombieCount);
+                }
+            }
+
+            Assert.AreEqual(5, flow.RoundNumber);
+        }
+
+        [Test]
+        public void NotifyZombieDied_DuringIntermission_IsIgnored()
+        {
+            var flow = new RoundFlow(2f, Table());
+            var cleared = 0;
+            flow.RoundCleared += _ => cleared++;
+            flow.StartNewSession();
+
+            flow.NotifyZombieDied();
+            flow.NotifyZombieDied();
+
+            Assert.AreEqual(RoundPhase.Intermission, flow.Phase);
+            Assert.AreEqual(0, cleared);
+            Assert.AreEqual(1, flow.RoundNumber);
+        }
+
+        [Test]
+        public void RequestSpawns_OutsideCombat_ReturnsZero()
+        {
+            var flow = new RoundFlow(2f, Table());
+            flow.StartNewSession();
+            Assert.AreEqual(0, flow.RequestSpawns(0.5f));
+            Assert.AreEqual(0, flow.AliveZombies);
+        }
+    }
+}

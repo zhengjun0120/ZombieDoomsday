@@ -16,6 +16,7 @@ namespace ZombieDoomsday.Core.Diagnostics
         public const string Event = "Event";
         public const string Config = "Config";
         public const string Cleanup = "Cleanup";
+        public const string Pool = "Pool";
 
         private static Action<string, LogType, string> sink;
 

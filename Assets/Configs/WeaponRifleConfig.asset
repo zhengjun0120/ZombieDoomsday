@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cc6b5e62fb7141f4b945a9e5124fb34c, type: 3}
+  m_Name: WeaponRifleConfig
+  m_EditorClassIdentifier: 
+  configId: weapon.rifle
+  displayName: "\u6B65\u67AA"
+  damage: 25
+  fireInterval: 0.12
+  reloadSeconds: 1.6
+  magazineSize: 24
+  reserveAmmo: 120
+  bulletSpeed: 24
+  bulletLifetimeSeconds: 1.2
+  muzzleOffset: 0.6
+  purchasePrice: 500
+  refillPrice: 100

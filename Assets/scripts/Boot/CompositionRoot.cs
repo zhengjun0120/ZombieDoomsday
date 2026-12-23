@@ -32,6 +32,8 @@ namespace ZombieDoomsday.Boot
         public GameSession Session => session;
         public IGameClock Clock => clock;
         public IEventBus Bus => bus;
+
+        /// <summary>Input snapshot sampled this frame (phase-gated). Combat systems read this instead of engine input.</summary>
         public InputSnapshot CurrentInput { get; private set; }
 
         private void Awake()

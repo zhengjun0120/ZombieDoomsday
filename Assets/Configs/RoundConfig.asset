@@ -1,0 +1,42 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5e6e2c8460c0fd643b136b32553b6fee, type: 3}
+  m_Name: RoundConfig
+  m_EditorClassIdentifier: 
+  configId: rounds.default
+  intermissionSeconds: 3
+  rounds:
+  - zombieCount: 6
+    spawnInterval: 1
+    maxAlive: 4
+    healthMultiplier: 1
+    speedMultiplier: 1
+  - zombieCount: 8
+    spawnInterval: 0.9
+    maxAlive: 5
+    healthMultiplier: 1.15
+    speedMultiplier: 1
+  - zombieCount: 10
+    spawnInterval: 0.8
+    maxAlive: 6
+    healthMultiplier: 1.3
+    speedMultiplier: 1.05
+  - zombieCount: 12
+    spawnInterval: 0.7
+    maxAlive: 7
+    healthMultiplier: 1.5
+    speedMultiplier: 1.1
+  - zombieCount: 14
+    spawnInterval: 0.6
+    maxAlive: 8
+    healthMultiplier: 1.75
+    speedMultiplier: 1.15
