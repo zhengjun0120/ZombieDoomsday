@@ -32,6 +32,7 @@ namespace ZombieDoomsday.Boot
         public GameSession Session => session;
         public IGameClock Clock => clock;
         public IEventBus Bus => bus;
+        public InputSnapshot CurrentInput { get; private set; }
 
         private void Awake()
         {
@@ -83,6 +84,7 @@ namespace ZombieDoomsday.Boot
             session.Tick();
             input.SetPhaseGate(session.CurrentPhase);
             var snapshot = input.Sample();
+            CurrentInput = snapshot;
             if (snapshot.PausePressed)
             {
                 session.TogglePause();
