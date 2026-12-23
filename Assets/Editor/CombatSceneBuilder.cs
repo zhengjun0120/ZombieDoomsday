@@ -55,8 +55,11 @@ namespace ZombieDoomsday.EditorTools
         private static readonly string[] HatchIds = { "hatch_a_1", "hatch_a_2", "hatch_b_1", "hatch_b_2" };
         private static readonly string[] HatchAreas = { "area_a", "area_a", "area_b", "area_b" };
         private static readonly Vector2Int[] HatchExitCells = { new Vector2Int(-13, 2), new Vector2Int(-13, -3), new Vector2Int(29, 2), new Vector2Int(29, -3) };
-        private static readonly Vector2[] HatchSpawnPositions = { new Vector2(-14.5f, 2f), new Vector2(-14.5f, -3f), new Vector2(30.5f, 2f), new Vector2(30.5f, -3f) };
-        private static readonly Vector2[] HatchTearPositions = { new Vector2(-14.3f, 2f), new Vector2(-14.3f, -3f), new Vector2(30.3f, 2f), new Vector2(30.3f, -3f) };
+        // World-space anchor points, aligned to tile-cell centres (hatch cells span [c, c+1),
+        // so a cell at y=2 has its centre at y=2.5). Spawn sits in the pocket centre;
+        // tear sits 0.8 units outside the hatch blocker.
+        private static readonly Vector2[] HatchSpawnPositions = { new Vector2(-14.5f, 2.5f), new Vector2(-14.5f, -2.5f), new Vector2(30.5f, 2.5f), new Vector2(30.5f, -2.5f) };
+        private static readonly Vector2[] HatchTearPositions = { new Vector2(-13.8f, 2.5f), new Vector2(-13.8f, -2.5f), new Vector2(30.8f, 2.5f), new Vector2(30.8f, -2.5f) };
 
         private static readonly Vector2Int[] DoorCells = { new Vector2Int(12, -1), new Vector2Int(12, 0) };
 
@@ -657,24 +660,30 @@ namespace ZombieDoomsday.EditorTools
             // Two-area room: A (24x12) + B (16x12) behind one door; four hatches on outer walls.
             BuildMapTiles(inputs.floorTile, inputs.wallTile);
 
-            // Player at world origin (area A).
+            // Player at world origin (area A). The sprite lives on a child "Visual" so script
+            // aim rotation never touches the interpolated Rigidbody2D transform.
             var playerGo = new GameObject("Player");
-            var playerRenderer = playerGo.AddComponent<SpriteRenderer>();
-            playerRenderer.sprite = inputs.playerIdle;
-            playerRenderer.sortingOrder = 10;
 
             var playerBody = playerGo.AddComponent<Rigidbody2D>();
             playerBody.gravityScale = 0f;
             playerBody.freezeRotation = true;
             playerBody.interpolation = RigidbodyInterpolation2D.Interpolate;
+            playerBody.collisionDetectionMode = CollisionDetectionMode2D.Continuous;
 
             var playerCollider = playerGo.AddComponent<CircleCollider2D>();
             playerCollider.radius = 0.35f;
+
+            var playerVisualGo = new GameObject("Visual");
+            playerVisualGo.transform.SetParent(playerGo.transform, false);
+            var playerRenderer = playerVisualGo.AddComponent<SpriteRenderer>();
+            playerRenderer.sprite = inputs.playerIdle;
+            playerRenderer.sortingOrder = 10;
 
             var playerView = playerGo.AddComponent<PlayerView>();
             var playerSerialized = new SerializedObject(playerView);
             playerSerialized.FindProperty("body").objectReferenceValue = playerBody;
             playerSerialized.FindProperty("spriteRenderer").objectReferenceValue = playerRenderer;
+            playerSerialized.FindProperty("visualRoot").objectReferenceValue = playerVisualGo.transform;
             playerSerialized.FindProperty("idleSprite").objectReferenceValue = inputs.playerIdle;
             SetSpriteArray(playerSerialized.FindProperty("walkSprites"), inputs.playerWalk);
             playerSerialized.ApplyModifiedPropertiesWithoutUndo();
@@ -859,6 +868,21 @@ namespace ZombieDoomsday.EditorTools
                         floorMap.SetTile(cell, floorTile);
                     }
                 }
+            }
+
+            // In an editor script the physics shapes are not rebuilt by the player loop, so
+            // the composite would be saved empty (no wall collision at runtime). Process the
+            // pending tile changes and regenerate the composite geometry explicitly.
+            wallsMap.RefreshAllTiles();
+            wallsCollider.ProcessTilemapChanges();
+            composite.GenerateGeometry();
+            if (composite.pathCount > 0)
+            {
+                Debug.Log("[Combat] wall composite geometry generated: " + composite.pathCount + " path(s)");
+            }
+            else
+            {
+                Debug.LogWarning("[Combat] wall composite geometry is empty; walls would not block movement");
             }
         }
 

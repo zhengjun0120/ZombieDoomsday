@@ -28,6 +28,7 @@ namespace ZombieDoomsday.Gameplay.Combat
     public sealed class ZombieView : MonoBehaviour
     {
         private static readonly float[] RecoveryRadii = { 3.5f, 4.5f, 5.5f };
+        private const float TearArriveDistance = 0.12f;
 
         [SerializeField] private Rigidbody2D body;
         [SerializeField] private SpriteRenderer spriteRenderer;
@@ -50,6 +51,8 @@ namespace ZombieDoomsday.Gameplay.Combat
         private NavigationGrid grid;
         private Vector2 tearPosition;
         private long spawnUid;
+        private string hatchId = "";
+        private int tearSlot;
         private float animTimer;
         private int animFrame;
         private float flashTimer;
@@ -63,6 +66,8 @@ namespace ZombieDoomsday.Gameplay.Combat
         public bool IsActive => active;
         public bool IsAlive => active && runtime != null && !runtime.IsDead;
         public long SpawnUid => spawnUid;
+        public string HatchId => hatchId;
+        public int TearSlot => tearSlot;
         public ZombieMode Mode => mode;
         public bool IsTearing => mode == ZombieMode.Tearing;
         public Vector2 Position => body != null ? body.position : (Vector2)transform.position;
@@ -76,6 +81,8 @@ namespace ZombieDoomsday.Gameplay.Combat
             HatchBoardRuntime boardRuntime,
             NavigationGrid navigationGrid,
             long spawnId,
+            string assignedHatchId,
+            int assignedTearSlot,
             PlayerView targetPlayer,
             IGameClock gameClock,
             Action<ZombieView> diedCallback,
@@ -89,6 +96,8 @@ namespace ZombieDoomsday.Gameplay.Combat
             onHit = hitCallback;
             onAttackPlayer = attackCallback;
             spawnUid = spawnId;
+            hatchId = assignedHatchId ?? "";
+            tearSlot = assignedTearSlot;
             tearPosition = tearSpot;
             hatch = boardRuntime;
             grid = navigationGrid;
@@ -137,6 +146,8 @@ namespace ZombieDoomsday.Gameplay.Combat
             target = null;
             hatch = null;
             grid = null;
+            hatchId = "";
+            tearSlot = 0;
             path.Clear();
             pathIndex = 0;
             onDied = null;
@@ -229,7 +240,7 @@ namespace ZombieDoomsday.Gameplay.Combat
             Vector2 toSpot = tearPosition - pos;
             float distance = toSpot.magnitude;
 
-            if (distance > 0.08f)
+            if (distance > TearArriveDistance)
             {
                 Vector2 dir = toSpot / distance;
                 if (body != null)

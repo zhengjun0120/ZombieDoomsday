@@ -62,6 +62,7 @@ namespace ZombieDoomsday.Gameplay.Combat
         private readonly Dictionary<string, SpawnHatchView> hatchViewsById = new Dictionary<string, SpawnHatchView>();
         private readonly HashSet<string> unlockedAreas = new HashSet<string>();
         private readonly MapSpawnSelector spawnSelector = new MapSpawnSelector();
+        private readonly Dictionary<string, int> hatchTearCursors = new Dictionary<string, int>();
 
         private CompositionRoot root;
         private IEventBus bus;
@@ -175,6 +176,11 @@ namespace ZombieDoomsday.Gameplay.Combat
 
             if (root.Session.CurrentPhase != SessionPhase.Running)
             {
+                if (playerView != null)
+                {
+                    playerView.StopMotion();
+                }
+
                 if (interactionController != null)
                 {
                     interactionController.CancelHold();
@@ -417,6 +423,7 @@ namespace ZombieDoomsday.Gameplay.Combat
             }
 
             spawnSelector.Clear();
+            hatchTearCursors.Clear();
         }
 
         private void Teardown()
@@ -488,6 +495,7 @@ namespace ZombieDoomsday.Gameplay.Combat
             hatchRuntimes.Clear();
             unlockedAreas.Clear();
             spawnSelector.Clear();
+            hatchTearCursors.Clear();
             navigation = null;
 
             if (playerView != null)
@@ -609,7 +617,7 @@ namespace ZombieDoomsday.Gameplay.Combat
             }
             else
             {
-                aimDir = playerView.transform.up;
+                aimDir = playerView.AimDirection;
             }
 
             SpawnBullet(origin + aimDir * weapon.Definition.MuzzleOffset, aimDir, weapon);
@@ -629,23 +637,66 @@ namespace ZombieDoomsday.Gameplay.Combat
 
             hatchRuntimes.TryGetValue(hatchDef.Id, out HatchBoardRuntime hatchRuntime);
             long spawnUid = ++nextZombieUid;
-            var jitter = new Vector2(Random.Range(-0.25f, 0.25f), Random.Range(-0.25f, 0.25f));
+            int tearSlot = PickTearSlot(hatchDef.Id);
+            Vector2 exitCenter = navigation.CellCenter(hatchDef.ExitCell.x, hatchDef.ExitCell.y);
+            Vector2 tearSpot = HatchTearSlots.PositionFor(hatchDef.TearPosition, exitCenter, hatchDef.SpawnPosition, tearSlot);
+            var jitter = new Vector2(Random.Range(-0.15f, 0.15f), Random.Range(-0.15f, 0.15f));
             ZombieView view = zombiePool.Get();
             view.Activate(
                 zombieDef,
                 definition.HealthMultiplier,
                 definition.SpeedMultiplier,
                 hatchDef.SpawnPosition + jitter,
-                hatchDef.TearPosition,
+                tearSpot,
                 hatchRuntime,
                 navigation,
                 spawnUid,
+                hatchDef.Id,
+                tearSlot,
                 playerView,
                 root.Clock,
                 HandleZombieDied,
                 HandleZombieHit,
                 HandleZombieAttack);
             activeZombies.Add(view);
+        }
+
+        /// <summary>
+        /// Picks the first tear slot at this hatch that no currently tearing zombie occupies
+        /// (ring cursor when all slots are busy), so several zombies tear side by side
+        /// instead of colliding over one point and blocking each other.
+        /// </summary>
+        private int PickTearSlot(string hatchId)
+        {
+            int usedMask = 0;
+            for (int i = 0; i < activeZombies.Count; i++)
+            {
+                ZombieView zombie = activeZombies[i];
+                if (zombie != null && zombie.IsActive && zombie.IsTearing && zombie.HatchId == hatchId)
+                {
+                    int slot = ((zombie.TearSlot % HatchTearSlots.SlotCount) + HatchTearSlots.SlotCount) % HatchTearSlots.SlotCount;
+                    usedMask |= 1 << slot;
+                }
+            }
+
+            int cursor;
+            if (!hatchTearCursors.TryGetValue(hatchId, out cursor))
+            {
+                cursor = 0;
+            }
+
+            for (int i = 0; i < HatchTearSlots.SlotCount; i++)
+            {
+                int slot = (cursor + i) % HatchTearSlots.SlotCount;
+                if ((usedMask & (1 << slot)) == 0)
+                {
+                    hatchTearCursors[hatchId] = slot + 1;
+                    return slot;
+                }
+            }
+
+            hatchTearCursors[hatchId] = cursor + 1;
+            return cursor % HatchTearSlots.SlotCount;
         }
 
         private void SpawnBullet(Vector2 origin, Vector2 direction, WeaponRuntime weapon)

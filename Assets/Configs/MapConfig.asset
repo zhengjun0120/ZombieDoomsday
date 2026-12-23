@@ -37,8 +37,8 @@ MonoBehaviour:
   - id: hatch_a_1
     areaId: area_a
     exitCell: {x: 3, y: 10}
-    spawnPosition: {x: -14.5, y: 2}
-    tearPosition: {x: -14.3, y: 2}
+    spawnPosition: {x: -14.5, y: 2.5}
+    tearPosition: {x: -13.8, y: 2.5}
     maxBoards: 6
     tearSecondsPerPlank: 2.5
     repairSecondsPerPlank: 1.5
@@ -47,8 +47,8 @@ MonoBehaviour:
   - id: hatch_a_2
     areaId: area_a
     exitCell: {x: 3, y: 5}
-    spawnPosition: {x: -14.5, y: -3}
-    tearPosition: {x: -14.3, y: -3}
+    spawnPosition: {x: -14.5, y: -2.5}
+    tearPosition: {x: -13.8, y: -2.5}
     maxBoards: 6
     tearSecondsPerPlank: 2.5
     repairSecondsPerPlank: 1.5
@@ -57,8 +57,8 @@ MonoBehaviour:
   - id: hatch_b_1
     areaId: area_b
     exitCell: {x: 45, y: 10}
-    spawnPosition: {x: 30.5, y: 2}
-    tearPosition: {x: 30.3, y: 2}
+    spawnPosition: {x: 30.5, y: 2.5}
+    tearPosition: {x: 30.8, y: 2.5}
     maxBoards: 6
     tearSecondsPerPlank: 2.5
     repairSecondsPerPlank: 1.5
@@ -67,8 +67,8 @@ MonoBehaviour:
   - id: hatch_b_2
     areaId: area_b
     exitCell: {x: 45, y: 5}
-    spawnPosition: {x: 30.5, y: -3}
-    tearPosition: {x: 30.3, y: -3}
+    spawnPosition: {x: 30.5, y: -2.5}
+    tearPosition: {x: 30.8, y: -2.5}
     maxBoards: 6
     tearSecondsPerPlank: 2.5
     repairSecondsPerPlank: 1.5
