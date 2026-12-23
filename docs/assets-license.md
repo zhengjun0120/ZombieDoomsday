@@ -32,6 +32,7 @@
 | --- | --- | --- | --- | --- | --- | --- |
 | ART-01 | `docs/art/zombiedoomsday_palette_v0.2.gpl`、`.hex`、`zombiedoomsday_palette_v0.2_preview.png` | 调色板与预览图 | 美术规范、Aseprite/GIMP 导入 | 张宇恒 | 2026-12-22 | 自制；颜色表由本组设计，预览图为内部参考 |
 | ART-02 | `docs/art/zombiedoomsday_zombie_colors_v0.2_preview.png`、`docs/art/zombiedoomsday_hit_feedback_v0.2_preview.png` | 角色配色与受击反馈预览图 | 美术规范 | 张宇恒 | 2026-12-22 | 自制；角色像素为效果示意，不代表最终游戏素材 |
+| ART-03 | `Assets/Art/P0/Props/` 下 12 个 PNG（门、出怪口、木板、区域瓦片、光效、VFX、武器购买点）、`PreviewTiles/` 28 个预览 Tile、`Assets/Scenes/MapDefenseArtPreview.unity` 预览场景及 `docs/art/map_defense_assets_v1_preview.png` | 地图防御素材、预览场景与总览预览图 | 第四批地图防御、购买点 | 张宇恒 | 2026-12-23 | 自制；按《第四批-地图防御开发手册》§2；P1/P2 为可选增强；含第三批遗留 `prop_weapon_buy.png` |
 
 ## 3. 许可证文本存放
 
