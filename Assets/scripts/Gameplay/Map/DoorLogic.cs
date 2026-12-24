@@ -2,66 +2,53 @@
 namespace ZombieDoomsday.Gameplay.Map
 {
     using System;
-    using ZombieDoomsday.Gameplay.Economy;
-
-    public enum DoorOfferState
-    {
-        None,
-        OpenAvailable,
-        OpenInsufficientGold
-    }
 
     /// <summary>
-    /// Door business logic (pure C#): opening costs gold through the unified transaction
-    /// service and never touches score. Already open doors offer nothing and refuse charges.
+    /// Door business logic (pure C#): a door opens automatically when its configured round
+    /// starts - no gold is charged and there is no purchase interaction. The opening round
+    /// can be refreshed from the door panel while playing and is re-read at the start of
+    /// every round; an already open door stays open and never fires the callback twice.
     /// </summary>
     public sealed class DoorLogic
     {
         private readonly DoorDefinition definition;
-        private readonly TransactionService transactions;
-        private readonly EconomyWallet wallet;
         private readonly Action onOpened;
+        private int openRound;
 
-        public DoorLogic(DoorDefinition definition, TransactionService transactions, EconomyWallet wallet, Action onOpened)
+        public DoorLogic(DoorDefinition definition, Action onOpened)
         {
             this.definition = definition;
-            this.transactions = transactions;
-            this.wallet = wallet;
+            openRound = definition.OpenRound < 1 ? 1 : definition.OpenRound;
             this.onOpened = onOpened;
         }
 
         public DoorDefinition Definition => definition;
         public string DoorId => definition.Id;
         public string Label => definition.Label ?? string.Empty;
-        public int Price => definition.Price;
+        public int OpenRound => openRound;
         public bool IsOpen { get; private set; }
 
-        public DoorOfferState Evaluate()
+        /// <summary>Updates the configured opening round (door panel edits); values below 1 clamp to round 1.</summary>
+        public void SetOpenRound(int roundNumber)
         {
-            if (IsOpen)
+            openRound = roundNumber < 1 ? 1 : roundNumber;
+        }
+
+        /// <summary>
+        /// Opens the door when <paramref name="roundNumber"/> reaches the configured round
+        /// (or any later round if earlier transitions were skipped). Returns true only on the
+        /// closed -> open transition, which is when the opened callback fires.
+        /// </summary>
+        public bool OpenIfDue(int roundNumber)
+        {
+            if (IsOpen || roundNumber < openRound)
             {
-                return DoorOfferState.None;
+                return false;
             }
 
-            return wallet.CanAfford(definition.Price)
-                ? DoorOfferState.OpenAvailable
-                : DoorOfferState.OpenInsufficientGold;
-        }
-
-        public TransactionOutcome TryOpen(string operationId)
-        {
-            return transactions.TryExecute(operationId, definition.Price, Validate, Commit);
-        }
-
-        private string Validate()
-        {
-            return IsOpen ? "already_open" : null;
-        }
-
-        private void Commit()
-        {
             IsOpen = true;
             onOpened?.Invoke();
+            return true;
         }
     }
 }

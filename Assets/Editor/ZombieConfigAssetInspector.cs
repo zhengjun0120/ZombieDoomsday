@@ -22,13 +22,14 @@ namespace ZombieDoomsday.EditorTools
     {
         private static readonly string[] CommonFieldNames =
         {
-            "configId", "displayName", "maxHealth", "moveSpeed", "killScore", "killGold"
+            "configId", "displayName", "maxHealth", "moveSpeed", "tearSecondsPerPlank", "killScore", "killGold"
         };
 
         private SerializedProperty configId;
         private SerializedProperty displayName;
         private SerializedProperty maxHealth;
         private SerializedProperty moveSpeed;
+        private SerializedProperty tearSecondsPerPlank;
         private SerializedProperty killScore;
         private SerializedProperty killGold;
 
@@ -38,6 +39,7 @@ namespace ZombieDoomsday.EditorTools
             displayName = serializedObject.FindProperty("displayName");
             maxHealth = serializedObject.FindProperty("maxHealth");
             moveSpeed = serializedObject.FindProperty("moveSpeed");
+            tearSecondsPerPlank = serializedObject.FindProperty("tearSecondsPerPlank");
             killScore = serializedObject.FindProperty("killScore");
             killGold = serializedObject.FindProperty("killGold");
         }
@@ -49,7 +51,7 @@ namespace ZombieDoomsday.EditorTools
 
             EditorGUILayout.LabelField("Zombie Config — " + config.MechanicKind, EditorStyles.boldLabel);
             EditorGUILayout.HelpBox(
-                "Numbers only. The " + config.MechanicKind + " behaviour lives in code (ZombieMechanics); add a new kind with a ZombieConfigAsset subclass + mechanic class. Score and gold are granted only on kill; hits do not pay out.",
+                "Numbers only. The " + config.MechanicKind + " behaviour lives in code (ZombieMechanics); add a new kind with a ZombieConfigAsset subclass + mechanic class. Tear Plank is how long this zombie kind takes to tear off one hatch board. Score and gold are granted only on kill; hits do not pay out.",
                 MessageType.Info);
 
             if (configId != null)
@@ -69,6 +71,7 @@ namespace ZombieDoomsday.EditorTools
             EditorGUILayout.LabelField("Shared Stats", EditorStyles.boldLabel);
             DrawFloatSlider(maxHealth, "Max Health", 1f, 2000f, 1f);
             DrawFloatSlider(moveSpeed, "Move Speed", 0.1f, 10f, 10f);
+            DrawFloatSlider(tearSecondsPerPlank, "Tear Plank (s)", 0.1f, 15f, 10f);
 
             EditorGUILayout.Space();
             EditorGUILayout.LabelField("Kill Reward (granted when this zombie dies)", EditorStyles.boldLabel);

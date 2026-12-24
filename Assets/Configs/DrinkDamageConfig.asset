@@ -16,6 +16,7 @@ MonoBehaviour:
   displayName: "\u4F24\u5BB3\u996E\u6599"
   kind: 5
   price: 400
+  maxPurchases: 3
   stat: 0
   op: 1
   value: 1.2

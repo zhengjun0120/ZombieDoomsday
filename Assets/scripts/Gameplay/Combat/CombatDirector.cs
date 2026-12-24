@@ -41,6 +41,7 @@ namespace ZombieDoomsday.Gameplay.Combat
     {
         private const string DoubleDamageSourceId = "drop:double_damage";
         private const float ToastSeconds = 2.5f;
+        private const int DebugGoldMax = 9999999;
 
         public static CombatDirector Instance { get; private set; }
 
@@ -57,6 +58,10 @@ namespace ZombieDoomsday.Gameplay.Combat
         [SerializeField] private MysteryBoxConfigAsset mysteryBoxConfig;
         [SerializeField] private ReviveConfigAsset reviveConfig;
         [SerializeField] private DropConfigAsset dropConfig;
+
+        [Header("Debug configs (optional)")]
+        [Tooltip("Debug-only economy config: starting gold per run and live gold tweaks from its Inspector panel.")]
+        [SerializeField] private DebugConfigAsset debugConfig;
 
         [Header("Scene wiring")]
         [SerializeField] private PlayerView playerView;
@@ -155,6 +160,22 @@ namespace ZombieDoomsday.Gameplay.Combat
 
         public int Score => wallet != null ? wallet.Score : 0;
         public int Gold => wallet != null ? wallet.Gold : 0;
+
+        /// <summary>Debug gold granted to every fresh run (0 when no debug config is assigned).</summary>
+        public int DebugStartingGold
+        {
+            get
+            {
+                if (debugConfig == null)
+                {
+                    return 0;
+                }
+
+                int value = debugConfig.StartingGold;
+                return value > DebugGoldMax ? DebugGoldMax : value;
+            }
+        }
+
         public InteractionPrompt CurrentPrompt => interactionController != null ? interactionController.CurrentPrompt : default;
 
         public NavigationGrid Navigation => navigation;
@@ -210,6 +231,27 @@ namespace ZombieDoomsday.Gameplay.Combat
             return drinks != null && drinks.Owns(drinkId);
         }
 
+        /// <summary>How many times the drink was bought this run (0..max purchases).</summary>
+        public int DrinkPurchaseCount(string drinkId)
+        {
+            return drinks != null ? drinks.PurchaseCount(drinkId) : 0;
+        }
+
+        /// <summary>
+        /// Editor Inspector entry (Drink panel): re-binds drink machine logics from the
+        /// current config assets while playing (new prices, purchase limits and effects apply
+        /// to purchases from now on; already bought purchases and their stacked sources stay).
+        /// </summary>
+        public void ReloadDrinkConfigs()
+        {
+            if (!runActive || transactions == null || wallet == null || drinks == null || weaponStats == null)
+            {
+                return;
+            }
+
+            BindDrinkMachines();
+        }
+
         /// <summary>
         /// Editor Inspector entry (PlayerConfig panel): re-reads PlayerConfig and applies the
         /// new base attributes to the running player immediately (max health, move speed,
@@ -227,6 +269,56 @@ namespace ZombieDoomsday.Gameplay.Combat
             {
                 player.UpdateDefinition(playerDef);
             }
+        }
+
+        /// <summary>
+        /// Debug entry (DebugConfig Inspector panel): overwrites current gold immediately
+        /// (clamped to 0..DebugGoldMax) and publishes WalletChanged. Score is untouched.
+        /// Returns false when no run is active.
+        /// </summary>
+        public bool DebugSetGold(int gold)
+        {
+            if (!runActive || wallet == null)
+            {
+                return false;
+            }
+
+            int before = wallet.Gold;
+            wallet.SetGold(ClampDebugGold(gold));
+            PublishWallet();
+            GameLog.Info(GameLog.Session, "debug gold set: " + before + " -> " + wallet.Gold);
+            return true;
+        }
+
+        /// <summary>
+        /// Debug entry (DebugConfig Inspector panel): adds delta to current gold (result
+        /// clamped to 0..DebugGoldMax) and publishes WalletChanged. Score is untouched.
+        /// Returns false when no run is active.
+        /// </summary>
+        public bool DebugAddGold(int delta)
+        {
+            if (!runActive || wallet == null)
+            {
+                return false;
+            }
+
+            int before = wallet.Gold;
+            long target = (long)before + delta;
+            int clamped = target < 0L ? 0 : target > DebugGoldMax ? DebugGoldMax : (int)target;
+            wallet.SetGold(clamped);
+            PublishWallet();
+            GameLog.Info(GameLog.Session, "debug gold add: " + before + " + " + delta + " -> " + wallet.Gold);
+            return true;
+        }
+
+        private static int ClampDebugGold(int gold)
+        {
+            if (gold < 0)
+            {
+                return 0;
+            }
+
+            return gold > DebugGoldMax ? DebugGoldMax : gold;
         }
 
         private void EnsureCameraFollow()
@@ -462,6 +554,10 @@ namespace ZombieDoomsday.Gameplay.Combat
                 playerConfig, roundConfig, buyPointWeaponConfig,
                 upgradeStationConfig, mysteryBoxConfig, reviveConfig, dropConfig
             };
+            if (debugConfig != null)
+            {
+                assets.Add(debugConfig);
+            }
             for (int i = 0; i < zombieConfigs.Length; i++)
             {
                 if (zombieConfigs[i] == null)
@@ -586,8 +682,10 @@ namespace ZombieDoomsday.Gameplay.Combat
             }
 
             wallet = new EconomyWallet();
+            wallet.SetGold(DebugStartingGold);
             rewards = new RewardService(wallet);
             transactions = new TransactionService(wallet);
+            PublishWallet();
 
             purchaseLogic = new WeaponPurchasePointLogic(
                 buyPointWeaponConfig.ToDefinition(),
@@ -750,14 +848,8 @@ namespace ZombieDoomsday.Gameplay.Combat
 
             if (mapObjects != null)
             {
-                for (int i = 0; i < mapObjects.DoorViews.Count; i++)
-                {
-                    if (mapObjects.DoorViews[i] != null)
-                    {
-                        items.Add(mapObjects.DoorViews[i]);
-                    }
-                }
-
+                // Doors are automatic (no purchase prompt), so only hatches join the
+                // interactable set used for board repair.
                 for (int i = 0; i < mapObjects.HatchViews.Count; i++)
                 {
                     if (mapObjects.HatchViews[i] != null)
@@ -801,7 +893,7 @@ namespace ZombieDoomsday.Gameplay.Combat
                 return;
             }
 
-            mapObjects.BeginSession(navigation, transactions, wallet, rewards, bus);
+            mapObjects.BeginSession(navigation, rewards, bus);
             spawnSelector.Clear();
             hatchTearCursors.Clear();
         }
@@ -939,6 +1031,13 @@ namespace ZombieDoomsday.Gameplay.Combat
 
         private void OnRoundStarted(int round)
         {
+            // Doors whose Open Round is due open automatically before the eligible-hatch
+            // snapshot, so hatches linked to them can spawn in this same round.
+            if (mapObjects != null)
+            {
+                mapObjects.NotifyRoundStarted(round);
+            }
+
             if (mapObjects != null && roundFlow != null)
             {
                 spawnSelector.BeginRound(

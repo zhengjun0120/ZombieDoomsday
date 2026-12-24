@@ -118,10 +118,17 @@ namespace ZombieDoomsday.EditModeTests
         }
 
         [Test]
-        public void DrinkAlreadyOwned_ShowsLabel()
+        public void DrinkBuy_WithPurchaseCount_ShowsProgress()
         {
-            var prompt = new InteractionPrompt(InteractionPromptKind.DrinkAlreadyOwned, "Health Drink", 0);
-            Assert.AreEqual("Already owned: Health Drink", InteractionPromptFormatter.Format(prompt));
+            var prompt = new InteractionPrompt(InteractionPromptKind.DrinkBuy, "Health Drink", 300, 1, 3);
+            Assert.AreEqual("[E] Buy Health Drink (300 gold) [1/3]", InteractionPromptFormatter.Format(prompt));
+        }
+
+        [Test]
+        public void DrinkLimitReached_ShowsLabelAndCount()
+        {
+            var prompt = new InteractionPrompt(InteractionPromptKind.DrinkLimitReached, "Health Drink", 0, 3, 3);
+            Assert.AreEqual("Limit reached: Health Drink [3/3]", InteractionPromptFormatter.Format(prompt));
         }
 
         [Test]

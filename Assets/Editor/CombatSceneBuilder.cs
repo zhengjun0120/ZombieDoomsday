@@ -16,6 +16,7 @@ namespace ZombieDoomsday.EditorTools
     using ZombieDoomsday.Gameplay.Combat;
     using ZombieDoomsday.Gameplay.Drinks;
     using ZombieDoomsday.Gameplay.Drops;
+    using ZombieDoomsday.Gameplay.Economy;
     using ZombieDoomsday.Gameplay.Interaction;
     using ZombieDoomsday.Gameplay.Map;
     using ZombieDoomsday.Gameplay.MysteryBox;
@@ -60,6 +61,7 @@ namespace ZombieDoomsday.EditorTools
         private const string MysteryBoxConfigPath = ConfigsFolder + "/MysteryBoxConfig.asset";
         private const string ReviveConfigPath = ConfigsFolder + "/ReviveConfig.asset";
         private const string DropConfigPath = ConfigsFolder + "/DropConfig.asset";
+        private const string DebugConfigPath = ConfigsFolder + "/DebugConfig.asset";
 
         private const string ArtP0 = "Assets/Art/P0";
 
@@ -75,7 +77,7 @@ namespace ZombieDoomsday.EditorTools
         // or re-link them in the scene freely - the runtime reads the objects, not coordinates.
         private const string SeedDoorId = "door_a_b";
         private const string SeedDoorLabel = "A-B Door";
-        private const int SeedDoorPrice = 750;
+        private const int SeedDoorOpenRound = 2;
         private static readonly Vector2 SeedDoorCenter = new Vector2(12.5f, 0f);
         private static readonly Vector2 SeedDoorSize = new Vector2(1f, 2f);
 
@@ -114,6 +116,7 @@ namespace ZombieDoomsday.EditorTools
             public MysteryBoxConfigAsset mysteryBoxConfig;
             public ReviveConfigAsset reviveConfig;
             public DropConfigAsset dropConfig;
+            public DebugConfigAsset debugConfig;
             public Sprite playerIdle;
             public Sprite[] playerWalk;
             public ZombieView zombiePrefab;
@@ -164,6 +167,7 @@ namespace ZombieDoomsday.EditorTools
             var mysteryBoxConfig = EnsureMysteryBoxConfig(weaponConfig, rifleConfig);
             var reviveConfig = EnsureReviveConfig();
             var dropConfig = EnsureDropConfig();
+            var debugConfig = EnsureDebugConfig();
 
             Sprite playerIdle = LoadSingleSprite(ArtP0 + "/Characters/chr_player_idle_up.png");
             Sprite[] playerWalk = LoadSprites(ArtP0 + "/Characters/chr_player_walk_up.png", "chr_player_walk_up");
@@ -203,6 +207,7 @@ namespace ZombieDoomsday.EditorTools
                 mysteryBoxConfig = mysteryBoxConfig,
                 reviveConfig = reviveConfig,
                 dropConfig = dropConfig,
+                debugConfig = debugConfig,
                 playerIdle = playerIdle,
                 playerWalk = playerWalk,
                 zombiePrefab = zombiePrefab,
@@ -298,6 +303,24 @@ namespace ZombieDoomsday.EditorTools
             var asset = ScriptableObject.CreateInstance<InputConfigAsset>();
             SetConfigId(asset, "input.core");
             AssetDatabase.CreateAsset(asset, InputConfigPath);
+            return asset;
+        }
+
+        private static DebugConfigAsset EnsureDebugConfig()
+        {
+            var existing = AssetDatabase.LoadAssetAtPath<DebugConfigAsset>(DebugConfigPath);
+            if (existing != null)
+            {
+                return existing;
+            }
+
+            EnsureFolder(ConfigsFolder);
+            var asset = ScriptableObject.CreateInstance<DebugConfigAsset>();
+            var serialized = new SerializedObject(asset);
+            serialized.FindProperty("configId").stringValue = "debug";
+            serialized.FindProperty("startingGold").intValue = 0;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            AssetDatabase.CreateAsset(asset, DebugConfigPath);
             return asset;
         }
 
@@ -460,6 +483,7 @@ namespace ZombieDoomsday.EditorTools
             serialized.FindProperty("displayName").stringValue = displayName;
             serialized.FindProperty("kind").enumValueIndex = (int)kind;
             serialized.FindProperty("price").intValue = price;
+            serialized.FindProperty("maxPurchases").intValue = 3;
             serialized.FindProperty("stat").enumValueIndex = (int)stat;
             serialized.FindProperty("op").enumValueIndex = (int)op;
             serialized.FindProperty("value").floatValue = value;
@@ -640,7 +664,7 @@ namespace ZombieDoomsday.EditorTools
         internal static DoorView CreateDoorObject(
             string id,
             string label,
-            int price,
+            int openRound,
             Vector2 center,
             Vector2 size,
             Sprite closedSprite,
@@ -657,7 +681,7 @@ namespace ZombieDoomsday.EditorTools
             collider.size = size;
 
             var view = doorGo.AddComponent<DoorView>();
-            view.Configure(id, label, price, renderer, collider, closedSprite, openSprite);
+            view.Configure(id, label, openRound, renderer, collider, closedSprite, openSprite);
             return view;
         }
 
@@ -748,7 +772,7 @@ namespace ZombieDoomsday.EditorTools
         private static void BuildDefaultMapObjects(Sprite doorClosed, Sprite doorOpen, Sprite hatchClosed, Sprite hatchOpen, Sprite plankSprite)
         {
             DoorView door = CreateDoorObject(
-                SeedDoorId, SeedDoorLabel, SeedDoorPrice, SeedDoorCenter, SeedDoorSize, doorClosed, doorOpen);
+                SeedDoorId, SeedDoorLabel, SeedDoorOpenRound, SeedDoorCenter, SeedDoorSize, doorClosed, doorOpen);
 
             for (int i = 0; i < SeedHatchIds.Length; i++)
             {
@@ -1160,6 +1184,7 @@ namespace ZombieDoomsday.EditorTools
             directorSerialized.FindProperty("mysteryBoxConfig").objectReferenceValue = inputs.mysteryBoxConfig;
             directorSerialized.FindProperty("reviveConfig").objectReferenceValue = inputs.reviveConfig;
             directorSerialized.FindProperty("dropConfig").objectReferenceValue = inputs.dropConfig;
+            directorSerialized.FindProperty("debugConfig").objectReferenceValue = inputs.debugConfig;
             var drinkViewsProp = directorSerialized.FindProperty("drinkMachineViews");
             drinkViewsProp.arraySize = drinkViews.Length;
             for (int d = 0; d < drinkViews.Length; d++)

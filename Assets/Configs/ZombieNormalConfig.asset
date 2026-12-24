@@ -16,6 +16,7 @@ MonoBehaviour:
   displayName: "\u666E\u901A\u50F5\u5C38"
   maxHealth: 50
   moveSpeed: 1.8
+  tearSecondsPerPlank: 2.5
   attackDamage: 10
   attackRange: 0.85
   attackIntervalSeconds: 1

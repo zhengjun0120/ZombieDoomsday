@@ -169,6 +169,7 @@ MonoBehaviour:
   mysteryBoxConfig: {fileID: 11400000, guid: 72233aa3fe0b2954ca7145c20a469a71, type: 2}
   reviveConfig: {fileID: 11400000, guid: a4b26001c27a3694b810331b5a5a19b2, type: 2}
   dropConfig: {fileID: 11400000, guid: 9047726fa6910e94db80d4e62172d72b, type: 2}
+  debugConfig: {fileID: 11400000, guid: cdba1249cc8d458792078cf99494bc05, type: 2}
   playerView: {fileID: 1739094132}
   zombiePrefab: {fileID: 9218040529800737520, guid: 77171b826e27f7b4f8679740ee30c197, type: 3}
   bulletPrefab: {fileID: 4785042911595165506, guid: e2b7101019e78de4c884bbc1885dd854, type: 3}
@@ -1206,7 +1207,7 @@ MonoBehaviour:
   interactionRadius: 1.4
   doorId: door1
   label: Door1
-  price: 100
+  openRound: 2
   spriteRenderer: {fileID: 291032441}
   blockingCollider: {fileID: 291032440}
   closedSprite: {fileID: 21300000, guid: 60e936b6b87f5e44b8af2887e6224559, type: 3}
@@ -17805,7 +17806,7 @@ MonoBehaviour:
   interactionRadius: 1.4
   doorId: door2
   label: Door
-  price: 200
+  openRound: 3
   spriteRenderer: {fileID: 2040674984}
   blockingCollider: {fileID: 2040674983}
   closedSprite: {fileID: 21300000, guid: 60e936b6b87f5e44b8af2887e6224559, type: 3}

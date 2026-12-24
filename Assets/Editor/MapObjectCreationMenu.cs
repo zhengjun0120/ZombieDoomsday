@@ -33,11 +33,11 @@ namespace ZombieDoomsday.EditorTools
             Sprite closed = LoadSingleSprite(PropsRoot + "/door_a_b_closed.png");
             Sprite open = LoadSingleSprite(PropsRoot + "/door_a_b_open.png");
 
-            DoorView view = CombatSceneBuilder.CreateDoorObject(id, "New Door", 750, center, size, closed, open);
+            DoorView view = CombatSceneBuilder.CreateDoorObject(id, "New Door", 2, center, size, closed, open);
             Undo.RegisterCreatedObjectUndo(view.gameObject, "Create door object");
             EditorSceneManager.MarkSceneDirty(view.gameObject.scene);
             Selection.activeGameObject = view.gameObject;
-            Debug.Log("[Map] door object created: " + id + " at (" + center.x + "," + center.y + "). Drag/resize its BoxCollider2D to the opening; linked hatches pick it up through Linked Door.");
+            Debug.Log("[Map] door object created: " + id + " at (" + center.x + "," + center.y + "). Drag/resize its BoxCollider2D to the opening; set Open Round in the Door panel (default 2); linked hatches pick it up through Linked Door.");
         }
 
         [MenuItem("ZombieDoomsday/Combat/Create Spawn Hatch Object")]

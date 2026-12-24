@@ -17,10 +17,13 @@ namespace ZombieDoomsday.Gameplay.Zombies
         public readonly float ProjectileSpeed;
         public readonly float ProjectileLifetime;
 
-        /// <summary>Legacy melee definition without an id (kill score and kill gold passed explicitly).</summary>
-        public ZombieDefinition(string displayName, float maxHealth, float moveSpeed, float attackDamage, float attackRange, float attackIntervalSeconds, int killScore, int killGold)
+        /// <summary>Seconds this zombie kind needs to tear off one hatch plank (from ZombieConfigAsset).</summary>
+        public readonly float TearSecondsPerPlank;
+
+        /// <summary>Legacy melee definition without an id (kill score/gold and optional tear time passed explicitly).</summary>
+        public ZombieDefinition(string displayName, float maxHealth, float moveSpeed, float attackDamage, float attackRange, float attackIntervalSeconds, int killScore, int killGold, float tearSecondsPerPlank = 2.5f)
             : this(string.Empty, displayName, maxHealth, moveSpeed, attackDamage, attackRange, attackIntervalSeconds, killScore, killGold,
-                ZombieMechanicKind.Melee, 0f, 0f, 0f)
+                ZombieMechanicKind.Melee, 0f, 0f, 0f, tearSecondsPerPlank)
         {
         }
 
@@ -37,7 +40,8 @@ namespace ZombieDoomsday.Gameplay.Zombies
             ZombieMechanicKind mechanic,
             float preferredRange,
             float projectileSpeed,
-            float projectileLifetime)
+            float projectileLifetime,
+            float tearSecondsPerPlank = 2.5f)
         {
             Id = id ?? string.Empty;
             DisplayName = displayName ?? string.Empty;
@@ -52,6 +56,7 @@ namespace ZombieDoomsday.Gameplay.Zombies
             PreferredRange = preferredRange;
             ProjectileSpeed = projectileSpeed;
             ProjectileLifetime = projectileLifetime;
+            TearSecondsPerPlank = tearSecondsPerPlank < 0f ? 0f : tearSecondsPerPlank;
         }
     }
 }

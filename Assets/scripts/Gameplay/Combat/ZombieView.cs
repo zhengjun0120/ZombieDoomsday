@@ -99,6 +99,7 @@ namespace ZombieDoomsday.Gameplay.Combat
         public Vector2 Position => body != null ? body.position : (Vector2)transform.position;
         public int KillScore => runtime != null ? runtime.KillScore : 0;
         public int KillGold => runtime != null ? runtime.KillGold : 0;
+        public float TearSecondsPerPlank => runtime != null ? runtime.TearSecondsPerPlank : 0f;
 
         public void Activate(
             ZombieDefinition definition,
@@ -420,7 +421,7 @@ namespace ZombieDoomsday.Gameplay.Combat
             }
 
             UpdateAttackAnimation(dt);
-            hatch.AddTear(dt);
+            hatch.AddTear(dt, runtime.TearSecondsPerPlank);
         }
 
         /// <summary>True while the zombie is still on the outward (spawn pocket) side of its hatch.</summary>

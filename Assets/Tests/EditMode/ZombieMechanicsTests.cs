@@ -131,6 +131,19 @@ namespace ZombieDoomsday.EditModeTests
             Assert.AreEqual(0f, definition.PreferredRange, 0.0001f);
             Assert.AreEqual(50, definition.KillScore);
             Assert.AreEqual(60, definition.KillGold, "kill score and kill gold are independent values");
+            Assert.AreEqual(2.5f, definition.TearSecondsPerPlank, 0.0001f, "legacy overload defaults the plank tear time");
+        }
+
+        [Test]
+        public void Definition_CarriesZombieKindsTearSecondsPerPlank_IntoRuntime()
+        {
+            var definition = new ZombieDefinition(
+                "zombie.fast", "Fast", 50f, 1.8f, 10f, 0.85f, 1f, 50, 50,
+                ZombieMechanicKind.Melee, 0f, 0f, 0f, 1.75f);
+            Assert.AreEqual(1.75f, definition.TearSecondsPerPlank, 0.0001f);
+
+            var runtime = new ZombieRuntime(definition, 1f, 1f);
+            Assert.AreEqual(1.75f, runtime.TearSecondsPerPlank, 0.0001f, "runtime exposes the zombie kind's tear time");
         }
 
         [Test]

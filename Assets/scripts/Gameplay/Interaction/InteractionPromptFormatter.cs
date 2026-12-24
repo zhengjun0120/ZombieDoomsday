@@ -35,11 +35,11 @@ namespace ZombieDoomsday.Gameplay.Interaction
                 case InteractionPromptKind.UpgradeAlreadyUpgraded:
                     return "Weapon already upgraded";
                 case InteractionPromptKind.DrinkBuy:
-                    return "[E] Buy " + prompt.Label + " (" + prompt.Cost + " gold)";
+                    return "[E] Buy " + prompt.Label + " (" + prompt.Cost + " gold)" + FormatPurchaseCount(prompt);
                 case InteractionPromptKind.DrinkBuyInsufficientGold:
-                    return "Need " + prompt.Cost + " gold for " + prompt.Label;
-                case InteractionPromptKind.DrinkAlreadyOwned:
-                    return "Already owned: " + prompt.Label;
+                    return "Need " + prompt.Cost + " gold for " + prompt.Label + FormatPurchaseCount(prompt);
+                case InteractionPromptKind.DrinkLimitReached:
+                    return "Limit reached: " + prompt.Label + FormatPurchaseCount(prompt);
                 case InteractionPromptKind.MysteryBoxOpen:
                     return "[E] Open mystery box (" + prompt.Cost + " gold)";
                 case InteractionPromptKind.MysteryBoxInsufficientGold:
@@ -49,6 +49,11 @@ namespace ZombieDoomsday.Gameplay.Interaction
                 default:
                     return string.Empty;
             }
+        }
+
+        private static string FormatPurchaseCount(in InteractionPrompt prompt)
+        {
+            return prompt.MaxCount > 0 ? " [" + prompt.Count + "/" + prompt.MaxCount + "]" : string.Empty;
         }
     }
 }

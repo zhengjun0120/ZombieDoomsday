@@ -18,6 +18,7 @@ namespace ZombieDoomsday.Gameplay.Interaction
         [Tooltip("Child object marker (SpawnPoint): zombies spawn at this child's world position. Leave empty to use the default anchor two cells outward from the hatch.")]
         [SerializeField] private Transform spawnPoint;
         [SerializeField] private int maxBoards = 6;
+        [Tooltip("Fallback seconds per plank. Gameplay tearing uses each zombie's Tear Plank time from the Zombie Config panel instead.")]
         [SerializeField] private float tearSecondsPerPlank = 2.5f;
         [SerializeField] private float repairSecondsPerPlank = 1.5f;
         [SerializeField] private int repairScore = 10;

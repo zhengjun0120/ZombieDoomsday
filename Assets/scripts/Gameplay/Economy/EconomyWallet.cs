@@ -51,6 +51,15 @@ namespace ZombieDoomsday.Gameplay.Economy
             return cost >= 0 && Gold >= cost;
         }
 
+        /// <summary>
+        /// Debug entry: overwrites the current gold directly (negative values clamp to 0).
+        /// Score is never touched. Gameplay rules still only grant gold via rewards.
+        /// </summary>
+        public void SetGold(int amount)
+        {
+            Gold = amount < 0 ? 0 : amount;
+        }
+
         /// <summary>Spends gold only; score is never touched.</summary>
         public bool TrySpendGold(int cost)
         {

@@ -5,34 +5,57 @@ namespace ZombieDoomsday.Gameplay.Drinks
     using ZombieDoomsday.Gameplay.Weapons;
 
     /// <summary>
-    /// Per-run ownership of normal drinks (pure C#). Granting a drink registers its global
-    /// source on the player and all weapons through WeaponStatService; duplicates are refused
-    /// so the same drink never stacks.
+    /// Per-run ownership of normal drinks (pure C#). Each purchase registers one stacked
+    /// source on the player and all weapons through WeaponStatService (the first uses
+    /// "drink:&lt;id&gt;", later purchases "drink:&lt;id&gt;#2", "#3"...), up to the drink's
+    /// configured MaxPurchases. Purchase counts reset with the loadout on a new run.
     /// </summary>
     public sealed class DrinkLoadout
     {
-        private readonly HashSet<string> owned = new HashSet<string>();
+        private readonly Dictionary<string, int> purchases = new Dictionary<string, int>();
 
-        public int Count => owned.Count;
+        /// <summary>Distinct drink kinds currently owned (one or more purchases each).</summary>
+        public int Count => purchases.Count;
 
         public bool Owns(string drinkId)
         {
-            return !string.IsNullOrEmpty(drinkId) && owned.Contains(drinkId);
+            return PurchaseCount(drinkId) > 0;
+        }
+
+        /// <summary>How many times the drink has been bought this run (0 when never bought).</summary>
+        public int PurchaseCount(string drinkId)
+        {
+            int count;
+            return !string.IsNullOrEmpty(drinkId) && purchases.TryGetValue(drinkId, out count) ? count : 0;
         }
 
         public bool TryGrant(DrinkDefinition drink, WeaponStatService stats)
         {
-            if (stats == null || string.IsNullOrEmpty(drink.Id) || !owned.Add(drink.Id))
+            if (stats == null || string.IsNullOrEmpty(drink.Id))
             {
                 return false;
             }
 
-            return stats.AddGlobalSource("drink:" + drink.Id, drink.ToModifiers());
+            int owned = PurchaseCount(drink.Id);
+            if (owned >= drink.MaxPurchases)
+            {
+                return false;
+            }
+
+            int next = owned + 1;
+            string sourceId = next == 1 ? "drink:" + drink.Id : "drink:" + drink.Id + "#" + next;
+            if (!stats.AddGlobalSource(sourceId, drink.ToModifiers()))
+            {
+                return false;
+            }
+
+            purchases[drink.Id] = next;
+            return true;
         }
 
         public void Reset()
         {
-            owned.Clear();
+            purchases.Clear();
         }
     }
 }

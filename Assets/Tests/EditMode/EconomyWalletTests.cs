@@ -101,6 +101,21 @@ namespace ZombieDoomsday.EditModeTests
         }
 
         [Test]
+        public void SetGold_OverwritesGoldOnly_AndClampsNegative()
+        {
+            var wallet = new EconomyWallet();
+            wallet.GrantReward(70, 300);
+
+            wallet.SetGold(1000);
+            Assert.AreEqual(1000, wallet.Gold);
+            Assert.AreEqual(70, wallet.Score, "debug gold edits never change score");
+
+            wallet.SetGold(-5);
+            Assert.AreEqual(0, wallet.Gold, "negative debug gold clamps to zero");
+            Assert.AreEqual(70, wallet.Score);
+        }
+
+        [Test]
         public void Reset_ZeroesBoth()
         {
             var wallet = new EconomyWallet();

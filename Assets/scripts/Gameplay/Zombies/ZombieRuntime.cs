@@ -31,6 +31,7 @@ namespace ZombieDoomsday.Gameplay.Zombies
         public float AttackInterval => definition.AttackIntervalSeconds;
         public int KillScore => definition.KillScore;
         public int KillGold => definition.KillGold;
+        public float TearSecondsPerPlank => definition.TearSecondsPerPlank;
         public bool IsDead { get; private set; }
         public float AttackCooldown => attackCooldown;
 
