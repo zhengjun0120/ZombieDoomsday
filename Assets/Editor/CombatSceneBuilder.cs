@@ -62,6 +62,7 @@ namespace ZombieDoomsday.EditorTools
         private const string ReviveConfigPath = ConfigsFolder + "/ReviveConfig.asset";
         private const string DropConfigPath = ConfigsFolder + "/DropConfig.asset";
         private const string DebugConfigPath = ConfigsFolder + "/DebugConfig.asset";
+        private const string HudTextConfigPath = ConfigsFolder + "/HudTextConfig.asset";
 
         private const string ArtP0 = "Assets/Art/P0";
 
@@ -117,6 +118,7 @@ namespace ZombieDoomsday.EditorTools
             public ReviveConfigAsset reviveConfig;
             public DropConfigAsset dropConfig;
             public DebugConfigAsset debugConfig;
+            public HudTextConfigAsset hudTextConfig;
             public Sprite playerIdle;
             public Sprite[] playerWalk;
             public ZombieView zombiePrefab;
@@ -168,6 +170,7 @@ namespace ZombieDoomsday.EditorTools
             var reviveConfig = EnsureReviveConfig();
             var dropConfig = EnsureDropConfig();
             var debugConfig = EnsureDebugConfig();
+            var hudTextConfig = EnsureHudTextConfig();
 
             Sprite playerIdle = LoadSingleSprite(ArtP0 + "/Characters/chr_player_idle_up.png");
             Sprite[] playerWalk = LoadSprites(ArtP0 + "/Characters/chr_player_walk_up.png", "chr_player_walk_up");
@@ -208,6 +211,7 @@ namespace ZombieDoomsday.EditorTools
                 reviveConfig = reviveConfig,
                 dropConfig = dropConfig,
                 debugConfig = debugConfig,
+                hudTextConfig = hudTextConfig,
                 playerIdle = playerIdle,
                 playerWalk = playerWalk,
                 zombiePrefab = zombiePrefab,
@@ -303,6 +307,21 @@ namespace ZombieDoomsday.EditorTools
             var asset = ScriptableObject.CreateInstance<InputConfigAsset>();
             SetConfigId(asset, "input.core");
             AssetDatabase.CreateAsset(asset, InputConfigPath);
+            return asset;
+        }
+
+        private static HudTextConfigAsset EnsureHudTextConfig()
+        {
+            var existing = AssetDatabase.LoadAssetAtPath<HudTextConfigAsset>(HudTextConfigPath);
+            if (existing != null)
+            {
+                return existing;
+            }
+
+            EnsureFolder(ConfigsFolder);
+            var asset = ScriptableObject.CreateInstance<HudTextConfigAsset>();
+            SetConfigId(asset, "hud.text");
+            AssetDatabase.CreateAsset(asset, HudTextConfigPath);
             return asset;
         }
 
@@ -950,6 +969,7 @@ namespace ZombieDoomsday.EditorTools
             debugSerialized.FindProperty("phaseText").objectReferenceValue = CreateText(debugHudGo.transform, font, "PhaseText", new Vector2(20f, -20f), 30, TextAnchor.UpperLeft);
             debugSerialized.FindProperty("timeText").objectReferenceValue = CreateText(debugHudGo.transform, font, "TimeText", new Vector2(20f, -60f), 30, TextAnchor.UpperLeft);
             debugSerialized.FindProperty("hintText").objectReferenceValue = CreateText(debugHudGo.transform, font, "HintText", new Vector2(20f, -100f), 24, TextAnchor.UpperLeft);
+            debugSerialized.FindProperty("textConfig").objectReferenceValue = inputs.hudTextConfig;
             debugSerialized.ApplyModifiedPropertiesWithoutUndo();
 
             // Combat HUD (round / health / weapon / score / gold / prompt / hint).
@@ -1021,7 +1041,7 @@ namespace ZombieDoomsday.EditorTools
             nextRoundPromptText.color = new Color(1f, 0.92f, 0.55f, 1f);
             nextRoundPromptText.alignment = TextAnchor.MiddleCenter;
             nextRoundPromptText.raycastTarget = false;
-            nextRoundPromptText.text = "Press TAB to continue to the next round";
+            nextRoundPromptText.text = inputs.hudTextConfig.NextRoundPrompt;
             var nextRoundPromptRect = nextRoundPromptText.rectTransform;
             nextRoundPromptRect.anchorMin = new Vector2(0.5f, 1f);
             nextRoundPromptRect.anchorMax = new Vector2(0.5f, 1f);
@@ -1185,6 +1205,7 @@ namespace ZombieDoomsday.EditorTools
             directorSerialized.FindProperty("reviveConfig").objectReferenceValue = inputs.reviveConfig;
             directorSerialized.FindProperty("dropConfig").objectReferenceValue = inputs.dropConfig;
             directorSerialized.FindProperty("debugConfig").objectReferenceValue = inputs.debugConfig;
+            directorSerialized.FindProperty("hudTextConfig").objectReferenceValue = inputs.hudTextConfig;
             var drinkViewsProp = directorSerialized.FindProperty("drinkMachineViews");
             drinkViewsProp.arraySize = drinkViews.Length;
             for (int d = 0; d < drinkViews.Length; d++)

@@ -78,6 +78,9 @@ namespace ZombieDoomsday.Gameplay.Combat
         [SerializeField] private MysteryBoxView mysteryBoxView;
         [SerializeField] private DropView dropPrefab;
 
+        [Header("HUD text (optional; built-in English defaults when empty)")]
+        [SerializeField] private HudTextConfigAsset hudTextConfig;
+
         [Header("Camera (optional; created at runtime when empty)")]
         [SerializeField] private CameraFollow2D cameraFollow;
 
@@ -191,6 +194,9 @@ namespace ZombieDoomsday.Gameplay.Combat
         public int OwnedDrinkCount => drinks != null ? drinks.Count : 0;
         public int ActiveDropCount => activeDrops.Count;
         public string ToastText => toastText ?? string.Empty;
+
+        /// <summary>Active HUD text config (never null: falls back to the built-in defaults).</summary>
+        public HudTextConfigAsset HudText => hudTextConfig != null ? hudTextConfig : HudTextConfigAsset.Default;
 
         /// <summary>Player base attributes currently in use (reloaded from PlayerConfig).</summary>
         public PlayerDefinition PlayerBaseDefinition => playerDef;
@@ -557,6 +563,11 @@ namespace ZombieDoomsday.Gameplay.Combat
             if (debugConfig != null)
             {
                 assets.Add(debugConfig);
+            }
+
+            if (hudTextConfig != null)
+            {
+                assets.Add(hudTextConfig);
             }
             for (int i = 0; i < zombieConfigs.Length; i++)
             {
@@ -1054,7 +1065,7 @@ namespace ZombieDoomsday.Gameplay.Combat
                 if (granted > 0)
                 {
                     bus.Publish(new ReviveGranted(round, revives.Available));
-                    ShowToast("Revive granted (" + revives.Available + ")");
+                    ShowToastFormat(HudText.ToastReviveGranted, HudTextConfigAsset.DefaultToastReviveGranted, revives.Available);
                 }
             }
         }
@@ -1093,7 +1104,10 @@ namespace ZombieDoomsday.Gameplay.Combat
                     bus.Publish(new DrinkPurchased(drinkView.DrinkId, name, cost));
                 }
 
-                ShowToast(string.IsNullOrEmpty(name) ? "Drink acquired" : name + " acquired");
+                HudTextConfigAsset texts = HudText;
+                ShowToast(string.IsNullOrEmpty(name)
+                    ? texts.ToastDrinkAcquiredFallback
+                    : HudTextConfigAsset.Fill(texts.ToastDrinkAcquired, HudTextConfigAsset.DefaultToastDrinkAcquired, name));
                 return;
             }
 
@@ -1104,7 +1118,7 @@ namespace ZombieDoomsday.Gameplay.Combat
                     bus.Publish(new WeaponUpgraded(WeaponName, false, 0));
                 }
 
-                ShowToast("Weapon upgraded");
+                ShowToast(HudText.ToastWeaponUpgraded);
                 return;
             }
 
@@ -1115,7 +1129,7 @@ namespace ZombieDoomsday.Gameplay.Combat
                     mysteryBoxView.RefreshVisuals();
                 }
 
-                ShowToast("Mystery box opening...");
+                ShowToast(HudText.ToastMysteryOpening);
             }
         }
 
@@ -1152,11 +1166,11 @@ namespace ZombieDoomsday.Gameplay.Combat
 
             if (result.Type == MysteryBoxResultType.NewWeapon)
             {
-                ShowToast("Got " + result.WeaponName + "!");
+                ShowToastFormat(HudText.ToastMysteryGotWeapon, HudTextConfigAsset.DefaultToastMysteryGotWeapon, result.WeaponName);
             }
             else
             {
-                ShowToast(result.WeaponName + " upgraded (Myst x" + result.MysteryStacks + ")");
+                ShowToastFormat(HudText.ToastMysteryUpgraded, HudTextConfigAsset.DefaultToastMysteryUpgraded, result.WeaponName, result.MysteryStacks);
             }
         }
 
@@ -1164,6 +1178,12 @@ namespace ZombieDoomsday.Gameplay.Combat
         {
             toastText = message ?? string.Empty;
             toastRemaining = ToastSeconds;
+        }
+
+        /// <summary>Builds a toast from the HUD text config template (falls back to English defaults).</summary>
+        private void ShowToastFormat(string template, string fallback, params object[] args)
+        {
+            ShowToast(HudTextConfigAsset.Fill(template, fallback, args));
         }
 
         // ------------------------------------------------------------ drops / timed buffs
@@ -1187,7 +1207,7 @@ namespace ZombieDoomsday.Gameplay.Combat
                     bus.Publish(new BuffExpired(DropKind.DoubleDamage));
                 }
 
-                ShowToast("Double damage ended");
+                ShowToast(HudText.ToastDoubleDamageEnded);
             }
 
             if ((expired & TimedBuffExpiry.InfiniteAmmo) != 0)
@@ -1197,7 +1217,7 @@ namespace ZombieDoomsday.Gameplay.Combat
                     bus.Publish(new BuffExpired(DropKind.InfiniteAmmo));
                 }
 
-                ShowToast("Infinite ammo ended");
+                ShowToast(HudText.ToastInfiniteAmmoEnded);
             }
         }
 
@@ -1306,7 +1326,7 @@ namespace ZombieDoomsday.Gameplay.Combat
                         bus.Publish(new BuffApplied(kind, dropDef.DoubleDamageSeconds));
                     }
 
-                    ShowToast("Double damage");
+                    ShowToast(HudText.ToastDoubleDamageDrop);
                     break;
                 case DropKind.InfiniteAmmo:
                     if (buffs != null)
@@ -1319,7 +1339,7 @@ namespace ZombieDoomsday.Gameplay.Combat
                         bus.Publish(new BuffApplied(kind, dropDef.InfiniteAmmoSeconds));
                     }
 
-                    ShowToast("Infinite ammo");
+                    ShowToast(HudText.ToastInfiniteAmmoDrop);
                     break;
                 case DropKind.AmmoRefill:
                     if (inventory != null)
@@ -1330,7 +1350,7 @@ namespace ZombieDoomsday.Gameplay.Combat
                         }
                     }
 
-                    ShowToast("Ammo refilled");
+                    ShowToast(HudText.ToastAmmoRefilled);
                     break;
             }
         }
@@ -1542,7 +1562,7 @@ namespace ZombieDoomsday.Gameplay.Combat
                 reviveJustTriggered = false;
                 int remaining = revives != null ? revives.Available : 0;
                 bus.Publish(new PlayerRevived(player.Health, remaining));
-                ShowToast("Revived! (" + remaining + " left)");
+                ShowToastFormat(HudText.ToastRevived, HudTextConfigAsset.DefaultToastRevived, remaining);
             }
 
             if (outcome == DamageOutcome.Died)

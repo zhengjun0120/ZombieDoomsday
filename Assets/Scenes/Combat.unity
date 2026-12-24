@@ -170,6 +170,7 @@ MonoBehaviour:
   reviveConfig: {fileID: 11400000, guid: a4b26001c27a3694b810331b5a5a19b2, type: 2}
   dropConfig: {fileID: 11400000, guid: 9047726fa6910e94db80d4e62172d72b, type: 2}
   debugConfig: {fileID: 11400000, guid: cdba1249cc8d458792078cf99494bc05, type: 2}
+  hudTextConfig: {fileID: 11400000, guid: e2428777eab5404fb779ea47a3ac7c32, type: 2}
   playerView: {fileID: 1739094132}
   zombiePrefab: {fileID: 9218040529800737520, guid: 77171b826e27f7b4f8679740ee30c197, type: 3}
   bulletPrefab: {fileID: 4785042911595165506, guid: e2b7101019e78de4c884bbc1885dd854, type: 3}
@@ -688,6 +689,7 @@ MonoBehaviour:
   phaseText: {fileID: 1820449484}
   timeText: {fileID: 1179941691}
   hintText: {fileID: 260901861}
+  textConfig: {fileID: 11400000, guid: e2428777eab5404fb779ea47a3ac7c32, type: 2}
 --- !u!224 &181963934
 RectTransform:
   m_ObjectHideFlags: 0
