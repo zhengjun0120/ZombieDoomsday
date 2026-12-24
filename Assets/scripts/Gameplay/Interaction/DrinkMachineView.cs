@@ -7,8 +7,9 @@ namespace ZombieDoomsday.Gameplay.Interaction
 
     /// <summary>
     /// Scene view of one drink machine (Instant interaction). Prompts follow the drink offer
-    /// state; purchasing goes through DrinkMachineLogic and the unified transaction service.
-    /// Missing art falls back to a tinted runtime square. No collider (never blocks movement).
+    /// state (including how many of the configured purchases were already made); purchasing
+    /// goes through DrinkMachineLogic and the unified transaction service. Missing art falls
+    /// back to a tinted runtime square. No collider (never blocks movement).
     /// </summary>
     public sealed class DrinkMachineView : InteractableBehaviour
     {
@@ -37,11 +38,14 @@ namespace ZombieDoomsday.Gameplay.Interaction
             switch (logic.Evaluate())
             {
                 case DrinkOfferState.BuyAvailable:
-                    return new InteractionPrompt(InteractionPromptKind.DrinkBuy, logic.DisplayName, logic.Price);
+                    return new InteractionPrompt(
+                        InteractionPromptKind.DrinkBuy, logic.DisplayName, logic.Price, logic.PurchaseCount, logic.MaxPurchases);
                 case DrinkOfferState.BuyInsufficientGold:
-                    return new InteractionPrompt(InteractionPromptKind.DrinkBuyInsufficientGold, logic.DisplayName, logic.Price);
-                case DrinkOfferState.AlreadyOwned:
-                    return new InteractionPrompt(InteractionPromptKind.DrinkAlreadyOwned, logic.DisplayName, 0);
+                    return new InteractionPrompt(
+                        InteractionPromptKind.DrinkBuyInsufficientGold, logic.DisplayName, logic.Price, logic.PurchaseCount, logic.MaxPurchases);
+                case DrinkOfferState.LimitReached:
+                    return new InteractionPrompt(
+                        InteractionPromptKind.DrinkLimitReached, logic.DisplayName, 0, logic.PurchaseCount, logic.MaxPurchases);
                 default:
                     return default;
             }

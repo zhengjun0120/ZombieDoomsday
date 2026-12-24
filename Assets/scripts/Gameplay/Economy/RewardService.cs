@@ -7,18 +7,21 @@ namespace ZombieDoomsday.Gameplay.Economy
     {
         public readonly bool Granted;
         public readonly int ScoreAmount;
+        public readonly int GoldAmount;
 
-        public RewardOutcome(bool granted, int scoreAmount)
+        public RewardOutcome(bool granted, int scoreAmount, int goldAmount)
         {
             Granted = granted;
             ScoreAmount = scoreAmount;
+            GoldAmount = goldAmount;
         }
     }
 
     /// <summary>
-    /// Single entry for every score reward (hit, kill; board repair joins later through the
-    /// same call with a "board:" key). A reward key can be granted exactly once per session,
-    /// which makes double settlement impossible even if callers retry.
+    /// Single entry for every reward (zombie kills, board repair). A reward key can be
+    /// granted exactly once per session, which makes double settlement impossible even if
+    /// callers retry. Kill rewards carry independently configured score and gold (zombie
+    /// config panel); callers that only pass score keep the equal score+gold rule.
     /// </summary>
     public sealed class RewardService
     {
@@ -37,16 +40,28 @@ namespace ZombieDoomsday.Gameplay.Economy
             return !string.IsNullOrEmpty(rewardKey) && grantedKeys.Contains(rewardKey);
         }
 
+        /// <summary>Score reward with equal gold (board repair / legacy callers).</summary>
         public RewardOutcome TryGrant(string rewardKey, int scoreAmount)
         {
-            if (string.IsNullOrEmpty(rewardKey) || scoreAmount <= 0 || grantedKeys.Contains(rewardKey))
+            return TryGrant(rewardKey, scoreAmount, scoreAmount);
+        }
+
+        /// <summary>
+        /// Independent reward settlement: score and gold may differ (zombie kill reward).
+        /// Non-positive parts are ignored; a key whose parts are both non-positive is refused.
+        /// </summary>
+        public RewardOutcome TryGrant(string rewardKey, int scoreAmount, int goldAmount)
+        {
+            if (string.IsNullOrEmpty(rewardKey) || (scoreAmount <= 0 && goldAmount <= 0) || grantedKeys.Contains(rewardKey))
             {
-                return new RewardOutcome(false, 0);
+                return new RewardOutcome(false, 0, 0);
             }
 
+            int grantedScore = scoreAmount > 0 ? scoreAmount : 0;
+            int grantedGold = goldAmount > 0 ? goldAmount : 0;
             grantedKeys.Add(rewardKey);
-            wallet.Grant(scoreAmount);
-            return new RewardOutcome(true, scoreAmount);
+            wallet.GrantReward(grantedScore, grantedGold);
+            return new RewardOutcome(true, grantedScore, grantedGold);
         }
 
         public void Reset()

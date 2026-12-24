@@ -49,12 +49,12 @@ namespace ZombieDoomsday.PlayModeTests
             Assert.IsNotNull(director, "CombatDirector must exist in Combat scene");
             Assert.AreEqual(SessionPhase.Running, root.Session.CurrentPhase);
 
-            // Intermission waits for the Start Round button: it must never auto-advance.
+            // Intermission waits for the Tab prompt: it must never auto-advance.
             Assert.AreEqual(RoundPhase.Intermission, director.RoundPhaseState, "round 1 waits in intermission");
-            Assert.IsTrue(director.CanStartNextRound, "Start Round button is offered during intermission");
+            Assert.IsTrue(director.CanStartNextRound, "Tab prompt is offered during intermission");
             yield return null;
             Assert.AreEqual(RoundPhase.Intermission, director.RoundPhaseState, "intermission must not auto-start");
-            Assert.IsTrue(director.RequestStartNextRound(), "clicking Start Round begins round 1");
+            Assert.IsTrue(director.RequestStartNextRound(), "pressing Tab begins round 1");
             yield return null;
             Assert.AreEqual(RoundPhase.Combat, director.RoundPhaseState, "round 1 enters combat after the start request");
 

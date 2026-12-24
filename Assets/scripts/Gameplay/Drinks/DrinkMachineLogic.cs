@@ -8,12 +8,14 @@ namespace ZombieDoomsday.Gameplay.Drinks
     {
         BuyAvailable,
         BuyInsufficientGold,
-        AlreadyOwned
+        LimitReached
     }
 
     /// <summary>
     /// Business logic of one drink machine (pure C#): buys its drink through the unified
-    /// transaction service (gold only, never score). Owned drinks refuse charges.
+    /// transaction service (gold only, never score). Drinks can be bought repeatedly up to
+    /// the configured purchase limit (drink config Max Purchases); each purchase stacks the
+    /// drink's effect. Reaching the limit refuses further charges.
     /// </summary>
     public sealed class DrinkMachineLogic
     {
@@ -41,12 +43,14 @@ namespace ZombieDoomsday.Gameplay.Drinks
         public string DrinkId => drink.Id;
         public string DisplayName => drink.DisplayName;
         public int Price => drink.Price;
+        public int MaxPurchases => drink.MaxPurchases;
+        public int PurchaseCount => loadout != null ? loadout.PurchaseCount(drink.Id) : 0;
 
         public DrinkOfferState Evaluate()
         {
-            if (loadout != null && loadout.Owns(drink.Id))
+            if (PurchaseCount >= drink.MaxPurchases)
             {
-                return DrinkOfferState.AlreadyOwned;
+                return DrinkOfferState.LimitReached;
             }
 
             return wallet != null && wallet.CanAfford(drink.Price)
@@ -61,7 +65,7 @@ namespace ZombieDoomsday.Gameplay.Drinks
 
         private string Validate()
         {
-            return loadout != null && loadout.Owns(drink.Id) ? "already_owned" : null;
+            return PurchaseCount >= drink.MaxPurchases ? "limit_reached" : null;
         }
 
         private void Commit()

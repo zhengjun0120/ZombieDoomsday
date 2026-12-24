@@ -22,12 +22,16 @@ namespace ZombieDoomsday.Gameplay.Zombies
             IsDead = false;
         }
 
+        public ZombieDefinition Definition => definition;
         public float Health { get; private set; }
         public float MaxHealth { get; }
         public float MoveSpeed { get; }
         public float AttackDamage => definition.AttackDamage;
         public float AttackRange => definition.AttackRange;
         public float AttackInterval => definition.AttackIntervalSeconds;
+        public int KillScore => definition.KillScore;
+        public int KillGold => definition.KillGold;
+        public float TearSecondsPerPlank => definition.TearSecondsPerPlank;
         public bool IsDead { get; private set; }
         public float AttackCooldown => attackCooldown;
 

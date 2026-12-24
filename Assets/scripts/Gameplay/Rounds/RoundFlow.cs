@@ -2,6 +2,7 @@
 namespace ZombieDoomsday.Gameplay.Rounds
 {
     using System;
+    using System.Collections.Generic;
 
     public enum RoundPhase
     {
@@ -12,7 +13,7 @@ namespace ZombieDoomsday.Gameplay.Rounds
     /// <summary>
     /// Round state machine: Intermission (also before round 1) -> Combat -> cleared -> next
     /// round Intermission. Intermission is a rest phase that never auto-advances: the next
-    /// round starts only when StartNextRound() is requested (HUD "Start Round" button).
+    /// round starts only when StartNextRound() is requested (Tab key / HUD top prompt).
     /// Alive counting is fed by the director on spawn and on one-shot zombie death; clear is
     /// detected only when every configured zombie has spawned and none is alive. Beyond the
     /// configured table the last row is reused.
@@ -22,6 +23,7 @@ namespace ZombieDoomsday.Gameplay.Rounds
         private readonly float restSeconds;
         private readonly RoundDefinition[] rounds;
         private readonly SpawnScheduler scheduler = new SpawnScheduler();
+        private readonly List<SpawnRequest> discardBuffer = new List<SpawnRequest>(1);
         private int aliveZombies;
 
         public RoundFlow(float intermissionSeconds, RoundDefinition[] rounds)
@@ -60,7 +62,7 @@ namespace ZombieDoomsday.Gameplay.Rounds
 
         /// <summary>
         /// Intermission only: leaves the rest phase and begins the pending round. Driven by
-        /// the HUD "Start Round" button; returns false while a round is already in combat.
+        /// the Tab key / HUD prompt; returns false while a round is already in combat.
         /// </summary>
         public bool StartNextRound()
         {
@@ -76,12 +78,23 @@ namespace ZombieDoomsday.Gameplay.Rounds
         /// <summary>Combat only. Returns how many zombies should be spawned this call (0 or 1).</summary>
         public int RequestSpawns(float deltaTime)
         {
-            if (Phase != RoundPhase.Combat)
+            discardBuffer.Clear();
+            return RequestSpawns(deltaTime, discardBuffer);
+        }
+
+        /// <summary>
+        /// Combat only. Appends the spawn requests due this call (at most one) to
+        /// <paramref name="output"/>; each request carries the zombie kind, optional fixed
+        /// hatch id and zombie index for the round definition.
+        /// </summary>
+        public int RequestSpawns(float deltaTime, List<SpawnRequest> output)
+        {
+            if (Phase != RoundPhase.Combat || output == null)
             {
                 return 0;
             }
 
-            int count = scheduler.Tick(deltaTime, aliveZombies);
+            int count = scheduler.Tick(deltaTime, aliveZombies, output);
             aliveZombies += count;
             return count;
         }
@@ -114,7 +127,7 @@ namespace ZombieDoomsday.Gameplay.Rounds
         {
             var definition = ResolveDefinition(RoundNumber);
             CurrentDefinition = definition;
-            scheduler.Begin(definition.ZombieCount, definition.SpawnInterval, definition.MaxAlive);
+            scheduler.Begin(definition);
             aliveZombies = 0;
             Phase = RoundPhase.Combat;
             RoundStarted?.Invoke(RoundNumber);

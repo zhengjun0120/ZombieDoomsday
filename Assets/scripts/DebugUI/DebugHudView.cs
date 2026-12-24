@@ -7,6 +7,7 @@ namespace ZombieDoomsday.DebugUI
     using ZombieDoomsday.Core.Clock;
     using ZombieDoomsday.Core.Diagnostics;
     using ZombieDoomsday.Core.Events;
+    using ZombieDoomsday.Gameplay.Combat;
     using ZombieDoomsday.Session;
 
     /// <summary>
@@ -19,10 +20,18 @@ namespace ZombieDoomsday.DebugUI
         [SerializeField] private Text phaseText;
         [SerializeField] private Text timeText;
         [SerializeField] private Text hintText;
+        [Tooltip("Optional HUD text config for the phase label and hints (built-in defaults when empty).")]
+        [SerializeField] private HudTextConfigAsset textConfig;
 
         private IGameClock clock;
         private readonly List<EventSubscription> subscriptions = new List<EventSubscription>();
         private int lastDisplayedSecond = -1;
+        private SessionPhase currentPhase;
+        private bool currentPaused;
+        private HudTextConfigAsset cachedTexts;
+        private int cachedTextRevision = -1;
+
+        private HudTextConfigAsset Texts => textConfig != null ? textConfig : HudTextConfigAsset.Default;
 
         public void Bind(IEventBus bus, GameSession session, IGameClock clock)
         {
@@ -38,6 +47,15 @@ namespace ZombieDoomsday.DebugUI
 
         private void Update()
         {
+            HudTextConfigAsset texts = Texts;
+            if (texts != cachedTexts || texts.Revision != cachedTextRevision)
+            {
+                cachedTexts = texts;
+                cachedTextRevision = texts.Revision;
+                RefreshPhase(currentPhase);
+                RefreshHint(currentPaused);
+            }
+
             if (clock == null || timeText == null)
             {
                 return;
@@ -63,19 +81,20 @@ namespace ZombieDoomsday.DebugUI
 
         private void RefreshPhase(SessionPhase phase)
         {
+            currentPhase = phase;
             if (phaseText != null)
             {
-                phaseText.text = "Phase: " + phase;
+                phaseText.text = HudTextConfigAsset.Fill(Texts.DebugPhaseFormat, HudTextConfigAsset.DefaultDebugPhaseFormat, phase);
             }
         }
 
         private void RefreshHint(bool isPaused)
         {
+            currentPaused = isPaused;
             if (hintText != null)
             {
-                hintText.text = isPaused
-                    ? "[Esc] Resume   [Ctrl+R] Restart"
-                    : "[Esc] Pause   [Ctrl+R] Restart";
+                HudTextConfigAsset texts = Texts;
+                hintText.text = isPaused ? texts.DebugPausedHint : texts.DebugRunningHint;
             }
         }
 

@@ -70,6 +70,33 @@ namespace ZombieDoomsday.EditModeTests
         }
 
         [Test]
+        public void Tear_WithZombieConfiguredSecondsPerPlank_UsesThatTime()
+        {
+            Assert.IsFalse(runtime.AddTear(0.5f, 1f), "fast zombie needs 1s per plank: 0.5s is half");
+            Assert.IsTrue(runtime.AddTear(0.5f, 1f), "second 0.5s finishes the plank");
+            Assert.AreEqual(5, runtime.Boards);
+        }
+
+        [Test]
+        public void Tear_DifferentZombieKinds_StackByPlankFraction()
+        {
+            // Slow zombie: 4s per plank -> 1s adds 0.25 plank. Fast zombie: 1s per plank -> 0.25s adds 0.25.
+            Assert.IsFalse(runtime.AddTear(1f, 4f));
+            Assert.IsFalse(runtime.AddTear(0.25f, 1f));
+            Assert.AreEqual(6, runtime.Boards, "0.5 plank total is not enough");
+            Assert.IsTrue(runtime.AddTear(0.5f, 1f), "another 0.5 plank completes the board");
+            Assert.AreEqual(5, runtime.Boards);
+        }
+
+        [Test]
+        public void Tear_NonPositiveSecondsPerPlank_IsIgnored()
+        {
+            Assert.IsFalse(runtime.AddTear(10f, 0f));
+            Assert.IsFalse(runtime.AddTear(10f, -1f));
+            Assert.AreEqual(6, runtime.Boards);
+        }
+
+        [Test]
         public void TearToZero_OpensHatch_AndNeverGoesNegative()
         {
             for (int i = 0; i < 6; i++)

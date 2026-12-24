@@ -11,10 +11,11 @@ namespace ZombieDoomsday.Gameplay.Combat
     /// <summary>
     /// Scene tilemap sampler: the authored Grid/Floor/Walls tilemaps are the only map data.
     /// Floor layers (no TilemapCollider2D/CompositeCollider2D, or not named Walls) define
-    /// where characters may walk; wall layers are collision only. The navigation grid is
-    /// derived from the painted floor extent and starts blocked on the world cells handed
-    /// over by MapObjectSystem (door footprints and hatch exit cells). Nothing is carved or
-    /// generated at runtime, so hand-painted rooms survive Play untouched.
+    /// where characters may walk; wall layers are collision only. A wall tile painted on
+    /// top of a floor tile still blocks movement (hand-painted interior walls), so the
+    /// navigation grid is walkable = floor tile AND NOT wall tile, minus the world cells
+    /// handed over by MapObjectSystem (door footprints and hatch exit cells). Nothing is
+    /// carved or generated at runtime, so hand-painted rooms survive Play untouched.
     /// </summary>
     public sealed class MapSceneTiles
     {
@@ -133,8 +134,29 @@ namespace ZombieDoomsday.Gameplay.Combat
             return false;
         }
 
+        /// <summary>True when a wall tile (Walls layer, the one carrying the collider) covers the cell.</summary>
+        public bool HasWall(int worldX, int worldY)
+        {
+            var pos = new Vector3Int(worldX, worldY, 0);
+            for (int i = 0; i < wallMaps.Length; i++)
+            {
+                if (wallMaps[i] != null && wallMaps[i].HasTile(pos))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>True when the cell is painted floor with no wall tile on top of it.</summary>
+        public bool IsOpenFloor(int worldX, int worldY)
+        {
+            return HasFloor(worldX, worldY) && !HasWall(worldX, worldY);
+        }
+
         /// <summary>
-        /// Outward direction for a hatch exit cell: away from the adjacent room / floor cell.
+        /// Outward direction for a hatch exit cell: away from the adjacent room / open floor cell.
         /// Both sides of a wall may be painted floor (room on one side, spawn pocket on the
         /// other), so a fixed-room neighbour is resolved first; for hand-painted rooms the
         /// first adjacent floor cell decides, then the built-in layout, then west.
@@ -163,22 +185,22 @@ namespace ZombieDoomsday.Gameplay.Combat
 
             if (Valid)
             {
-                if (HasFloor(exitWorldCell.x + 1, exitWorldCell.y))
+                if (IsOpenFloor(exitWorldCell.x + 1, exitWorldCell.y))
                 {
                     return new Vector2Int(-1, 0);
                 }
 
-                if (HasFloor(exitWorldCell.x - 1, exitWorldCell.y))
+                if (IsOpenFloor(exitWorldCell.x - 1, exitWorldCell.y))
                 {
                     return new Vector2Int(1, 0);
                 }
 
-                if (HasFloor(exitWorldCell.x, exitWorldCell.y + 1))
+                if (IsOpenFloor(exitWorldCell.x, exitWorldCell.y + 1))
                 {
                     return new Vector2Int(0, -1);
                 }
 
-                if (HasFloor(exitWorldCell.x, exitWorldCell.y - 1))
+                if (IsOpenFloor(exitWorldCell.x, exitWorldCell.y - 1))
                 {
                     return new Vector2Int(0, 1);
                 }
@@ -194,9 +216,11 @@ namespace ZombieDoomsday.Gameplay.Combat
         }
 
         /// <summary>
-        /// Builds the session navigation grid: walkable = painted floor cell and not blocked.
-        /// Blocked cells are the door footprints and hatch exit cells collected by
-        /// MapObjectSystem; MapObjectSystem opens them when a door opens / boards fall.
+        /// Builds the session navigation grid: walkable = painted floor cell with no wall tile
+        /// on top, and not blocked. Blocked cells are the door footprints and hatch exit cells
+        /// collected by MapObjectSystem; MapObjectSystem opens them when a door opens / boards
+        /// fall (SetWalkable works for wall tiles too, since door gaps and hatch exits are
+        /// drawn as wall openings and may sit on wall cells).
         /// </summary>
         public NavigationGrid CreateNavigationGrid(Vector2Int[] blockedWorldCells)
         {
@@ -210,7 +234,9 @@ namespace ZombieDoomsday.Gameplay.Combat
             {
                 for (int iy = 0; iy < Height; iy++)
                 {
-                    if (HasFloor(OriginX + ix, OriginY + iy))
+                    int worldX = OriginX + ix;
+                    int worldY = OriginY + iy;
+                    if (HasFloor(worldX, worldY) && !HasWall(worldX, worldY))
                     {
                         walkable[iy * Width + ix] = true;
                     }

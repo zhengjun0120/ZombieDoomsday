@@ -19,8 +19,10 @@ namespace ZombieDoomsday.Gameplay.Map
     /// object geometry itself (door blocking-collider bounds, hatch transform cell), creates
     /// the per-session rule objects (DoorLogic / HatchBoardRuntime), binds the views, and
     /// keeps the navigation grid and door→hatch unlock links in sync:
-    /// - door opened: its blocking collider is disabled by the view and its cells become
-    ///   walkable here; hatches whose LinkedDoor is that door become spawn-eligible next round;
+    /// - round N starts (NotifyRoundStarted): closed doors whose Open Round is due open
+    ///   automatically (no gold, no interaction): the view disables its blocking collider
+    ///   and the door cells become walkable here; hatches whose LinkedDoor is that door
+    ///   unlock in time for that round's spawn snapshot;
     /// - hatch boards reach zero: its exit cell becomes walkable; repaired boards block it again.
     /// No world coordinates are authored in any config asset.
     /// </summary>
@@ -31,7 +33,7 @@ namespace ZombieDoomsday.Gameplay.Map
             public DoorView View;
             public string Id;
             public string Label;
-            public int Price;
+            public int OpenRound;
             public Vector2Int[] WorldCells;
             public Vector2Int[] GridCells;
             public DoorLogic Logic;
@@ -137,9 +139,9 @@ namespace ZombieDoomsday.Gameplay.Map
                     return false;
                 }
 
-                if (view.Price < 0)
+                if (view.OpenRound < 1)
                 {
-                    error = "door '" + id + "' has a negative price";
+                    error = "door '" + id + "' has Open Round " + view.OpenRound + " (must be at least 1)";
                     return false;
                 }
 
@@ -169,7 +171,7 @@ namespace ZombieDoomsday.Gameplay.Map
                     View = view,
                     Id = id,
                     Label = view.Label ?? string.Empty,
-                    Price = view.Price,
+                    OpenRound = view.OpenRound,
                     WorldCells = cells
                 };
                 doorRecords.Add(record);
@@ -227,11 +229,11 @@ namespace ZombieDoomsday.Gameplay.Map
                     {
                         int spawnCellX = Mathf.FloorToInt(spawnPosition.x);
                         int spawnCellY = Mathf.FloorToInt(spawnPosition.y);
-                        if (!tiles.HasFloor(spawnCellX, spawnCellY))
+                        if (!tiles.IsOpenFloor(spawnCellX, spawnCellY))
                         {
                             GameLog.Warning(
                                 GameLog.Config,
-                                "hatch '" + id + "' SpawnPoint cell (" + spawnCellX + "," + spawnCellY + ") has no floor tile; zombies start there and walk to the nearest walkable cell");
+                                "hatch '" + id + "' SpawnPoint cell (" + spawnCellX + "," + spawnCellY + ") is not open floor (floor=" + tiles.HasFloor(spawnCellX, spawnCellY) + " wall=" + tiles.HasWall(spawnCellX, spawnCellY) + "); zombies start there and walk to the nearest walkable cell");
                         }
                     }
                 }
@@ -310,12 +312,11 @@ namespace ZombieDoomsday.Gameplay.Map
         /// <summary>
         /// Starts a session: converts object geometry to grid cells using the navigation
         /// origin, builds DoorLogic / HatchBoardRuntime per object, binds the views and marks
-        /// unlinked (or linked-to-nothing) hatches as initially unlocked.
+        /// unlinked (or linked-to-nothing) hatches as initially unlocked. Every door starts
+        /// closed and opens later at its configured Open Round.
         /// </summary>
         public void BeginSession(
             NavigationGrid nav,
-            TransactionService transactions,
-            EconomyWallet wallet,
             RewardService rewards,
             IEventBus eventBus)
         {
@@ -332,6 +333,14 @@ namespace ZombieDoomsday.Gameplay.Map
             for (int i = 0; i < doorRecords.Count; i++)
             {
                 DoorRecord record = doorRecords[i];
+                // The Door Panel may have been edited in Play mode: re-read label and
+                // Open Round from the scene view for this session.
+                if (record.View != null)
+                {
+                    record.Label = record.View.Label ?? string.Empty;
+                    record.OpenRound = record.View.OpenRound < 1 ? 1 : record.View.OpenRound;
+                }
+
                 var gridCells = new Vector2Int[record.WorldCells.Length];
                 for (int c = 0; c < record.WorldCells.Length; c++)
                 {
@@ -339,9 +348,9 @@ namespace ZombieDoomsday.Gameplay.Map
                 }
 
                 record.GridCells = gridCells;
-                var definition = new DoorDefinition(record.Id, record.Label, record.Price, gridCells);
+                var definition = new DoorDefinition(record.Id, record.Label, record.OpenRound, gridCells);
                 DoorRecord capturedDoor = record;
-                record.Logic = new DoorLogic(definition, transactions, wallet, () => OnDoorOpened(capturedDoor));
+                record.Logic = new DoorLogic(definition, () => OnDoorOpened(capturedDoor));
                 record.View.Bind(record.Logic);
             }
 
@@ -384,6 +393,40 @@ namespace ZombieDoomsday.Gameplay.Map
 
                 record.View.Bind(record.Runtime, initiallyUnlocked);
             }
+        }
+
+        /// <summary>
+        /// Called by CombatDirector when a round starts, before the round's eligible-hatch
+        /// snapshot: closed doors whose Open Round is due open automatically through
+        /// DoorLogic. The opened callback disables the blocking collider, opens the nav
+        /// cells and unlocks linked hatches so they can join this round's snapshot. Each
+        /// door's Open Round is re-read from its scene view first, so Door Panel edits in
+        /// Play mode apply from the next round start (already open doors stay open).
+        /// Returns how many doors opened this call.
+        /// </summary>
+        public int NotifyRoundStarted(int roundNumber)
+        {
+            int opened = 0;
+            for (int i = 0; i < doorRecords.Count; i++)
+            {
+                DoorRecord record = doorRecords[i];
+                if (record.Logic == null)
+                {
+                    continue;
+                }
+
+                if (record.View != null)
+                {
+                    record.Logic.SetOpenRound(record.View.OpenRound);
+                }
+
+                if (record.Logic.OpenIfDue(roundNumber))
+                {
+                    opened++;
+                }
+            }
+
+            return opened;
         }
 
         /// <summary>Ends the session: unbinds every view (door colliders / hatch blockers restored) and clears runtime state.</summary>
@@ -431,6 +474,13 @@ namespace ZombieDoomsday.Gameplay.Map
                 }
             }
 
+            // Automatic doors open without a player Interact call, so push the new open
+            // state (blocking collider disabled, open sprite) into the scene view here.
+            if (door.View != null)
+            {
+                door.View.RefreshOpenState();
+            }
+
             List<string> newlyUnlocked = null;
             for (int i = 0; i < hatchRecords.Count; i++)
             {
@@ -463,13 +513,14 @@ namespace ZombieDoomsday.Gameplay.Map
                 }
             }
 
+            string suffix = door.Logic != null ? " (round " + door.Logic.OpenRound + ")" : string.Empty;
             if (newlyUnlocked != null)
             {
-                GameLog.Info(GameLog.Session, "door opened: " + door.Id + " -> unlocked hatches: " + newlyUnlocked.Count);
+                GameLog.Info(GameLog.Session, "door opened: " + door.Id + suffix + " -> unlocked hatches: " + newlyUnlocked.Count);
             }
             else
             {
-                GameLog.Info(GameLog.Session, "door opened: " + door.Id);
+                GameLog.Info(GameLog.Session, "door opened: " + door.Id + suffix);
             }
         }
 

@@ -6,15 +6,18 @@ namespace ZombieDoomsday.Gameplay.Interaction
     using ZombieDoomsday.Gameplay.Map;
 
     /// <summary>
-    /// Scene view of a locked/unlocked door (Instant interaction). Opening goes through
-    /// DoorLogic -> TransactionService. Visuals and the blocking collider follow the open
-    /// state; missing sprites fall back to a runtime tinted rectangle.
+    /// Scene view of a round-gated automatic door: it opens by itself when the configured
+    /// Open Round starts (set in the Door Panel inspector), never costs gold and offers no
+    /// interaction prompt. Visuals and the blocking collider follow the door logic state;
+    /// missing sprites fall back to a runtime tinted rectangle. The opened event unlocks
+    /// linked spawn hatches through MapObjectSystem.
     /// </summary>
     public sealed class DoorView : InteractableBehaviour
     {
         [SerializeField] private string doorId = "";
         [SerializeField] private string label = "Door";
-        [SerializeField] private int price = 750;
+        [Tooltip("Round number at which this door opens automatically (minimum 1). 1 = opens when round 1 starts.")]
+        [SerializeField] private int openRound = 2;
         [SerializeField] private SpriteRenderer spriteRenderer;
         [SerializeField] private Collider2D blockingCollider;
         [SerializeField] private Sprite closedSprite;
@@ -27,7 +30,7 @@ namespace ZombieDoomsday.Gameplay.Interaction
 
         public string DoorId => doorId;
         public string Label => label;
-        public int Price => price;
+        public int OpenRound => openRound;
 
         /// <summary>Blocking volume of the door; disabled while the door is open and re-enabled when closed.</summary>
         public Collider2D BlockingCollider => blockingCollider;
@@ -38,42 +41,34 @@ namespace ZombieDoomsday.Gameplay.Interaction
             ApplyOpenState();
         }
 
-        public override InteractionPrompt GetPrompt()
+        /// <summary>
+        /// Re-applies the blocking collider and sprite from the bound DoorLogic state.
+        /// Called by MapObjectSystem when a round-triggered door opens automatically
+        /// (there is no player Interact call to do it).
+        /// </summary>
+        public void RefreshOpenState()
         {
-            if (logic == null)
-            {
-                return default;
-            }
-
-            switch (logic.Evaluate())
-            {
-                case DoorOfferState.OpenAvailable:
-                    return new InteractionPrompt(InteractionPromptKind.OpenDoor, logic.Label, logic.Price);
-                case DoorOfferState.OpenInsufficientGold:
-                    return new InteractionPrompt(InteractionPromptKind.DoorInsufficientGold, logic.Label, logic.Price);
-                default:
-                    return default;
-            }
+            ApplyOpenState();
         }
 
+        /// <summary>Automatic doors are not purchased or prompted; the prompt is always empty.</summary>
+        public override InteractionPrompt GetPrompt()
+        {
+            return default;
+        }
+
+        /// <summary>Automatic doors cannot be bought open by interacting; opening happens at the configured round.</summary>
         public override TransactionOutcome Interact(string operationId)
         {
-            if (logic == null)
-            {
-                return new TransactionOutcome(TransactionResult.RefusedCondition, "not_bound", 0);
-            }
-
-            TransactionOutcome outcome = logic.TryOpen(operationId);
-            ApplyOpenState();
-            return outcome;
+            return new TransactionOutcome(TransactionResult.RefusedCondition, "door_opens_automatically", 0);
         }
 
         /// <summary>Editor/test wiring hook: fills the serialized fields of a scene door object.</summary>
-        public void Configure(string id, string doorLabel, int goldPrice, SpriteRenderer renderer, Collider2D collider, Sprite closed, Sprite open)
+        public void Configure(string id, string doorLabel, int roundToOpen, SpriteRenderer renderer, Collider2D collider, Sprite closed, Sprite open)
         {
             doorId = id ?? string.Empty;
             label = doorLabel ?? string.Empty;
-            price = goldPrice < 0 ? 0 : goldPrice;
+            openRound = roundToOpen < 1 ? 1 : roundToOpen;
             spriteRenderer = renderer;
             blockingCollider = collider;
             closedSprite = closed;

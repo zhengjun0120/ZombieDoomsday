@@ -16,6 +16,7 @@ namespace ZombieDoomsday.Input
         [SerializeField] private KeyCode interactKey = KeyCode.E;
         [SerializeField] private KeyCode swapKey = KeyCode.Q;
         [SerializeField] private KeyCode pauseKey = KeyCode.Escape;
+        [SerializeField] private KeyCode nextRoundKey = KeyCode.Tab;
 
         public KeyCode MoveUp => moveUp;
         public KeyCode MoveDown => moveDown;
@@ -26,5 +27,6 @@ namespace ZombieDoomsday.Input
         public KeyCode InteractKey => interactKey;
         public KeyCode SwapKey => swapKey;
         public KeyCode PauseKey => pauseKey;
+        public KeyCode NextRoundKey => nextRoundKey;
     }
 }

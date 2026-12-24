@@ -3,7 +3,8 @@ namespace ZombieDoomsday.Gameplay.Economy
 {
     /// <summary>
     /// Separate score and gold wallet (pure C#). Score accumulates achievement and is never
-    /// spent; gold pays for purchases. Granting score always grants the same amount of gold.
+    /// spent; gold pays for purchases. Score rewards that do not say otherwise grant the same
+    /// amount of gold; kill rewards may configure score and gold independently.
     /// </summary>
     public sealed class EconomyWallet
     {
@@ -24,13 +25,39 @@ namespace ZombieDoomsday.Gameplay.Economy
                 return;
             }
 
-            Score += scoreAmount;
-            Gold += scoreAmount;
+            GrantReward(scoreAmount, scoreAmount);
+        }
+
+        /// <summary>
+        /// Independent reward (zombie kill: score and gold configured separately on the
+        /// zombie config): adds each positive part, ignores non-positive parts. Score is
+        /// never spent.
+        /// </summary>
+        public void GrantReward(int scoreAmount, int goldAmount)
+        {
+            if (scoreAmount > 0)
+            {
+                Score += scoreAmount;
+            }
+
+            if (goldAmount > 0)
+            {
+                Gold += goldAmount;
+            }
         }
 
         public bool CanAfford(int cost)
         {
             return cost >= 0 && Gold >= cost;
+        }
+
+        /// <summary>
+        /// Debug entry: overwrites the current gold directly (negative values clamp to 0).
+        /// Score is never touched. Gameplay rules still only grant gold via rewards.
+        /// </summary>
+        public void SetGold(int amount)
+        {
+            Gold = amount < 0 ? 0 : amount;
         }
 
         /// <summary>Spends gold only; score is never touched.</summary>

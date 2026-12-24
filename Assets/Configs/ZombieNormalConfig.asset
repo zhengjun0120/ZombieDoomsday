@@ -9,13 +9,16 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ea0badf0460a4f942af628b426f34094, type: 3}
+  m_Script: {fileID: 11500000, guid: 78a5b705e2af6f245a51376635a8e65c, type: 3}
   m_Name: ZombieNormalConfig
   m_EditorClassIdentifier: 
   configId: zombie.normal
   displayName: "\u666E\u901A\u50F5\u5C38"
   maxHealth: 50
   moveSpeed: 1.8
+  tearSecondsPerPlank: 2.5
   attackDamage: 10
   attackRange: 0.85
   attackIntervalSeconds: 1
+  killScore: 50
+  killGold: 50

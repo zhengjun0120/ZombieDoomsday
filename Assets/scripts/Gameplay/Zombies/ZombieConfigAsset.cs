@@ -4,22 +4,56 @@ namespace ZombieDoomsday.Gameplay.Zombies
     using UnityEngine;
     using ZombieDoomsday.Config;
 
-    /// <summary>Placeholder tuning values; final numbers belong to the numeric design pass.</summary>
-    [CreateAssetMenu(menuName = "ZombieDoomsday/Zombie Config", fileName = "ZombieNormalConfig")]
-    public sealed class ZombieConfigAsset : RuntimeConfigAsset
+    /// <summary>
+    /// Base zombie config asset: identity plus the numbers shared by every zombie kind
+    /// (health, move speed, plank tearing time, kill reward score + gold). Concrete kinds
+    /// derive from this class and add only the numeric fields their mechanic needs (e.g.
+    /// melee range/cooldown vs ranged range/projectile values); the mechanic behaviour
+    /// itself lives in ZombieMechanics. Zombies grant score and gold only when killed;
+    /// both amounts are configured here.
+    /// </summary>
+    public abstract class ZombieConfigAsset : RuntimeConfigAsset
     {
-        [SerializeField] private string displayName = "普通僵尸";
+        [SerializeField] private string displayName = "僵尸";
         [SerializeField] private float maxHealth = 50f;
         [SerializeField] private float moveSpeed = 1.8f;
-        [SerializeField] private float attackDamage = 10f;
-        [SerializeField] private float attackRange = 0.85f;
-        [SerializeField] private float attackIntervalSeconds = 1f;
-        [SerializeField] private int hitScore = 5;
+        [Tooltip("Seconds this zombie kind needs to tear off one plank while tearing a spawn hatch.")]
+        [SerializeField] private float tearSecondsPerPlank = 2.5f;
         [SerializeField] private int killScore = 50;
+        [SerializeField] private int killGold = 50;
 
-        public ZombieDefinition ToDefinition()
+        public abstract ZombieMechanicKind MechanicKind { get; }
+        public string DisplayName => displayName ?? string.Empty;
+        public float MaxHealthValue => maxHealth;
+        public float MoveSpeedValue => moveSpeed;
+        public float TearSecondsPerPlankValue => tearSecondsPerPlank;
+
+        public abstract ZombieDefinition ToDefinition();
+
+        protected ZombieDefinition BuildDefinition(
+            ZombieMechanicKind mechanic,
+            float attackDamage,
+            float attackRange,
+            float attackIntervalSeconds,
+            float preferredRange,
+            float projectileSpeed,
+            float projectileLifetime)
         {
-            return new ZombieDefinition(displayName, maxHealth, moveSpeed, attackDamage, attackRange, attackIntervalSeconds, hitScore, killScore);
+            return new ZombieDefinition(
+                ConfigId,
+                displayName,
+                maxHealth,
+                moveSpeed,
+                attackDamage,
+                attackRange,
+                attackIntervalSeconds,
+                killScore,
+                killGold,
+                mechanic,
+                preferredRange,
+                projectileSpeed,
+                projectileLifetime,
+                tearSecondsPerPlank);
         }
     }
 }

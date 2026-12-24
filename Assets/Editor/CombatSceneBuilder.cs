@@ -16,6 +16,7 @@ namespace ZombieDoomsday.EditorTools
     using ZombieDoomsday.Gameplay.Combat;
     using ZombieDoomsday.Gameplay.Drinks;
     using ZombieDoomsday.Gameplay.Drops;
+    using ZombieDoomsday.Gameplay.Economy;
     using ZombieDoomsday.Gameplay.Interaction;
     using ZombieDoomsday.Gameplay.Map;
     using ZombieDoomsday.Gameplay.MysteryBox;
@@ -48,6 +49,7 @@ namespace ZombieDoomsday.EditorTools
         private const string WeaponConfigPath = ConfigsFolder + "/WeaponPistolConfig.asset";
         private const string RifleConfigPath = ConfigsFolder + "/WeaponRifleConfig.asset";
         private const string ZombieConfigPath = ConfigsFolder + "/ZombieNormalConfig.asset";
+        private const string ZombieMutantConfigPath = ConfigsFolder + "/ZombieMutantConfig.asset";
         private const string RoundConfigPath = ConfigsFolder + "/RoundConfig.asset";
 
         private const string DrinkHealthConfigPath = ConfigsFolder + "/DrinkHealthConfig.asset";
@@ -59,6 +61,8 @@ namespace ZombieDoomsday.EditorTools
         private const string MysteryBoxConfigPath = ConfigsFolder + "/MysteryBoxConfig.asset";
         private const string ReviveConfigPath = ConfigsFolder + "/ReviveConfig.asset";
         private const string DropConfigPath = ConfigsFolder + "/DropConfig.asset";
+        private const string DebugConfigPath = ConfigsFolder + "/DebugConfig.asset";
+        private const string HudTextConfigPath = ConfigsFolder + "/HudTextConfig.asset";
 
         private const string ArtP0 = "Assets/Art/P0";
 
@@ -74,7 +78,7 @@ namespace ZombieDoomsday.EditorTools
         // or re-link them in the scene freely - the runtime reads the objects, not coordinates.
         private const string SeedDoorId = "door_a_b";
         private const string SeedDoorLabel = "A-B Door";
-        private const int SeedDoorPrice = 750;
+        private const int SeedDoorOpenRound = 2;
         private static readonly Vector2 SeedDoorCenter = new Vector2(12.5f, 0f);
         private static readonly Vector2 SeedDoorSize = new Vector2(1f, 2f);
 
@@ -106,17 +110,20 @@ namespace ZombieDoomsday.EditorTools
             public PlayerConfigAsset playerConfig;
             public WeaponConfigAsset weaponConfig;
             public WeaponConfigAsset rifleConfig;
-            public ZombieConfigAsset zombieConfig;
+            public ZombieConfigAsset[] zombieConfigs;
             public RoundConfigAsset roundConfig;
             public DrinkConfigAsset[] drinkConfigs;
             public UpgradeStationConfigAsset upgradeStationConfig;
             public MysteryBoxConfigAsset mysteryBoxConfig;
             public ReviveConfigAsset reviveConfig;
             public DropConfigAsset dropConfig;
+            public DebugConfigAsset debugConfig;
+            public HudTextConfigAsset hudTextConfig;
             public Sprite playerIdle;
             public Sprite[] playerWalk;
             public ZombieView zombiePrefab;
             public BulletView bulletPrefab;
+            public EnemyProjectileView enemyProjectilePrefab;
             public DropView dropPrefab;
             public Sprite buyPointSprite;
             public Sprite doorClosed;
@@ -144,7 +151,11 @@ namespace ZombieDoomsday.EditorTools
             var playerConfig = EnsureAsset<PlayerConfigAsset>(PlayerConfigPath, "player.base");
             var weaponConfig = EnsureAsset<WeaponConfigAsset>(WeaponConfigPath, "weapon.pistol");
             var rifleConfig = EnsureRifleConfig();
-            var zombieConfig = EnsureAsset<ZombieConfigAsset>(ZombieConfigPath, "zombie.normal");
+            var zombieConfigs = new ZombieConfigAsset[]
+            {
+                EnsureMeleeZombieConfig(ZombieConfigPath, "zombie.normal", "普通僵尸", 50f, 1.8f, 50, 50, 10f, 0.85f, 1f),
+                EnsureRangedZombieConfig(ZombieMutantConfigPath, "zombie.mutant", "变异僵尸", 80f, 1.5f, 80, 80, 12f, 7f, 2f, 4f, 8f, 3f)
+            };
             var roundConfig = EnsureRoundConfig();
             var drinkConfigs = new[]
             {
@@ -158,6 +169,8 @@ namespace ZombieDoomsday.EditorTools
             var mysteryBoxConfig = EnsureMysteryBoxConfig(weaponConfig, rifleConfig);
             var reviveConfig = EnsureReviveConfig();
             var dropConfig = EnsureDropConfig();
+            var debugConfig = EnsureDebugConfig();
+            var hudTextConfig = EnsureHudTextConfig();
 
             Sprite playerIdle = LoadSingleSprite(ArtP0 + "/Characters/chr_player_idle_up.png");
             Sprite[] playerWalk = LoadSprites(ArtP0 + "/Characters/chr_player_walk_up.png", "chr_player_walk_up");
@@ -176,6 +189,7 @@ namespace ZombieDoomsday.EditorTools
 
             ZombieView zombiePrefab = BuildZombiePrefab(zombieWalk, zombieAttack);
             BulletView bulletPrefab = BuildBulletPrefab(bulletSprite);
+            EnemyProjectileView enemyProjectilePrefab = BuildEnemyProjectilePrefab(bulletSprite);
 
             Sprite dropDoubleDamageSprite = LoadOptionalSingleSprite(ArtP0 + "/Props/item_double_damage.png");
             Sprite dropInfiniteAmmoSprite = LoadOptionalSingleSprite(ArtP0 + "/Props/item_infinite_ammo.png");
@@ -189,17 +203,20 @@ namespace ZombieDoomsday.EditorTools
                 playerConfig = playerConfig,
                 weaponConfig = weaponConfig,
                 rifleConfig = rifleConfig,
-                zombieConfig = zombieConfig,
+                zombieConfigs = zombieConfigs,
                 roundConfig = roundConfig,
                 drinkConfigs = drinkConfigs,
                 upgradeStationConfig = upgradeStationConfig,
                 mysteryBoxConfig = mysteryBoxConfig,
                 reviveConfig = reviveConfig,
                 dropConfig = dropConfig,
+                debugConfig = debugConfig,
+                hudTextConfig = hudTextConfig,
                 playerIdle = playerIdle,
                 playerWalk = playerWalk,
                 zombiePrefab = zombiePrefab,
                 bulletPrefab = bulletPrefab,
+                enemyProjectilePrefab = enemyProjectilePrefab,
                 dropPrefab = dropPrefab,
                 buyPointSprite = LoadOptionalSingleSprite(ArtP0 + "/Props/prop_weapon_buy.png"),
                 doorClosed = LoadOptionalSingleSprite(ArtP0 + "/Props/door_a_b_closed.png"),
@@ -293,6 +310,39 @@ namespace ZombieDoomsday.EditorTools
             return asset;
         }
 
+        private static HudTextConfigAsset EnsureHudTextConfig()
+        {
+            var existing = AssetDatabase.LoadAssetAtPath<HudTextConfigAsset>(HudTextConfigPath);
+            if (existing != null)
+            {
+                return existing;
+            }
+
+            EnsureFolder(ConfigsFolder);
+            var asset = ScriptableObject.CreateInstance<HudTextConfigAsset>();
+            SetConfigId(asset, "hud.text");
+            AssetDatabase.CreateAsset(asset, HudTextConfigPath);
+            return asset;
+        }
+
+        private static DebugConfigAsset EnsureDebugConfig()
+        {
+            var existing = AssetDatabase.LoadAssetAtPath<DebugConfigAsset>(DebugConfigPath);
+            if (existing != null)
+            {
+                return existing;
+            }
+
+            EnsureFolder(ConfigsFolder);
+            var asset = ScriptableObject.CreateInstance<DebugConfigAsset>();
+            var serialized = new SerializedObject(asset);
+            serialized.FindProperty("configId").stringValue = "debug";
+            serialized.FindProperty("startingGold").intValue = 0;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            AssetDatabase.CreateAsset(asset, DebugConfigPath);
+            return asset;
+        }
+
         private static T EnsureAsset<T>(string path, string configId) where T : RuntimeConfigAsset
         {
             var existing = AssetDatabase.LoadAssetAtPath<T>(path);
@@ -313,6 +363,63 @@ namespace ZombieDoomsday.EditorTools
             var serialized = new SerializedObject(asset);
             serialized.FindProperty("configId").stringValue = configId;
             serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static MeleeZombieConfigAsset EnsureMeleeZombieConfig(
+            string path, string configId, string displayName, float maxHealth, float moveSpeed, int killScore, int killGold,
+            float attackDamage, float attackRange, float attackIntervalSeconds)
+        {
+            var existing = AssetDatabase.LoadAssetAtPath<MeleeZombieConfigAsset>(path);
+            if (existing != null)
+            {
+                return existing;
+            }
+
+            EnsureFolder(ConfigsFolder);
+            var asset = ScriptableObject.CreateInstance<MeleeZombieConfigAsset>();
+            var serialized = new SerializedObject(asset);
+            serialized.FindProperty("configId").stringValue = configId;
+            serialized.FindProperty("displayName").stringValue = displayName;
+            serialized.FindProperty("maxHealth").floatValue = maxHealth;
+            serialized.FindProperty("moveSpeed").floatValue = moveSpeed;
+            serialized.FindProperty("killScore").intValue = killScore;
+            serialized.FindProperty("killGold").intValue = killGold;
+            serialized.FindProperty("attackDamage").floatValue = attackDamage;
+            serialized.FindProperty("attackRange").floatValue = attackRange;
+            serialized.FindProperty("attackIntervalSeconds").floatValue = attackIntervalSeconds;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            AssetDatabase.CreateAsset(asset, path);
+            return asset;
+        }
+
+        private static RangedZombieConfigAsset EnsureRangedZombieConfig(
+            string path, string configId, string displayName, float maxHealth, float moveSpeed, int killScore, int killGold,
+            float attackDamage, float attackRange, float attackIntervalSeconds, float preferredRange, float projectileSpeed, float projectileLifetime)
+        {
+            var existing = AssetDatabase.LoadAssetAtPath<RangedZombieConfigAsset>(path);
+            if (existing != null)
+            {
+                return existing;
+            }
+
+            EnsureFolder(ConfigsFolder);
+            var asset = ScriptableObject.CreateInstance<RangedZombieConfigAsset>();
+            var serialized = new SerializedObject(asset);
+            serialized.FindProperty("configId").stringValue = configId;
+            serialized.FindProperty("displayName").stringValue = displayName;
+            serialized.FindProperty("maxHealth").floatValue = maxHealth;
+            serialized.FindProperty("moveSpeed").floatValue = moveSpeed;
+            serialized.FindProperty("killScore").intValue = killScore;
+            serialized.FindProperty("killGold").intValue = killGold;
+            serialized.FindProperty("attackDamage").floatValue = attackDamage;
+            serialized.FindProperty("attackRange").floatValue = attackRange;
+            serialized.FindProperty("attackIntervalSeconds").floatValue = attackIntervalSeconds;
+            serialized.FindProperty("preferredRange").floatValue = preferredRange;
+            serialized.FindProperty("projectileSpeed").floatValue = projectileSpeed;
+            serialized.FindProperty("projectileLifetime").floatValue = projectileLifetime;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            AssetDatabase.CreateAsset(asset, path);
+            return asset;
         }
 
         private static RoundConfigAsset EnsureRoundConfig()
@@ -395,6 +502,7 @@ namespace ZombieDoomsday.EditorTools
             serialized.FindProperty("displayName").stringValue = displayName;
             serialized.FindProperty("kind").enumValueIndex = (int)kind;
             serialized.FindProperty("price").intValue = price;
+            serialized.FindProperty("maxPurchases").intValue = 3;
             serialized.FindProperty("stat").enumValueIndex = (int)stat;
             serialized.FindProperty("op").enumValueIndex = (int)op;
             serialized.FindProperty("value").floatValue = value;
@@ -575,7 +683,7 @@ namespace ZombieDoomsday.EditorTools
         internal static DoorView CreateDoorObject(
             string id,
             string label,
-            int price,
+            int openRound,
             Vector2 center,
             Vector2 size,
             Sprite closedSprite,
@@ -592,7 +700,7 @@ namespace ZombieDoomsday.EditorTools
             collider.size = size;
 
             var view = doorGo.AddComponent<DoorView>();
-            view.Configure(id, label, price, renderer, collider, closedSprite, openSprite);
+            view.Configure(id, label, openRound, renderer, collider, closedSprite, openSprite);
             return view;
         }
 
@@ -683,7 +791,7 @@ namespace ZombieDoomsday.EditorTools
         private static void BuildDefaultMapObjects(Sprite doorClosed, Sprite doorOpen, Sprite hatchClosed, Sprite hatchOpen, Sprite plankSprite)
         {
             DoorView door = CreateDoorObject(
-                SeedDoorId, SeedDoorLabel, SeedDoorPrice, SeedDoorCenter, SeedDoorSize, doorClosed, doorOpen);
+                SeedDoorId, SeedDoorLabel, SeedDoorOpenRound, SeedDoorCenter, SeedDoorSize, doorClosed, doorOpen);
 
             for (int i = 0; i < SeedHatchIds.Length; i++)
             {
@@ -770,6 +878,27 @@ namespace ZombieDoomsday.EditorTools
             return prefab.GetComponent<BulletView>();
         }
 
+        private static EnemyProjectileView BuildEnemyProjectilePrefab(Sprite bulletSprite)
+        {
+            EnsureFolder("Assets/Prefabs");
+            EnsureFolder(PrefabFolder);
+
+            var go = new GameObject("EnemyProjectile");
+            var renderer = go.AddComponent<SpriteRenderer>();
+            renderer.sprite = bulletSprite;
+            renderer.color = new Color(1f, 0.5f, 0.25f, 1f);
+            renderer.sortingOrder = 18;
+
+            var view = go.AddComponent<EnemyProjectileView>();
+            var serialized = new SerializedObject(view);
+            serialized.FindProperty("spriteRenderer").objectReferenceValue = renderer;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+
+            var prefab = PrefabUtility.SaveAsPrefabAsset(go, PrefabFolder + "/EnemyProjectile.prefab");
+            UnityEngine.Object.DestroyImmediate(go);
+            return prefab.GetComponent<EnemyProjectileView>();
+        }
+
         private static DropView BuildDropPrefab(Sprite doubleDamage, Sprite infiniteAmmo, Sprite ammoRefill)
         {
             EnsureFolder("Assets/Prefabs");
@@ -840,6 +969,7 @@ namespace ZombieDoomsday.EditorTools
             debugSerialized.FindProperty("phaseText").objectReferenceValue = CreateText(debugHudGo.transform, font, "PhaseText", new Vector2(20f, -20f), 30, TextAnchor.UpperLeft);
             debugSerialized.FindProperty("timeText").objectReferenceValue = CreateText(debugHudGo.transform, font, "TimeText", new Vector2(20f, -60f), 30, TextAnchor.UpperLeft);
             debugSerialized.FindProperty("hintText").objectReferenceValue = CreateText(debugHudGo.transform, font, "HintText", new Vector2(20f, -100f), 24, TextAnchor.UpperLeft);
+            debugSerialized.FindProperty("textConfig").objectReferenceValue = inputs.hudTextConfig;
             debugSerialized.ApplyModifiedPropertiesWithoutUndo();
 
             // Combat HUD (round / health / weapon / score / gold / prompt / hint).
@@ -902,6 +1032,26 @@ namespace ZombieDoomsday.EditorTools
             toastRect.anchoredPosition = new Vector2(0f, -160f);
             toastRect.sizeDelta = new Vector2(800f, 40f);
 
+            // Top-of-screen Tab prompt shown during intermission.
+            var nextRoundPromptGo = new GameObject("NextRoundPrompt");
+            nextRoundPromptGo.transform.SetParent(combatHudGo.transform, false);
+            var nextRoundPromptText = nextRoundPromptGo.AddComponent<Text>();
+            nextRoundPromptText.font = font;
+            nextRoundPromptText.fontSize = 34;
+            nextRoundPromptText.color = new Color(1f, 0.92f, 0.55f, 1f);
+            nextRoundPromptText.alignment = TextAnchor.MiddleCenter;
+            nextRoundPromptText.raycastTarget = false;
+            nextRoundPromptText.text = inputs.hudTextConfig.NextRoundPrompt;
+            var nextRoundPromptRect = nextRoundPromptText.rectTransform;
+            nextRoundPromptRect.anchorMin = new Vector2(0.5f, 1f);
+            nextRoundPromptRect.anchorMax = new Vector2(0.5f, 1f);
+            nextRoundPromptRect.pivot = new Vector2(0.5f, 1f);
+            nextRoundPromptRect.anchoredPosition = new Vector2(0f, -18f);
+            nextRoundPromptRect.sizeDelta = new Vector2(1000f, 52f);
+            var nextRoundPromptOutline = nextRoundPromptGo.AddComponent<Outline>();
+            nextRoundPromptOutline.effectColor = new Color(0f, 0f, 0f, 0.85f);
+            nextRoundPromptOutline.effectDistance = new Vector2(2f, -2f);
+
             combatSerialized.FindProperty("roundText").objectReferenceValue = roundText;
             combatSerialized.FindProperty("healthText").objectReferenceValue = healthText;
             combatSerialized.FindProperty("weaponText").objectReferenceValue = weaponText;
@@ -912,6 +1062,7 @@ namespace ZombieDoomsday.EditorTools
             combatSerialized.FindProperty("promptText").objectReferenceValue = promptText;
             combatSerialized.FindProperty("hintText").objectReferenceValue = hintText;
             combatSerialized.FindProperty("toastText").objectReferenceValue = toastText;
+            combatSerialized.FindProperty("nextRoundPromptText").objectReferenceValue = nextRoundPromptText;
             combatSerialized.ApplyModifiedPropertiesWithoutUndo();
 
             // Map tiles, doors and spawn hatches are ordinary scene objects created above;
@@ -1022,7 +1173,13 @@ namespace ZombieDoomsday.EditorTools
             var director = combatGo.AddComponent<CombatDirector>();
             var directorSerialized = new SerializedObject(director);
             directorSerialized.FindProperty("playerConfig").objectReferenceValue = inputs.playerConfig;
-            directorSerialized.FindProperty("zombieConfig").objectReferenceValue = inputs.zombieConfig;
+            var zombieConfigsProp = directorSerialized.FindProperty("zombieConfigs");
+            zombieConfigsProp.arraySize = inputs.zombieConfigs.Length;
+            for (int z = 0; z < inputs.zombieConfigs.Length; z++)
+            {
+                zombieConfigsProp.GetArrayElementAtIndex(z).objectReferenceValue = inputs.zombieConfigs[z];
+            }
+
             directorSerialized.FindProperty("roundConfig").objectReferenceValue = inputs.roundConfig;
             directorSerialized.FindProperty("buyPointWeaponConfig").objectReferenceValue = inputs.rifleConfig;
             var weaponsProp = directorSerialized.FindProperty("initialWeapons");
@@ -1031,6 +1188,7 @@ namespace ZombieDoomsday.EditorTools
             directorSerialized.FindProperty("playerView").objectReferenceValue = playerView;
             directorSerialized.FindProperty("zombiePrefab").objectReferenceValue = inputs.zombiePrefab;
             directorSerialized.FindProperty("bulletPrefab").objectReferenceValue = inputs.bulletPrefab;
+            directorSerialized.FindProperty("enemyProjectilePrefab").objectReferenceValue = inputs.enemyProjectilePrefab;
             directorSerialized.FindProperty("hud").objectReferenceValue = combatHud;
             directorSerialized.FindProperty("purchasePointView").objectReferenceValue = buyPointView;
             directorSerialized.FindProperty("interactionController").objectReferenceValue = interactionController;
@@ -1046,6 +1204,8 @@ namespace ZombieDoomsday.EditorTools
             directorSerialized.FindProperty("mysteryBoxConfig").objectReferenceValue = inputs.mysteryBoxConfig;
             directorSerialized.FindProperty("reviveConfig").objectReferenceValue = inputs.reviveConfig;
             directorSerialized.FindProperty("dropConfig").objectReferenceValue = inputs.dropConfig;
+            directorSerialized.FindProperty("debugConfig").objectReferenceValue = inputs.debugConfig;
+            directorSerialized.FindProperty("hudTextConfig").objectReferenceValue = inputs.hudTextConfig;
             var drinkViewsProp = directorSerialized.FindProperty("drinkMachineViews");
             drinkViewsProp.arraySize = drinkViews.Length;
             for (int d = 0; d < drinkViews.Length; d++)

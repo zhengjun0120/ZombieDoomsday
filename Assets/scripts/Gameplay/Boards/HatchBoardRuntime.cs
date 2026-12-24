@@ -54,16 +54,30 @@ namespace ZombieDoomsday.Gameplay.Boards
             }
         }
 
-        /// <summary>One tearing zombie advances tearing by deltaTime. Returns true when a plank fell off.</summary>
+        /// <summary>
+        /// One tearing zombie advances tearing by deltaTime using the hatch-level fallback
+        /// tear time (legacy callers/tests). Returns true when a plank fell off.
+        /// </summary>
         public bool AddTear(float deltaTime)
         {
-            if (deltaTime <= 0f || Boards <= 0 || definition.TearSecondsPerPlank <= 0f)
+            return AddTear(deltaTime, definition.TearSecondsPerPlank);
+        }
+
+        /// <summary>
+        /// One tearing zombie advances tearing by deltaTime using its own configured
+        /// seconds-per-plank (ZombieConfigAsset.Tear Plank). Progress is accumulated as a
+        /// fraction of one plank, so zombies with different tear times stack correctly and
+        /// several zombies still accelerate tearing naturally. Returns true when a plank fell.
+        /// </summary>
+        public bool AddTear(float deltaTime, float secondsPerPlank)
+        {
+            if (deltaTime <= 0f || Boards <= 0 || secondsPerPlank <= 0f)
             {
                 return false;
             }
 
-            tearProgress += deltaTime;
-            if (tearProgress < definition.TearSecondsPerPlank)
+            tearProgress += deltaTime / secondsPerPlank;
+            if (tearProgress < 1f)
             {
                 return false;
             }

@@ -19,7 +19,7 @@ namespace ZombieDoomsday.Gameplay.Interaction
         UpgradeAlreadyUpgraded,
         DrinkBuy,
         DrinkBuyInsufficientGold,
-        DrinkAlreadyOwned,
+        DrinkLimitReached,
         MysteryBoxOpen,
         MysteryBoxInsufficientGold,
         MysteryBoxBusy

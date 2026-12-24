@@ -20,14 +20,18 @@ namespace ZombieDoomsday.Gameplay.Drinks
         public readonly string DisplayName;
         public readonly DrinkKind Kind;
         public readonly int Price;
+
+        /// <summary>Maximum purchases per run at the drink machine (at least 1); each purchase stacks the effect.</summary>
+        public readonly int MaxPurchases;
         public readonly StatModifier Modifier;
 
-        public DrinkDefinition(string id, string displayName, DrinkKind kind, int price, StatModifier modifier)
+        public DrinkDefinition(string id, string displayName, DrinkKind kind, int price, StatModifier modifier, int maxPurchases = 3)
         {
             Id = id ?? string.Empty;
             DisplayName = displayName ?? string.Empty;
             Kind = kind;
             Price = price < 0 ? 0 : price;
+            MaxPurchases = maxPurchases < 1 ? 1 : maxPurchases;
             Modifier = modifier;
         }
 
