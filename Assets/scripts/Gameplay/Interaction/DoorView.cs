@@ -13,6 +13,8 @@ namespace ZombieDoomsday.Gameplay.Interaction
     public sealed class DoorView : InteractableBehaviour
     {
         [SerializeField] private string doorId = "";
+        [SerializeField] private string label = "Door";
+        [SerializeField] private int price = 750;
         [SerializeField] private SpriteRenderer spriteRenderer;
         [SerializeField] private Collider2D blockingCollider;
         [SerializeField] private Sprite closedSprite;
@@ -24,6 +26,11 @@ namespace ZombieDoomsday.Gameplay.Interaction
         private bool usingPlaceholder;
 
         public string DoorId => doorId;
+        public string Label => label;
+        public int Price => price;
+
+        /// <summary>Blocking volume of the door; disabled while the door is open and re-enabled when closed.</summary>
+        public Collider2D BlockingCollider => blockingCollider;
 
         public void Bind(DoorLogic value)
         {
@@ -61,7 +68,25 @@ namespace ZombieDoomsday.Gameplay.Interaction
             return outcome;
         }
 
+        /// <summary>Editor/test wiring hook: fills the serialized fields of a scene door object.</summary>
+        public void Configure(string id, string doorLabel, int goldPrice, SpriteRenderer renderer, Collider2D collider, Sprite closed, Sprite open)
+        {
+            doorId = id ?? string.Empty;
+            label = doorLabel ?? string.Empty;
+            price = goldPrice < 0 ? 0 : goldPrice;
+            spriteRenderer = renderer;
+            blockingCollider = collider;
+            closedSprite = closed;
+            openSprite = open;
+            InitializeVisuals();
+        }
+
         private void Awake()
+        {
+            InitializeVisuals();
+        }
+
+        private void InitializeVisuals()
         {
             if (spriteRenderer == null)
             {
@@ -72,16 +97,19 @@ namespace ZombieDoomsday.Gameplay.Interaction
             {
                 usingPlaceholder = false;
                 spriteRenderer.sprite = closedSprite;
-                return;
+                spriteRenderer.color = Color.white;
             }
-
-            if (spriteRenderer.sprite == null)
+            else
             {
-                spriteRenderer.sprite = RuntimePlaceholderSprite.GetSquare();
+                if (spriteRenderer.sprite == null)
+                {
+                    spriteRenderer.sprite = RuntimePlaceholderSprite.GetSquare();
+                }
+
+                usingPlaceholder = true;
+                spriteRenderer.color = closedPlaceholderColor;
             }
 
-            usingPlaceholder = true;
-            spriteRenderer.color = closedPlaceholderColor;
             if (blockingCollider != null)
             {
                 blockingCollider.enabled = true;

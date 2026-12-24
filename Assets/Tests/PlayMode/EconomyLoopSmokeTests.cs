@@ -53,6 +53,9 @@ namespace ZombieDoomsday.PlayModeTests
             Assert.AreEqual(0, director.Gold, "fresh run starts with zero gold");
             Assert.AreEqual(InteractionPromptKind.None, director.CurrentPrompt.Kind, "player starts far from any interactable");
 
+            Assert.IsTrue(director.RequestStartNextRound(), "start round 1 from the intermission");
+            yield return null;
+
             float deadline = Time.realtimeSinceStartup + 10f;
             while (director.ActiveZombieCount == 0 && Time.realtimeSinceStartup < deadline)
             {

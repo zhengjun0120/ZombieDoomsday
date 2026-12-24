@@ -32,34 +32,32 @@ namespace ZombieDoomsday.EditModeTests
 
             Assert.AreEqual(RoundPhase.Intermission, flow.Phase);
             Assert.AreEqual(1, flow.RoundNumber);
-            Assert.AreEqual(2f, flow.IntermissionRemaining, 0.0001f);
+            Assert.IsTrue(flow.CanStartNextRound, "intermission waits for the start request");
             Assert.AreEqual(1, startedRound);
             Assert.AreEqual(2f, startedSeconds, 0.0001f);
         }
 
         [Test]
-        public void IntermissionCountdown_StartsCombat()
+        public void Intermission_WaitsForStartNextRound()
         {
             var flow = new RoundFlow(2f, Table());
             var started = new List<int>();
             flow.RoundStarted += r => started.Add(r);
             flow.StartNewSession();
 
-            flow.Tick(1.9f);
+            // No timer: the rest phase never starts combat on its own.
+            Assert.AreEqual(0, flow.RequestSpawns(100f), "intermission must not spawn");
             Assert.AreEqual(RoundPhase.Intermission, flow.Phase);
-            flow.Tick(0.2f);
+            Assert.AreEqual(0, started.Count);
+
+            Assert.IsTrue(flow.StartNextRound(), "explicit start request begins the pending round");
             Assert.AreEqual(RoundPhase.Combat, flow.Phase);
             Assert.AreEqual(1, started.Count);
             Assert.AreEqual(1, started[0]);
-        }
+            Assert.IsFalse(flow.CanStartNextRound);
 
-        [Test]
-        public void ZeroIntermission_StartsCombatOnFirstTick()
-        {
-            var flow = new RoundFlow(0f, Table());
-            flow.StartNewSession();
-            flow.Tick(0.01f);
-            Assert.AreEqual(RoundPhase.Combat, flow.Phase);
+            Assert.IsFalse(flow.StartNextRound(), "a second start request during combat is refused");
+            Assert.AreEqual(1, started.Count);
         }
 
         [Test]
@@ -69,7 +67,7 @@ namespace ZombieDoomsday.EditModeTests
             var cleared = new List<int>();
             flow.RoundCleared += r => cleared.Add(r);
             flow.StartNewSession();
-            flow.Tick(1f);
+            Assert.IsTrue(flow.StartNextRound());
 
             Assert.AreEqual(1, flow.RequestSpawns(0f), "first spawn immediate");
             Assert.AreEqual(1, flow.AliveZombies);
@@ -86,8 +84,15 @@ namespace ZombieDoomsday.EditModeTests
             Assert.AreEqual(1, cleared.Count);
             Assert.AreEqual(1, cleared[0]);
             Assert.AreEqual(RoundPhase.Intermission, flow.Phase);
+            Assert.IsTrue(flow.CanStartNextRound, "cleared round rests until the player clicks start");
             Assert.AreEqual(2, flow.RoundNumber);
             Assert.AreEqual(0, flow.AliveZombies);
+
+            // Resting again does not auto-start; the next round needs another explicit request.
+            Assert.AreEqual(0, flow.RequestSpawns(50f), "rest phase does not spawn");
+            Assert.AreEqual(RoundPhase.Intermission, flow.Phase);
+            Assert.IsTrue(flow.StartNextRound());
+            Assert.AreEqual(RoundPhase.Combat, flow.Phase);
         }
 
         [Test]
@@ -97,7 +102,7 @@ namespace ZombieDoomsday.EditModeTests
             int intermissionRound = -1;
             flow.IntermissionStarted += (round, seconds) => intermissionRound = round;
             flow.StartNewSession();
-            flow.Tick(1f);
+            Assert.IsTrue(flow.StartNextRound());
             flow.RequestSpawns(0f);
             flow.RequestSpawns(0.5f);
             flow.NotifyZombieDied();
@@ -117,7 +122,8 @@ namespace ZombieDoomsday.EditModeTests
 
             for (int round = 1; round <= 4; round++)
             {
-                flow.Tick(0.01f);
+                Assert.AreEqual(RoundPhase.Intermission, flow.Phase, "round " + round + " starts from the rest phase");
+                Assert.IsTrue(flow.StartNextRound(), "start request begins round " + round);
                 Assert.AreEqual(RoundPhase.Combat, flow.Phase);
 
                 // Simulate a real fight: spawn when the alive cap allows, kill when zombies exist.

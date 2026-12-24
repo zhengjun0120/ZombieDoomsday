@@ -35,10 +35,14 @@ namespace ZombieDoomsday.Gameplay.Combat
         [SerializeField] private Text promptText;
         [SerializeField] private Text hintText;
         [SerializeField] private Text toastText;
+        [Tooltip("Optional: assign a scene Start Round button; when empty one is created at runtime.")]
+        [SerializeField] private Button nextRoundButton;
+        [SerializeField] private Text nextRoundButtonText;
 
         private int cachedRound = -1;
         private int cachedPhase = -1;
-        private int cachedIntermissionSecond = -1;
+        private int cachedButtonVisible = -1;
+        private int cachedButtonRound = -1;
         private int cachedHealth = -1;
         private int cachedMaxHealth = -1;
         private string cachedWeapon = "";
@@ -62,6 +66,66 @@ namespace ZombieDoomsday.Gameplay.Combat
         private int cachedHint = -1;
         private string cachedToast = "";
 
+        private void Awake()
+        {
+            EnsureNextRoundButton();
+        }
+
+        /// <summary>
+        /// Creates the Start Round button at runtime when the scene HUD has none, so older
+        /// scenes work without regeneration. The button is shown only while the intermission
+        /// waits for a click.
+        /// </summary>
+        private void EnsureNextRoundButton()
+        {
+            if (nextRoundButton != null)
+            {
+                if (nextRoundButtonText == null)
+                {
+                    nextRoundButtonText = nextRoundButton.GetComponentInChildren<Text>(true);
+                }
+
+                return;
+            }
+
+            var buttonGo = new GameObject("NextRoundButton", typeof(RectTransform));
+            buttonGo.transform.SetParent(transform, false);
+            var image = buttonGo.AddComponent<Image>();
+            image.color = new Color(0.16f, 0.42f, 0.24f, 0.95f);
+            nextRoundButton = buttonGo.AddComponent<Button>();
+            nextRoundButton.targetGraphic = image;
+            var rect = (RectTransform)buttonGo.transform;
+            rect.anchorMin = new Vector2(0.5f, 0.5f);
+            rect.anchorMax = new Vector2(0.5f, 0.5f);
+            rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.anchoredPosition = new Vector2(0f, -80f);
+            rect.sizeDelta = new Vector2(360f, 68f);
+
+            var labelGo = new GameObject("Label", typeof(RectTransform));
+            labelGo.transform.SetParent(buttonGo.transform, false);
+            var labelRect = (RectTransform)labelGo.transform;
+            labelRect.anchorMin = Vector2.zero;
+            labelRect.anchorMax = Vector2.one;
+            labelRect.offsetMin = Vector2.zero;
+            labelRect.offsetMax = Vector2.zero;
+            nextRoundButtonText = labelGo.AddComponent<Text>();
+            nextRoundButtonText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            nextRoundButtonText.fontSize = 30;
+            nextRoundButtonText.color = Color.white;
+            nextRoundButtonText.alignment = TextAnchor.MiddleCenter;
+            nextRoundButtonText.raycastTarget = false;
+            nextRoundButton.onClick.AddListener(OnNextRoundClicked);
+            buttonGo.SetActive(false);
+        }
+
+        private void OnNextRoundClicked()
+        {
+            if (director != null)
+            {
+                director.RequestStartNextRound();
+            }
+        }
+
         private void Update()
         {
             if (director == null)
@@ -71,17 +135,34 @@ namespace ZombieDoomsday.Gameplay.Combat
 
             int round = director.RoundNumber;
             int phase = (int)director.RoundPhaseState;
-            int intermissionSecond = Mathf.CeilToInt(director.IntermissionRemaining);
-            if (round != cachedRound || phase != cachedPhase || intermissionSecond != cachedIntermissionSecond)
+            if (round != cachedRound || phase != cachedPhase)
             {
                 cachedRound = round;
                 cachedPhase = phase;
-                cachedIntermissionSecond = intermissionSecond;
                 if (roundText != null)
                 {
                     roundText.text = director.RoundPhaseState == RoundPhase.Combat
                         ? "Round " + round
-                        : "Round " + round + "  (starts in " + intermissionSecond + "s)";
+                        : "Round " + round + "  (intermission)";
+                }
+            }
+
+            int buttonVisible = director.CanStartNextRound ? 1 : 0;
+            if (buttonVisible != cachedButtonVisible)
+            {
+                cachedButtonVisible = buttonVisible;
+                if (nextRoundButton != null)
+                {
+                    nextRoundButton.gameObject.SetActive(buttonVisible == 1);
+                }
+            }
+
+            if (buttonVisible == 1 && round != cachedButtonRound)
+            {
+                cachedButtonRound = round;
+                if (nextRoundButtonText != null)
+                {
+                    nextRoundButtonText.text = "Start Round " + round;
                 }
             }
 
@@ -271,7 +352,7 @@ namespace ZombieDoomsday.Gameplay.Combat
                 case Hint.Empty:
                     return "Press R to reload";
                 case Hint.Prepare:
-                    return "Get ready...";
+                    return "Click Start Round to begin";
                 default:
                     return "";
             }

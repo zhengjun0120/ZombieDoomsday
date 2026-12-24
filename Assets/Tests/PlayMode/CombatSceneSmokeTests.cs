@@ -49,7 +49,16 @@ namespace ZombieDoomsday.PlayModeTests
             Assert.IsNotNull(director, "CombatDirector must exist in Combat scene");
             Assert.AreEqual(SessionPhase.Running, root.Session.CurrentPhase);
 
-            // Wait across the intermission until the first zombie has spawned.
+            // Intermission waits for the Start Round button: it must never auto-advance.
+            Assert.AreEqual(RoundPhase.Intermission, director.RoundPhaseState, "round 1 waits in intermission");
+            Assert.IsTrue(director.CanStartNextRound, "Start Round button is offered during intermission");
+            yield return null;
+            Assert.AreEqual(RoundPhase.Intermission, director.RoundPhaseState, "intermission must not auto-start");
+            Assert.IsTrue(director.RequestStartNextRound(), "clicking Start Round begins round 1");
+            yield return null;
+            Assert.AreEqual(RoundPhase.Combat, director.RoundPhaseState, "round 1 enters combat after the start request");
+
+            // Wait until the first zombie has spawned.
             float deadline = Time.realtimeSinceStartup + 10f;
             while (director.ActiveZombieCount == 0 && Time.realtimeSinceStartup < deadline)
             {

@@ -30,9 +30,11 @@ namespace ZombieDoomsday.EditorTools
 
     /// <summary>
     /// One-click builder for the combat + map-defense scene: ensures placeholder config
-    /// assets (including MapConfig), generates Zombie/Bullet prefabs and Combat.unity with a
-    /// two-area map (A + locked B, one door, four boarded spawn hatches), HUDs and the
-    /// CombatDirector wiring. Idempotent; does not touch P0 prototype files or Bootstrap.
+    /// assets, generates Zombie/Bullet/Drop prefabs and Combat.unity with base map tiles,
+    /// doors and spawn hatches as ordinary scene objects (DoorView / SpawnHatchView with
+    /// their own colliders, sprites and tuning fields), player, HUDs, facilities and
+    /// CombatDirector wiring. At runtime MapObjectSystem discovers those scene objects;
+    /// nothing is generated from config coordinates. Does not touch P0 prototype files or Bootstrap.
     /// </summary>
     public static class CombatSceneBuilder
     {
@@ -47,7 +49,6 @@ namespace ZombieDoomsday.EditorTools
         private const string RifleConfigPath = ConfigsFolder + "/WeaponRifleConfig.asset";
         private const string ZombieConfigPath = ConfigsFolder + "/ZombieNormalConfig.asset";
         private const string RoundConfigPath = ConfigsFolder + "/RoundConfig.asset";
-        private const string MapConfigPath = ConfigsFolder + "/MapConfig.asset";
 
         private const string DrinkHealthConfigPath = ConfigsFolder + "/DrinkHealthConfig.asset";
         private const string DrinkFireRateConfigPath = ConfigsFolder + "/DrinkFireRateConfig.asset";
@@ -67,16 +68,20 @@ namespace ZombieDoomsday.EditorTools
         private const int GridWidth = 48;
         private const int GridHeight = 16;
 
-        private static readonly string[] HatchIds = { "hatch_a_1", "hatch_a_2", "hatch_b_1", "hatch_b_2" };
-        private static readonly string[] HatchAreas = { "area_a", "area_a", "area_b", "area_b" };
-        private static readonly Vector2Int[] HatchExitCells = { new Vector2Int(-13, 2), new Vector2Int(-13, -3), new Vector2Int(29, 2), new Vector2Int(29, -3) };
-        // World-space anchor points, aligned to tile-cell centres (hatch cells span [c, c+1),
-        // so a cell at y=2 has its centre at y=2.5). Spawn sits in the pocket centre;
-        // tear sits 0.8 units outside the hatch blocker.
-        private static readonly Vector2[] HatchSpawnPositions = { new Vector2(-14.5f, 2.5f), new Vector2(-14.5f, -2.5f), new Vector2(30.5f, 2.5f), new Vector2(30.5f, -2.5f) };
-        private static readonly Vector2[] HatchTearPositions = { new Vector2(-13.8f, 2.5f), new Vector2(-13.8f, -2.5f), new Vector2(30.8f, 2.5f), new Vector2(30.8f, -2.5f) };
+        // Seed layout used by the generator menu: fixed rooms A/B with one door gap
+        // (cells (12,-1),(12,0)) and four boarded hatches (two per room). Doors and hatches
+        // are generated as ordinary scene objects (DoorView / SpawnHatchView); move, duplicate
+        // or re-link them in the scene freely - the runtime reads the objects, not coordinates.
+        private const string SeedDoorId = "door_a_b";
+        private const string SeedDoorLabel = "A-B Door";
+        private const int SeedDoorPrice = 750;
+        private static readonly Vector2 SeedDoorCenter = new Vector2(12.5f, 0f);
+        private static readonly Vector2 SeedDoorSize = new Vector2(1f, 2f);
 
-        private static readonly Vector2Int[] DoorCells = { new Vector2Int(12, -1), new Vector2Int(12, 0) };
+        private static readonly string[] SeedHatchIds = { "hatch_a_1", "hatch_a_2", "hatch_b_1", "hatch_b_2" };
+        private static readonly string[] SeedHatchLinkedDoorIds = { "", "", SeedDoorId, SeedDoorId };
+        private static readonly Vector2Int[] SeedHatchExitCells = { new Vector2Int(-13, 2), new Vector2Int(-13, -3), new Vector2Int(29, 2), new Vector2Int(29, -3) };
+        private static readonly Vector2Int[] SeedDoorCells = { new Vector2Int(12, -1), new Vector2Int(12, 0) };
 
         // Growth facilities in area A (world positions; facilities carry no colliders).
         private static readonly string[] DrinkIds = { "drink.health", "drink.fire_rate", "drink.reload", "drink.move_speed", "drink.damage" };
@@ -103,7 +108,6 @@ namespace ZombieDoomsday.EditorTools
             public WeaponConfigAsset rifleConfig;
             public ZombieConfigAsset zombieConfig;
             public RoundConfigAsset roundConfig;
-            public MapConfigAsset mapConfig;
             public DrinkConfigAsset[] drinkConfigs;
             public UpgradeStationConfigAsset upgradeStationConfig;
             public MysteryBoxConfigAsset mysteryBoxConfig;
@@ -142,7 +146,6 @@ namespace ZombieDoomsday.EditorTools
             var rifleConfig = EnsureRifleConfig();
             var zombieConfig = EnsureAsset<ZombieConfigAsset>(ZombieConfigPath, "zombie.normal");
             var roundConfig = EnsureRoundConfig();
-            var mapConfig = EnsureMapConfig();
             var drinkConfigs = new[]
             {
                 EnsureDrinkConfig(DrinkHealthConfigPath, DrinkIds[0], "生命饮料", DrinkKind.MaxHealth, 300, StatId.PlayerMaxHealth, ModifierOp.Multiply, 1.25f),
@@ -188,7 +191,6 @@ namespace ZombieDoomsday.EditorTools
                 rifleConfig = rifleConfig,
                 zombieConfig = zombieConfig,
                 roundConfig = roundConfig,
-                mapConfig = mapConfig,
                 drinkConfigs = drinkConfigs,
                 upgradeStationConfig = upgradeStationConfig,
                 mysteryBoxConfig = mysteryBoxConfig,
@@ -234,7 +236,7 @@ namespace ZombieDoomsday.EditorTools
             Debug.Log("[Combat] combat scene generated: " + ScenePath);
         }
 
-        [MenuItem("ZombieDoomsday/Bootstrap/Validate Configs")]
+        [MenuItem("ZombieDoomsday/Combat/Validate Configs")]
         public static void ValidateConfigs()
         {
             var guids = AssetDatabase.FindAssets("t:RuntimeConfigAsset");
@@ -503,209 +505,172 @@ namespace ZombieDoomsday.EditorTools
             return asset;
         }
 
-        private static MapConfigAsset EnsureMapConfig()
+        // ---------------------------------------------------------------- map tiles & objects
+
+        /// <summary>
+        /// Paints the fixed seed rooms/walls and the door/hatch gaps as Floor/Walls tilemaps
+        /// with a composite wall collider. At runtime the navigation grid is sampled from
+        /// the Floor tiles; nothing is carved at runtime.
+        /// </summary>
+        private static void BuildMapTiles(Tile floorTile, Tile wallTile)
         {
-            var existing = AssetDatabase.LoadAssetAtPath<MapConfigAsset>(MapConfigPath);
-            MapDefinition old = existing != null ? existing.ToDefinition() : null;
+            var gridGo = new GameObject("Grid");
+            var grid = gridGo.AddComponent<Grid>();
+            grid.cellSize = new Vector3(1f, 1f, 0f);
 
-            var asset = existing;
-            if (asset == null)
+            var floorGo = new GameObject("Floor");
+            floorGo.transform.SetParent(gridGo.transform, false);
+            var floorMap = floorGo.AddComponent<Tilemap>();
+            var floorRenderer = floorGo.AddComponent<TilemapRenderer>();
+            floorRenderer.sortingOrder = -10;
+
+            var wallsGo = new GameObject("Walls");
+            wallsGo.transform.SetParent(gridGo.transform, false);
+            var wallsMap = wallsGo.AddComponent<Tilemap>();
+            var wallsRenderer = wallsGo.AddComponent<TilemapRenderer>();
+            wallsRenderer.sortingOrder = -5;
+            var wallsCollider = wallsGo.AddComponent<TilemapCollider2D>();
+            var wallsBody = wallsGo.AddComponent<Rigidbody2D>();
+            wallsBody.bodyType = RigidbodyType2D.Static;
+            var composite = wallsGo.AddComponent<CompositeCollider2D>();
+            composite.geometryType = CompositeCollider2D.GeometryType.Polygons;
+            wallsCollider.usedByComposite = true;
+
+            Vector2Int[] doorCells = SeedDoorCells;
+            Vector2Int[] hatchExits = SeedHatchExitCells;
+            for (int x = GridOriginX; x < GridOriginX + GridWidth; x++)
             {
-                EnsureFolder(ConfigsFolder);
-                asset = ScriptableObject.CreateInstance<MapConfigAsset>();
-                var createSerialized = new SerializedObject(asset);
-                createSerialized.FindProperty("configId").stringValue = "map.standard";
-                createSerialized.ApplyModifiedPropertiesWithoutUndo();
-                AssetDatabase.CreateAsset(asset, MapConfigPath);
-            }
-
-            bool[] walkable = BuildInitialWalkable();
-            var serialized = new SerializedObject(asset);
-            serialized.FindProperty("gridWidth").intValue = GridWidth;
-            serialized.FindProperty("gridHeight").intValue = GridHeight;
-            serialized.FindProperty("gridOriginX").intValue = GridOriginX;
-            serialized.FindProperty("gridOriginY").intValue = GridOriginY;
-
-            var walkProp = serialized.FindProperty("initialWalkable");
-            walkProp.arraySize = walkable.Length;
-            for (int i = 0; i < walkable.Length; i++)
-            {
-                walkProp.GetArrayElementAtIndex(i).boolValue = walkable[i];
-            }
-
-            var areasProp = serialized.FindProperty("areas");
-            areasProp.arraySize = 2;
-            var areaA = areasProp.GetArrayElementAtIndex(0);
-            areaA.FindPropertyRelative("id").stringValue = "area_a";
-            areaA.FindPropertyRelative("displayName").stringValue = "A Lobby";
-            areaA.FindPropertyRelative("initiallyUnlocked").boolValue = true;
-            var areaB = areasProp.GetArrayElementAtIndex(1);
-            areaB.FindPropertyRelative("id").stringValue = "area_b";
-            areaB.FindPropertyRelative("displayName").stringValue = "B Storage";
-            areaB.FindPropertyRelative("initiallyUnlocked").boolValue = false;
-
-            var doorsProp = serialized.FindProperty("doors");
-            doorsProp.arraySize = 1;
-            var door = doorsProp.GetArrayElementAtIndex(0);
-            door.FindPropertyRelative("id").stringValue = "door_a_b";
-            door.FindPropertyRelative("label").stringValue = "A-B Door";
-            door.FindPropertyRelative("price").intValue = FindOldDoorPrice(old, "door_a_b", 750);
-            door.FindPropertyRelative("unlocksAreaId").stringValue = "area_b";
-            var doorCellsProp = door.FindPropertyRelative("gridCells");
-            doorCellsProp.arraySize = DoorCells.Length;
-            for (int i = 0; i < DoorCells.Length; i++)
-            {
-                SetCell(doorCellsProp.GetArrayElementAtIndex(i), DoorCells[i]);
-            }
-
-            var hatchesProp = serialized.FindProperty("hatches");
-            hatchesProp.arraySize = HatchIds.Length;
-            for (int i = 0; i < HatchIds.Length; i++)
-            {
-                var hatch = hatchesProp.GetArrayElementAtIndex(i);
-                hatch.FindPropertyRelative("id").stringValue = HatchIds[i];
-                hatch.FindPropertyRelative("areaId").stringValue = HatchAreas[i];
-                SetCell(hatch.FindPropertyRelative("exitCell"), HatchExitCells[i]);
-                SetVector2(hatch.FindPropertyRelative("spawnPosition"), HatchSpawnPositions[i]);
-                SetVector2(hatch.FindPropertyRelative("tearPosition"), HatchTearPositions[i]);
-
-                HatchDefinition previous;
-                if (TryFindOldHatch(old, HatchIds[i], out previous))
+                for (int y = GridOriginY; y < GridOriginY + GridHeight; y++)
                 {
-                    hatch.FindPropertyRelative("maxBoards").intValue = previous.MaxBoards;
-                    hatch.FindPropertyRelative("tearSecondsPerPlank").floatValue = previous.TearSecondsPerPlank;
-                    hatch.FindPropertyRelative("repairSecondsPerPlank").floatValue = previous.RepairSecondsPerPlank;
-                    hatch.FindPropertyRelative("repairScore").intValue = previous.RepairScore;
-                    hatch.FindPropertyRelative("interactionRadius").floatValue = previous.InteractionRadius;
-                }
-                else
-                {
-                    hatch.FindPropertyRelative("maxBoards").intValue = 6;
-                    hatch.FindPropertyRelative("tearSecondsPerPlank").floatValue = 2.5f;
-                    hatch.FindPropertyRelative("repairSecondsPerPlank").floatValue = 1.5f;
-                    hatch.FindPropertyRelative("repairScore").intValue = 10;
-                    hatch.FindPropertyRelative("interactionRadius").floatValue = 1.7f;
-                }
-            }
-
-            serialized.ApplyModifiedPropertiesWithoutUndo();
-            EditorUtility.SetDirty(asset);
-            return asset;
-        }
-
-        private static int FindOldDoorPrice(MapDefinition old, string doorId, int fallback)
-        {
-            if (old == null)
-            {
-                return fallback;
-            }
-
-            for (int i = 0; i < old.Doors.Length; i++)
-            {
-                if (old.Doors[i].Id == doorId)
-                {
-                    return old.Doors[i].Price;
-                }
-            }
-
-            return fallback;
-        }
-
-        private static bool TryFindOldHatch(MapDefinition old, string hatchId, out HatchDefinition definition)
-        {
-            if (old != null)
-            {
-                for (int i = 0; i < old.Hatches.Length; i++)
-                {
-                    if (old.Hatches[i].Id == hatchId)
+                    var cell = new Vector3Int(x, y, 0);
+                    if (MapLayout.IsWallCell(x, y, doorCells, hatchExits))
                     {
-                        definition = old.Hatches[i];
-                        return true;
+                        wallsMap.SetTile(cell, wallTile);
+                    }
+                    else if (MapLayout.IsFloorCell(x, y, doorCells, hatchExits))
+                    {
+                        floorMap.SetTile(cell, floorTile);
                     }
                 }
             }
 
-            definition = default;
-            return false;
-        }
-
-        private static void SetCell(SerializedProperty property, Vector2Int cell)
-        {
-            property.FindPropertyRelative("x").intValue = cell.x - GridOriginX;
-            property.FindPropertyRelative("y").intValue = cell.y - GridOriginY;
-        }
-
-        private static void SetVector2(SerializedProperty property, Vector2 value)
-        {
-            property.FindPropertyRelative("x").floatValue = value.x;
-            property.FindPropertyRelative("y").floatValue = value.y;
-        }
-
-        // ---------------------------------------------------------------- map layout (tile-cell space)
-
-        private static bool IsAreaA(int x, int y)
-        {
-            return x >= -12 && x <= 11 && y >= -6 && y <= 5;
-        }
-
-        private static bool IsAreaB(int x, int y)
-        {
-            return x >= 13 && x <= 28 && y >= -6 && y <= 5;
-        }
-
-        private static bool IsDoorCell(int x, int y)
-        {
-            return x == 12 && (y == -1 || y == 0);
-        }
-
-        private static bool IsHatchCell(int x, int y)
-        {
-            return (x == -13 && (y == 2 || y == -3)) || (x == 29 && (y == 2 || y == -3));
-        }
-
-        private static bool IsPocket(int x, int y)
-        {
-            if (x >= -15 && x <= -14 && ((y >= 1 && y <= 3) || (y >= -4 && y <= -2)))
+            wallsMap.RefreshAllTiles();
+            wallsCollider.ProcessTilemapChanges();
+            composite.GenerateGeometry();
+            if (composite.pathCount > 0)
             {
-                return true;
+                Debug.Log("[Combat] wall composite geometry generated: " + composite.pathCount + " path(s)");
+            }
+            else
+            {
+                Debug.LogWarning("[Combat] wall composite geometry is empty; walls would not block movement");
+            }
+        }
+
+        /// <summary>
+        /// Creates a standalone door scene object: SpriteRenderer + BoxCollider2D (the blocking
+        /// volume that disappears while the door is open) + configured DoorView. The collider
+        /// bounds (grid-aligned) define which cells the door blocks and later opens.
+        /// </summary>
+        internal static DoorView CreateDoorObject(
+            string id,
+            string label,
+            int price,
+            Vector2 center,
+            Vector2 size,
+            Sprite closedSprite,
+            Sprite openSprite)
+        {
+            var doorGo = new GameObject("Door_" + id);
+            doorGo.transform.position = new Vector3(center.x, center.y, 0f);
+
+            var renderer = doorGo.AddComponent<SpriteRenderer>();
+            renderer.sprite = closedSprite;
+            renderer.sortingOrder = 5;
+
+            var collider = doorGo.AddComponent<BoxCollider2D>();
+            collider.size = size;
+
+            var view = doorGo.AddComponent<DoorView>();
+            view.Configure(id, label, price, renderer, collider, closedSprite, openSprite);
+            return view;
+        }
+
+        /// <summary>
+        /// Creates a standalone spawn hatch scene object placed at the centre of its exit
+        /// cell: sprite, blocker collider, one plank renderer per board and a configured
+        /// SpawnHatchView (linked door object decides when it unlocks).
+        /// </summary>
+        internal static SpawnHatchView CreateHatchObject(
+            string id,
+            DoorView linkedDoor,
+            int maxBoards,
+            float tearSeconds,
+            float repairSeconds,
+            int repairScore,
+            float interactionRadius,
+            Vector2Int exitWorldCell,
+            Sprite closedSprite,
+            Sprite openSprite,
+            Sprite plankSprite)
+        {
+            Vector2 center = MapLayout.HatchCellCenter(exitWorldCell);
+            var hatchGo = new GameObject("SpawnHatch_" + id);
+            hatchGo.transform.position = new Vector3(center.x, center.y, 0f);
+
+            var renderer = hatchGo.AddComponent<SpriteRenderer>();
+            renderer.sprite = closedSprite;
+            renderer.sortingOrder = 3;
+
+            var blockerGo = new GameObject("BoardBlocker");
+            blockerGo.transform.SetParent(hatchGo.transform, false);
+            var blockerCollider = blockerGo.AddComponent<BoxCollider2D>();
+            blockerCollider.size = new Vector2(1f, 1f);
+
+            int plankCount = maxBoards > 0 ? maxBoards : 0;
+            var plankRenderers = new SpriteRenderer[plankCount];
+            for (int p = 0; p < plankCount; p++)
+            {
+                var plankGo = new GameObject("Plank_" + p);
+                plankGo.transform.SetParent(hatchGo.transform, false);
+                float y = -(plankCount - 1) * 0.08f + p * 0.16f;
+                plankGo.transform.localPosition = new Vector3(0f, y, 0f);
+                plankGo.transform.localScale = new Vector3(0.78f, 0.16f, 1f);
+                var plankRenderer = plankGo.AddComponent<SpriteRenderer>();
+                plankRenderer.sprite = plankSprite;
+                plankRenderer.sortingOrder = 6;
+                plankRenderers[p] = plankRenderer;
             }
 
-            return x >= 30 && x <= 31 && ((y >= 1 && y <= 3) || (y >= -4 && y <= -2));
+            var view = hatchGo.AddComponent<SpawnHatchView>();
+            view.Configure(
+                id, linkedDoor, maxBoards, tearSeconds, repairSeconds, repairScore,
+                renderer, plankRenderers, blockerCollider, closedSprite, openSprite, interactionRadius);
+            return view;
         }
 
-        private static bool IsWallCell(int x, int y)
+        /// <summary>Seed map objects: one A→B door and four hatches (b hatches linked to the door).</summary>
+        private static void BuildDefaultMapObjects(Sprite doorClosed, Sprite doorOpen, Sprite hatchClosed, Sprite hatchOpen, Sprite plankSprite)
         {
-            if (IsAreaA(x, y) || IsAreaB(x, y) || IsDoorCell(x, y) || IsHatchCell(x, y) || IsPocket(x, y))
+            DoorView door = CreateDoorObject(
+                SeedDoorId, SeedDoorLabel, SeedDoorPrice, SeedDoorCenter, SeedDoorSize, doorClosed, doorOpen);
+
+            for (int i = 0; i < SeedHatchIds.Length; i++)
             {
-                return false;
+                DoorView linkedDoor = string.IsNullOrEmpty(SeedHatchLinkedDoorIds[i]) ? null : door;
+                CreateHatchObject(
+                    SeedHatchIds[i],
+                    linkedDoor,
+                    6,
+                    2.5f,
+                    1.5f,
+                    10,
+                    1.7f,
+                    SeedHatchExitCells[i],
+                    hatchClosed,
+                    hatchOpen,
+                    plankSprite);
             }
-
-            return x >= -13 && x <= 29 && y >= -7 && y <= 6;
-        }
-
-        private static bool[] BuildInitialWalkable()
-        {
-            var walkable = new bool[GridWidth * GridHeight];
-            for (int x = -16; x <= 31; x++)
-            {
-                for (int y = -8; y <= 7; y++)
-                {
-                    bool open = IsAreaA(x, y) || IsAreaB(x, y) || IsPocket(x, y);
-                    if (!open)
-                    {
-                        continue;
-                    }
-
-                    int ix = x - GridOriginX;
-                    int iy = y - GridOriginY;
-                    if (ix >= 0 && ix < GridWidth && iy >= 0 && iy < GridHeight)
-                    {
-                        walkable[iy * GridWidth + ix] = true;
-                    }
-                }
-            }
-
-            return walkable;
         }
 
         // ---------------------------------------------------------------- prefabs
@@ -819,6 +784,10 @@ namespace ZombieDoomsday.EditorTools
             camera.clearFlags = CameraClearFlags.SolidColor;
             camera.backgroundColor = new Color(0.08f, 0.09f, 0.12f, 1f);
 
+            // Base map tiles + standalone door / spawn hatch scene objects.
+            BuildMapTiles(inputs.floorTile, inputs.wallTile);
+            BuildDefaultMapObjects(inputs.doorClosed, inputs.doorOpen, inputs.hatchClosed, inputs.hatchOpen, inputs.plankSprite);
+
             var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
 
             // Debug HUD (phase / time / hints).
@@ -908,8 +877,8 @@ namespace ZombieDoomsday.EditorTools
             combatSerialized.FindProperty("toastText").objectReferenceValue = toastText;
             combatSerialized.ApplyModifiedPropertiesWithoutUndo();
 
-            // Two-area room: A (24x12) + B (16x12) behind one door; four hatches on outer walls.
-            BuildMapTiles(inputs.floorTile, inputs.wallTile);
+            // Map tiles, doors and spawn hatches are ordinary scene objects created above;
+            // MapObjectSystem discovers them at startup (no config coordinates involved).
 
             // Player at world origin (area A). The sprite lives on a child "Visual" so script
             // aim rotation never touches the interpolated Rigidbody2D transform.
@@ -938,66 +907,6 @@ namespace ZombieDoomsday.EditorTools
             playerSerialized.FindProperty("idleSprite").objectReferenceValue = inputs.playerIdle;
             SetSpriteArray(playerSerialized.FindProperty("walkSprites"), inputs.playerWalk);
             playerSerialized.ApplyModifiedPropertiesWithoutUndo();
-
-            // Door A-B at world (12.5, 0) covering two cells (12,-1) and (12,0).
-            var doorGo = new GameObject("Door_A_B");
-            doorGo.transform.position = new Vector3(12.5f, 0f, 0f);
-            var doorRenderer = doorGo.AddComponent<SpriteRenderer>();
-            doorRenderer.sprite = inputs.doorClosed;
-            doorRenderer.sortingOrder = 5;
-            var doorCollider = doorGo.AddComponent<BoxCollider2D>();
-            doorCollider.size = new Vector2(1f, 2f);
-            var doorView = doorGo.AddComponent<DoorView>();
-            var doorSerialized = new SerializedObject(doorView);
-            doorSerialized.FindProperty("doorId").stringValue = "door_a_b";
-            doorSerialized.FindProperty("spriteRenderer").objectReferenceValue = doorRenderer;
-            doorSerialized.FindProperty("blockingCollider").objectReferenceValue = doorCollider;
-            doorSerialized.FindProperty("closedSprite").objectReferenceValue = inputs.doorClosed;
-            doorSerialized.FindProperty("openSprite").objectReferenceValue = inputs.doorOpen;
-            doorSerialized.ApplyModifiedPropertiesWithoutUndo();
-
-            // Spawn hatches: visual + blocker collider + 6 plank children; no blocking collider besides the blocker.
-            var hatchViews = new SpawnHatchView[HatchIds.Length];
-            for (int h = 0; h < HatchIds.Length; h++)
-            {
-                Vector2Int cell = HatchExitCells[h];
-                var hatchGo = new GameObject("SpawnHatch_" + HatchIds[h]);
-                hatchGo.transform.position = new Vector3(cell.x + 0.5f, cell.y + 0.5f, 0f);
-
-                var hatchRenderer = hatchGo.AddComponent<SpriteRenderer>();
-                hatchRenderer.sprite = inputs.hatchClosed;
-                hatchRenderer.sortingOrder = 3;
-
-                var blockerGo = new GameObject("BoardBlocker");
-                blockerGo.transform.SetParent(hatchGo.transform, false);
-                var blockerCollider = blockerGo.AddComponent<BoxCollider2D>();
-                blockerCollider.size = new Vector2(1f, 1f);
-
-                var plankRenderers = new SpriteRenderer[6];
-                for (int p = 0; p < 6; p++)
-                {
-                    var plankGo = new GameObject("Plank_" + p);
-                    plankGo.transform.SetParent(hatchGo.transform, false);
-                    plankGo.transform.localPosition = new Vector3(0f, -0.4f + p * 0.16f, 0f);
-                    plankGo.transform.localScale = new Vector3(0.78f, 0.16f, 1f);
-                    var plankRenderer = plankGo.AddComponent<SpriteRenderer>();
-                    plankRenderer.sprite = inputs.plankSprite;
-                    plankRenderer.sortingOrder = 6;
-                    plankRenderers[p] = plankRenderer;
-                }
-
-                var hatchView = hatchGo.AddComponent<SpawnHatchView>();
-                var hatchSerialized = new SerializedObject(hatchView);
-                hatchSerialized.FindProperty("hatchId").stringValue = HatchIds[h];
-                hatchSerialized.FindProperty("spriteRenderer").objectReferenceValue = hatchRenderer;
-                SetComponentArray(hatchSerialized.FindProperty("boardRenderers"), plankRenderers);
-                hatchSerialized.FindProperty("boardBlockerCollider").objectReferenceValue = blockerCollider;
-                hatchSerialized.FindProperty("closedSprite").objectReferenceValue = inputs.hatchClosed;
-                hatchSerialized.FindProperty("openSprite").objectReferenceValue = inputs.hatchOpen;
-                hatchSerialized.FindProperty("interactionRadius").floatValue = 1.7f;
-                hatchSerialized.ApplyModifiedPropertiesWithoutUndo();
-                hatchViews[h] = hatchView;
-            }
 
             // Weapon purchase point moved into area B (unlocked by opening the door).
             var buyPointGo = new GameObject("WeaponBuyPoint");
@@ -1052,27 +961,22 @@ namespace ZombieDoomsday.EditorTools
             SetSpriteArray(mysterySerialized.FindProperty("spinSprites"), inputs.mysterySpin ?? new Sprite[0]);
             mysterySerialized.ApplyModifiedPropertiesWithoutUndo();
 
-            // Interaction controller: buy point + door + four hatches + five drink machines + upgrade station + mystery box.
+            // Interaction controller: facility interactables; doors and hatches are registered at
+            // runtime by CombatDirector from the generated map.
             var interactionGo = new GameObject("Interaction");
             var interactionController = interactionGo.AddComponent<InteractionController>();
             var interactionSerialized = new SerializedObject(interactionController);
+            var interactableComponents = new List<Component>();
+            interactableComponents.Add(buyPointView);
+            interactableComponents.AddRange(drinkViews);
+            interactableComponents.Add(upgradeStationView);
+            interactableComponents.Add(mysteryBoxView);
             var interactablesProp = interactionSerialized.FindProperty("interactables");
-            interactablesProp.arraySize = 2 + hatchViews.Length + drinkViews.Length + 2;
-            int interactableIndex = 0;
-            interactablesProp.GetArrayElementAtIndex(interactableIndex++).objectReferenceValue = buyPointView;
-            interactablesProp.GetArrayElementAtIndex(interactableIndex++).objectReferenceValue = doorView;
-            for (int h = 0; h < hatchViews.Length; h++)
+            interactablesProp.arraySize = interactableComponents.Count;
+            for (int i = 0; i < interactableComponents.Count; i++)
             {
-                interactablesProp.GetArrayElementAtIndex(interactableIndex++).objectReferenceValue = hatchViews[h];
+                interactablesProp.GetArrayElementAtIndex(i).objectReferenceValue = interactableComponents[i];
             }
-
-            for (int d = 0; d < drinkViews.Length; d++)
-            {
-                interactablesProp.GetArrayElementAtIndex(interactableIndex++).objectReferenceValue = drinkViews[d];
-            }
-
-            interactablesProp.GetArrayElementAtIndex(interactableIndex++).objectReferenceValue = upgradeStationView;
-            interactablesProp.GetArrayElementAtIndex(interactableIndex).objectReferenceValue = mysteryBoxView;
 
             interactionSerialized.ApplyModifiedPropertiesWithoutUndo();
 
@@ -1084,7 +988,6 @@ namespace ZombieDoomsday.EditorTools
             directorSerialized.FindProperty("zombieConfig").objectReferenceValue = inputs.zombieConfig;
             directorSerialized.FindProperty("roundConfig").objectReferenceValue = inputs.roundConfig;
             directorSerialized.FindProperty("buyPointWeaponConfig").objectReferenceValue = inputs.rifleConfig;
-            directorSerialized.FindProperty("mapConfig").objectReferenceValue = inputs.mapConfig;
             var weaponsProp = directorSerialized.FindProperty("initialWeapons");
             weaponsProp.arraySize = 1;
             weaponsProp.GetArrayElementAtIndex(0).objectReferenceValue = inputs.weaponConfig;
@@ -1094,15 +997,6 @@ namespace ZombieDoomsday.EditorTools
             directorSerialized.FindProperty("hud").objectReferenceValue = combatHud;
             directorSerialized.FindProperty("purchasePointView").objectReferenceValue = buyPointView;
             directorSerialized.FindProperty("interactionController").objectReferenceValue = interactionController;
-            var doorViewsProp = directorSerialized.FindProperty("doorViews");
-            doorViewsProp.arraySize = 1;
-            doorViewsProp.GetArrayElementAtIndex(0).objectReferenceValue = doorView;
-            var hatchViewsProp = directorSerialized.FindProperty("hatchViews");
-            hatchViewsProp.arraySize = hatchViews.Length;
-            for (int h = 0; h < hatchViews.Length; h++)
-            {
-                hatchViewsProp.GetArrayElementAtIndex(h).objectReferenceValue = hatchViews[h];
-            }
 
             var drinksProp = directorSerialized.FindProperty("drinkConfigs");
             drinksProp.arraySize = inputs.drinkConfigs.Length;
@@ -1151,62 +1045,6 @@ namespace ZombieDoomsday.EditorTools
             for (int i = 0; i < components.Length; i++)
             {
                 property.GetArrayElementAtIndex(i).objectReferenceValue = components[i];
-            }
-        }
-
-        private static void BuildMapTiles(Tile floorTile, Tile wallTile)
-        {
-            var gridGo = new GameObject("Grid");
-            var grid = gridGo.AddComponent<Grid>();
-            grid.cellSize = new Vector3(1f, 1f, 0f);
-
-            var floorGo = new GameObject("Floor");
-            floorGo.transform.SetParent(gridGo.transform, false);
-            var floorMap = floorGo.AddComponent<Tilemap>();
-            var floorRenderer = floorGo.AddComponent<TilemapRenderer>();
-            floorRenderer.sortingOrder = -10;
-
-            var wallsGo = new GameObject("Walls");
-            wallsGo.transform.SetParent(gridGo.transform, false);
-            var wallsMap = wallsGo.AddComponent<Tilemap>();
-            var wallsRenderer = wallsGo.AddComponent<TilemapRenderer>();
-            wallsRenderer.sortingOrder = -5;
-            var wallsCollider = wallsGo.AddComponent<TilemapCollider2D>();
-            var wallsBody = wallsGo.AddComponent<Rigidbody2D>();
-            wallsBody.bodyType = RigidbodyType2D.Static;
-            var composite = wallsGo.AddComponent<CompositeCollider2D>();
-            composite.geometryType = CompositeCollider2D.GeometryType.Polygons;
-            wallsCollider.usedByComposite = true;
-
-            for (int x = -16; x <= 31; x++)
-            {
-                for (int y = -8; y <= 7; y++)
-                {
-                    var cell = new Vector3Int(x, y, 0);
-                    if (IsWallCell(x, y))
-                    {
-                        wallsMap.SetTile(cell, wallTile);
-                    }
-                    else if (IsAreaA(x, y) || IsAreaB(x, y) || IsDoorCell(x, y) || IsHatchCell(x, y) || IsPocket(x, y))
-                    {
-                        floorMap.SetTile(cell, floorTile);
-                    }
-                }
-            }
-
-            // In an editor script the physics shapes are not rebuilt by the player loop, so
-            // the composite would be saved empty (no wall collision at runtime). Process the
-            // pending tile changes and regenerate the composite geometry explicitly.
-            wallsMap.RefreshAllTiles();
-            wallsCollider.ProcessTilemapChanges();
-            composite.GenerateGeometry();
-            if (composite.pathCount > 0)
-            {
-                Debug.Log("[Combat] wall composite geometry generated: " + composite.pathCount + " path(s)");
-            }
-            else
-            {
-                Debug.LogWarning("[Combat] wall composite geometry is empty; walls would not block movement");
             }
         }
 

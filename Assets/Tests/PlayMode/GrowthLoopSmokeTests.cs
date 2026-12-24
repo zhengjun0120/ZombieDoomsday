@@ -60,6 +60,9 @@ namespace ZombieDoomsday.PlayModeTests
             Assert.IsFalse(director.IsCurrentWeaponDeviceUpgraded);
             Assert.AreEqual(0, director.CurrentWeaponMysteryStacks);
 
+            Assert.IsTrue(director.RequestStartNextRound(), "start round 1 from the intermission");
+            yield return null;
+
             float deadline = Time.realtimeSinceStartup + 10f;
             while (director.ActiveZombieCount == 0 && Time.realtimeSinceStartup < deadline)
             {

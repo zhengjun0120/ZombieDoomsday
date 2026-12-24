@@ -10,36 +10,39 @@ namespace ZombieDoomsday.Gameplay.Rounds
     }
 
     /// <summary>
-    /// Round state machine: Intermission (also used before round 1) -> Combat -> cleared
-    /// -> next round Intermission. Alive counting is fed by the director on spawn and on
-    /// one-shot zombie death; clear is detected only when every configured zombie has
-    /// spawned and none is alive. Beyond the configured table the last row is reused.
+    /// Round state machine: Intermission (also before round 1) -> Combat -> cleared -> next
+    /// round Intermission. Intermission is a rest phase that never auto-advances: the next
+    /// round starts only when StartNextRound() is requested (HUD "Start Round" button).
+    /// Alive counting is fed by the director on spawn and on one-shot zombie death; clear is
+    /// detected only when every configured zombie has spawned and none is alive. Beyond the
+    /// configured table the last row is reused.
     /// </summary>
     public sealed class RoundFlow
     {
-        private readonly float intermissionSeconds;
+        private readonly float restSeconds;
         private readonly RoundDefinition[] rounds;
         private readonly SpawnScheduler scheduler = new SpawnScheduler();
         private int aliveZombies;
 
         public RoundFlow(float intermissionSeconds, RoundDefinition[] rounds)
         {
-            this.intermissionSeconds = intermissionSeconds < 0f ? 0f : intermissionSeconds;
+            restSeconds = intermissionSeconds < 0f ? 0f : intermissionSeconds;
             this.rounds = rounds != null && rounds.Length > 0
                 ? rounds
                 : new[] { new RoundDefinition(1, 1f, 1, 1f, 1f) };
 
             RoundNumber = 1;
             Phase = RoundPhase.Intermission;
-            IntermissionRemaining = this.intermissionSeconds;
             CurrentDefinition = ResolveDefinition(RoundNumber);
         }
 
         public RoundPhase Phase { get; private set; }
         public int RoundNumber { get; private set; }
-        public float IntermissionRemaining { get; private set; }
         public int AliveZombies => aliveZombies;
         public RoundDefinition CurrentDefinition { get; private set; }
+
+        /// <summary>True while the rest phase is waiting for the player to start the pending round.</summary>
+        public bool CanStartNextRound => Phase == RoundPhase.Intermission;
 
         public event Action<int> RoundStarted;
         public event Action<int, float> IntermissionStarted;
@@ -51,26 +54,23 @@ namespace ZombieDoomsday.Gameplay.Rounds
             aliveZombies = 0;
             RoundNumber = 1;
             Phase = RoundPhase.Intermission;
-            IntermissionRemaining = intermissionSeconds;
             CurrentDefinition = ResolveDefinition(RoundNumber);
-            IntermissionStarted?.Invoke(RoundNumber, intermissionSeconds);
+            IntermissionStarted?.Invoke(RoundNumber, restSeconds);
         }
 
-        public void Tick(float deltaTime)
+        /// <summary>
+        /// Intermission only: leaves the rest phase and begins the pending round. Driven by
+        /// the HUD "Start Round" button; returns false while a round is already in combat.
+        /// </summary>
+        public bool StartNextRound()
         {
-            if (deltaTime <= 0f || Phase != RoundPhase.Intermission)
+            if (Phase != RoundPhase.Intermission)
             {
-                return;
+                return false;
             }
 
-            IntermissionRemaining -= deltaTime;
-            if (IntermissionRemaining > 0f)
-            {
-                return;
-            }
-
-            IntermissionRemaining = 0f;
             BeginCombat();
+            return true;
         }
 
         /// <summary>Combat only. Returns how many zombies should be spawned this call (0 or 1).</summary>
@@ -106,9 +106,8 @@ namespace ZombieDoomsday.Gameplay.Rounds
             RoundCleared?.Invoke(RoundNumber);
             RoundNumber++;
             Phase = RoundPhase.Intermission;
-            IntermissionRemaining = intermissionSeconds;
             CurrentDefinition = ResolveDefinition(RoundNumber);
-            IntermissionStarted?.Invoke(RoundNumber, intermissionSeconds);
+            IntermissionStarted?.Invoke(RoundNumber, restSeconds);
         }
 
         private void BeginCombat()

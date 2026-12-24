@@ -49,10 +49,12 @@ namespace ZombieDoomsday.PlayModeTests
             Assert.IsNotNull(director, "CombatDirector must exist in Combat scene");
             Assert.AreEqual(SessionPhase.Running, root.Session.CurrentPhase);
 
-            // Door starts locked, area B is locked, area A is unlocked.
+            // Door starts locked: hatches bound to it are locked, hatches without a door are available.
             Assert.IsFalse(director.IsDoorOpen("door_a_b"), "door starts closed");
-            Assert.IsFalse(director.IsAreaUnlocked("area_b"), "area B starts locked");
-            Assert.IsTrue(director.IsAreaUnlocked("area_a"), "area A starts unlocked");
+            Assert.IsFalse(director.IsHatchUnlocked("hatch_b_1"), "hatch b_1 waits for its door");
+            Assert.IsFalse(director.IsHatchUnlocked("hatch_b_2"), "hatch b_2 waits for its door");
+            Assert.IsTrue(director.IsHatchUnlocked("hatch_a_1"), "hatch a_1 is available from round 1");
+            Assert.IsTrue(director.IsHatchUnlocked("hatch_a_2"), "hatch a_2 is available from round 1");
 
             // All four hatches start with full boards.
             Assert.AreEqual(6, director.GetHatchBoards("hatch_a_1"));
@@ -60,15 +62,14 @@ namespace ZombieDoomsday.PlayModeTests
             Assert.AreEqual(6, director.GetHatchBoards("hatch_b_1"));
             Assert.AreEqual(6, director.GetHatchBoards("hatch_b_2"));
 
-            // Eligible hatches are snapshotted at round start; wait out the initial intermission first.
-            float combatDeadline = Time.realtimeSinceStartup + 10f;
-            while (director.RoundPhaseState != RoundPhase.Combat && Time.realtimeSinceStartup < combatDeadline)
-            {
-                yield return null;
-            }
+            // Intermission waits for the Start Round button; eligible hatches are snapshotted at round start.
+            Assert.AreEqual(RoundPhase.Intermission, director.RoundPhaseState, "round 1 starts in intermission");
+            Assert.AreEqual(0, director.EligibleHatches.Count, "no eligible hatches before the round starts");
+            Assert.IsTrue(director.RequestStartNextRound(), "start round 1");
+            yield return null;
 
-            Assert.AreEqual(RoundPhase.Combat, director.RoundPhaseState, "round 1 should enter combat after intermission");
-            Assert.AreEqual(2, director.EligibleHatches.Count, "only unlocked-area hatches are eligible");
+            Assert.AreEqual(RoundPhase.Combat, director.RoundPhaseState, "round 1 should enter combat after the start request");
+            Assert.AreEqual(2, director.EligibleHatches.Count, "only unlocked hatches are eligible");
             Assert.AreEqual("hatch_a_1", director.EligibleHatches[0].Id);
             Assert.AreEqual("hatch_a_2", director.EligibleHatches[1].Id);
 
@@ -89,7 +90,7 @@ namespace ZombieDoomsday.PlayModeTests
             yield return null;
             Assert.AreEqual(SessionPhase.Running, root.Session.CurrentPhase);
             Assert.IsFalse(director.IsDoorOpen("door_a_b"), "door is closed again after restart");
-            Assert.IsFalse(director.IsAreaUnlocked("area_b"), "area B is locked again after restart");
+            Assert.IsFalse(director.IsHatchUnlocked("hatch_b_1"), "hatch b_1 is locked again after restart");
             Assert.AreEqual(0, director.ActiveZombieCount, "restart clears all zombies");
             Assert.AreEqual(1, director.RoundNumber);
             Assert.AreEqual(6, director.GetHatchBoards("hatch_a_1"), "boards are restored to max after restart");

@@ -5,6 +5,7 @@ namespace ZombieDoomsday.Gameplay.Combat
     using System.Collections.Generic;
     using UnityEngine;
     using ZombieDoomsday.Core.Clock;
+    using ZombieDoomsday.Core.Diagnostics;
     using ZombieDoomsday.Gameplay.Boards;
     using ZombieDoomsday.Gameplay.Navigation;
     using ZombieDoomsday.Gameplay.Zombies;
@@ -27,8 +28,12 @@ namespace ZombieDoomsday.Gameplay.Combat
     [DisallowMultipleComponent]
     public sealed class ZombieView : MonoBehaviour
     {
-        private static readonly float[] RecoveryRadii = { 3.5f, 4.5f, 5.5f };
         private const float TearArriveDistance = 0.12f;
+        private const float WaypointArriveDistance = 0.08f;
+
+        // Active zombies ignore each other's colliders entirely: one-cell hatch gaps cannot fit
+        // two bodies, and mutual pushing used to wedge both zombies against the door corners.
+        private static readonly List<ZombieView> ActiveViews = new List<ZombieView>();
 
         [SerializeField] private Rigidbody2D body;
         [SerializeField] private SpriteRenderer spriteRenderer;
@@ -60,7 +65,9 @@ namespace ZombieDoomsday.Gameplay.Combat
         private int lastGridVersion = -1;
         private float repathTimer;
         private bool passedHatch;
+        private bool loggedEmptyPath;
         private bool active;
+        private Collider2D bodyCollider;
         private ZombieMode mode = ZombieMode.Moving;
 
         public bool IsActive => active;
@@ -106,6 +113,7 @@ namespace ZombieDoomsday.Gameplay.Combat
             lastGridVersion = -1;
             repathTimer = (spawnId % 7) * 0.02f;
             passedHatch = false;
+            loggedEmptyPath = false;
             mode = hatch != null && !hatch.IsOpen ? ZombieMode.Tearing : ZombieMode.Moving;
             stuck = new StuckDetector();
             animTimer = 0f;
@@ -126,6 +134,40 @@ namespace ZombieDoomsday.Gameplay.Combat
                 spriteRenderer.color = Color.white;
                 spriteRenderer.sprite = walkSprites != null && walkSprites.Length > 0 ? walkSprites[0] : null;
             }
+
+            RegisterActiveZombie();
+        }
+
+        private void RegisterActiveZombie()
+        {
+            if (bodyCollider == null)
+            {
+                bodyCollider = GetComponent<Collider2D>();
+            }
+
+            for (int i = 0; i < ActiveViews.Count; i++)
+            {
+                ZombieView other = ActiveViews[i];
+                if (other != null && other != this && other.bodyCollider != null && bodyCollider != null)
+                {
+                    Physics2D.IgnoreCollision(bodyCollider, other.bodyCollider, true);
+                }
+            }
+
+            if (!ActiveViews.Contains(this))
+            {
+                ActiveViews.Add(this);
+            }
+        }
+
+        private void UnregisterActiveZombie()
+        {
+            ActiveViews.Remove(this);
+        }
+
+        private void OnDestroy()
+        {
+            ActiveViews.Remove(this);
         }
 
         public void Deactivate()
@@ -136,6 +178,7 @@ namespace ZombieDoomsday.Gameplay.Combat
             }
 
             active = false;
+            UnregisterActiveZombie();
             if (body != null)
             {
                 body.velocity = Vector2.zero;
@@ -333,7 +376,7 @@ namespace ZombieDoomsday.Gameplay.Combat
                     Vector2 waypoint = path[pathIndex];
                     Vector2 toPoint = waypoint - pos;
                     float pointDistance = toPoint.magnitude;
-                    if (pointDistance <= 0.12f)
+                    if (pointDistance <= WaypointArriveDistance)
                     {
                         pathIndex++;
                         if (pathIndex >= 1)
@@ -390,6 +433,22 @@ namespace ZombieDoomsday.Gameplay.Combat
 
             pathIndex = 0;
             AStarPathfinder.FindPath(grid, start, goal, path);
+            if (path.Count == 0 && !loggedEmptyPath)
+            {
+                loggedEmptyPath = true;
+                Vector2Int rawStart = grid.WorldToCell(pos);
+                Vector2Int rawGoal = grid.WorldToCell(playerPos);
+                GameLog.Warning(
+                    GameLog.Session,
+                    "zombie path not found: hatch=" + hatchId
+                    + " pos=" + pos.x.ToString("0.0") + "," + pos.y.ToString("0.0")
+                    + " rawStartCell=" + rawStart.x + "," + rawStart.y
+                    + " startCell=" + start.x + "," + start.y
+                    + " rawGoalCell=" + rawGoal.x + "," + rawGoal.y
+                    + " goalCell=" + goal.x + "," + goal.y
+                    + " startWalkable=" + grid.IsWalkable(start.x, start.y)
+                    + " goalWalkable=" + grid.IsWalkable(goal.x, goal.y));
+            }
         }
 
         private Vector2Int NearestWalkable(Vector2Int cell)
@@ -439,44 +498,77 @@ namespace ZombieDoomsday.Gameplay.Combat
             return cell;
         }
 
+        /// <summary>
+        /// Stuck recovery: nudges the zombie to the nearest free walkable cell around ITSELF
+        /// (never teleports it next to the player or across walls). Among the free cells of
+        /// the closest ring that has any, the one closest to the player is picked so recovery
+        /// keeps it moving forward instead of sending it back into the pocket. If no local
+        /// cell is free it just clears the stuck timer and forces a repath.
+        /// </summary>
         private void RecoverFromStuck()
         {
-            if (target == null)
+            if (grid == null)
             {
                 stuck.Reset();
                 return;
             }
 
-            Vector2 playerPos = target.Position;
-            for (int r = 0; r < RecoveryRadii.Length; r++)
+            Vector2 pos = Position;
+            Vector2Int center = grid.WorldToCell(pos);
+            Vector2 goal = target != null ? target.Position : pos;
+            for (int radius = 1; radius <= 3; radius++)
             {
-                for (int i = 0; i < 8; i++)
+                Vector2 bestCandidate = pos;
+                Vector2Int bestCell = center;
+                bool found = false;
+                float bestDistance = float.MaxValue;
+                for (int dx = -radius; dx <= radius; dx++)
                 {
-                    float angle = i * 45f * Mathf.Deg2Rad;
-                    Vector2 candidate = playerPos + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * RecoveryRadii[r];
-                    if (grid != null)
+                    for (int dy = -radius; dy <= radius; dy++)
                     {
-                        Vector2Int cell = grid.WorldToCell(candidate);
-                        if (!grid.IsWalkable(cell.x, cell.y))
+                        if (Mathf.Abs(dx) != radius && Mathf.Abs(dy) != radius)
                         {
                             continue;
                         }
-                    }
 
-                    if (Physics2D.OverlapCircle(candidate, 0.3f) != null)
-                    {
-                        continue;
-                    }
+                        int cx = center.x + dx;
+                        int cy = center.y + dy;
+                        if (!grid.IsWalkable(cx, cy))
+                        {
+                            continue;
+                        }
 
+                        Vector2 candidate = grid.CellCenter(cx, cy);
+                        if (IsBlockedByObstacle(candidate))
+                        {
+                            continue;
+                        }
+
+                        float distance = (candidate - goal).sqrMagnitude;
+                        if (distance < bestDistance)
+                        {
+                            bestDistance = distance;
+                            bestCandidate = candidate;
+                            bestCell = new Vector2Int(cx, cy);
+                            found = true;
+                        }
+                    }
+                }
+
+                if (found)
+                {
+                    GameLog.Info(
+                        GameLog.Session,
+                        "zombie stuck recovery: hatch=" + hatchId + " from=" + pos.x.ToString("0.0") + "," + pos.y.ToString("0.0")
+                        + " toCell=" + bestCell.x + "," + bestCell.y);
                     if (body != null)
                     {
-                        body.position = candidate;
+                        body.position = bestCandidate;
                         body.velocity = Vector2.zero;
                     }
 
-                    transform.position = new Vector3(candidate.x, candidate.y, 0f);
+                    transform.position = new Vector3(bestCandidate.x, bestCandidate.y, 0f);
                     stuck.Reset();
-                    passedHatch = true;
                     lastGridVersion = -1;
                     repathTimer = 0f;
                     return;
@@ -484,6 +576,32 @@ namespace ZombieDoomsday.Gameplay.Combat
             }
 
             stuck.Reset();
+            lastGridVersion = -1;
+            repathTimer = 0f;
+            loggedEmptyPath = false;
+        }
+
+        /// <summary>True when the point overlaps any collider other than this zombie or another zombie.</summary>
+        private bool IsBlockedByObstacle(Vector2 point)
+        {
+            Collider2D[] overlaps = Physics2D.OverlapCircleAll(point, 0.25f);
+            for (int i = 0; i < overlaps.Length; i++)
+            {
+                Collider2D hit = overlaps[i];
+                if (hit == null || hit == bodyCollider)
+                {
+                    continue;
+                }
+
+                if (hit.GetComponentInParent<ZombieView>() != null)
+                {
+                    continue;
+                }
+
+                return true;
+            }
+
+            return false;
         }
 
         private void UpdateWalkAnimation(float dt)
