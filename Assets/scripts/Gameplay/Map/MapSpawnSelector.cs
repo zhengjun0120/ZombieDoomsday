@@ -4,8 +4,9 @@ namespace ZombieDoomsday.Gameplay.Map
     using System.Collections.Generic;
 
     /// <summary>
-    /// Round-scoped round-robin over hatches whose area is unlocked when the round starts.
-    /// Unlocking an area mid-round does not add hatches until the next BeginRound snapshot.
+    /// Round-scoped round-robin over hatches that are unlocked when the round starts
+    /// (initially available or unlocked by an opened door). Unlocking a hatch mid-round
+    /// does not add it until the next BeginRound snapshot.
     /// </summary>
     public sealed class MapSpawnSelector
     {
@@ -15,11 +16,11 @@ namespace ZombieDoomsday.Gameplay.Map
         public int Count => slots.Count;
         public IReadOnlyList<HatchDefinition> Slots => slots;
 
-        public void BeginRound(HatchDefinition[] hatches, ICollection<string> unlockedAreaIds)
+        public void BeginRound(HatchDefinition[] hatches, ICollection<string> unlockedHatchIds)
         {
             slots.Clear();
             nextIndex = 0;
-            if (hatches == null || unlockedAreaIds == null)
+            if (hatches == null || unlockedHatchIds == null)
             {
                 return;
             }
@@ -27,7 +28,7 @@ namespace ZombieDoomsday.Gameplay.Map
             for (int i = 0; i < hatches.Length; i++)
             {
                 var hatch = hatches[i];
-                if (!string.IsNullOrEmpty(hatch.Id) && unlockedAreaIds.Contains(hatch.AreaId))
+                if (!string.IsNullOrEmpty(hatch.Id) && unlockedHatchIds.Contains(hatch.Id))
                 {
                     slots.Add(hatch);
                 }

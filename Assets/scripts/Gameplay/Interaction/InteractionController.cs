@@ -22,6 +22,19 @@ namespace ZombieDoomsday.Gameplay.Interaction
         public InteractableBehaviour CurrentTarget { get; private set; }
         public TransactionOutcome LastOutcome { get; private set; }
 
+        /// <summary>
+        /// Replaces the registered interactable set. Used at startup when doors and hatches
+        /// (scene objects discovered by MapObjectSystem) are added to the facilities that
+        /// were wired in the scene.
+        /// </summary>
+        public void SetInteractables(InteractableBehaviour[] items)
+        {
+            interactables = items ?? new InteractableBehaviour[0];
+            CancelHold();
+            CurrentTarget = null;
+            currentPrompt = default;
+        }
+
         public void BindForSession()
         {
             CancelHold();

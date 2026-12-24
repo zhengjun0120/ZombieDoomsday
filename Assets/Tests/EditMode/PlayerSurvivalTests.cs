@@ -165,5 +165,33 @@ namespace ZombieDoomsday.EditModeTests
             Assert.IsFalse(player.IsDead);
             Assert.AreEqual(100f, player.Health, 0.0001f);
         }
+
+        [Test]
+        public void UpdateDefinition_AppliesNewBaseAttributes_AndKeepsCurrentHealth()
+        {
+            var player = new PlayerSurvival(Definition(), new StatBlock());
+            player.TakeDamage(30f);
+            Assert.AreEqual(70f, player.Health, 0.0001f);
+
+            player.UpdateDefinition(new PlayerDefinition(200f, 7f, 1f, 25f));
+            Assert.AreEqual(200f, player.MaxHealth, 0.0001f, "max health follows the new definition");
+            Assert.AreEqual(7f, player.BaseMoveSpeed, 0.0001f, "move speed follows the new definition");
+            Assert.AreEqual(1f, player.RegenDelay, 0.0001f);
+            Assert.AreEqual(25f, player.RegenPerSecond, 0.0001f);
+            Assert.AreEqual(70f, player.Health, 0.0001f, "raising the max does not heal by itself");
+
+            player.Tick(1f);
+            Assert.AreEqual(95f, player.Health, 0.0001f, "regen uses the tuned delay and rate");
+        }
+
+        [Test]
+        public void UpdateDefinition_ClampsCurrentHealth_WhenMaxHealthIsLowered()
+        {
+            var player = new PlayerSurvival(Definition(), new StatBlock());
+            player.UpdateDefinition(new PlayerDefinition(40f, 4.5f, 3.5f, 10f));
+            Assert.AreEqual(40f, player.MaxHealth, 0.0001f);
+            Assert.AreEqual(40f, player.Health, 0.0001f, "current health is clamped to the lowered max");
+            Assert.IsFalse(player.IsDead, "clamping never kills the player");
+        }
     }
 }

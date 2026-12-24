@@ -19,7 +19,7 @@ namespace ZombieDoomsday.EditModeTests
         {
             return new HatchDefinition(
                 "hatch_a_1",
-                "area_a",
+                "",
                 new Vector2Int(3, 10),
                 new Vector2(-14.5f, 2f),
                 new Vector2(-14.3f, 2f),

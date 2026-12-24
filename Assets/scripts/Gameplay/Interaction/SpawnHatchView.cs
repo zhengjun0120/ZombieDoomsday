@@ -13,6 +13,14 @@ namespace ZombieDoomsday.Gameplay.Interaction
     public sealed class SpawnHatchView : InteractableBehaviour
     {
         [SerializeField] private string hatchId = "";
+        [Tooltip("Door object that unlocks this hatch when opened. Leave empty for available from round 1.")]
+        [SerializeField] private DoorView linkedDoor;
+        [Tooltip("Child object marker (SpawnPoint): zombies spawn at this child's world position. Leave empty to use the default anchor two cells outward from the hatch.")]
+        [SerializeField] private Transform spawnPoint;
+        [SerializeField] private int maxBoards = 6;
+        [SerializeField] private float tearSecondsPerPlank = 2.5f;
+        [SerializeField] private float repairSecondsPerPlank = 1.5f;
+        [SerializeField] private int repairScore = 10;
         [SerializeField] private SpriteRenderer spriteRenderer;
         [SerializeField] private SpriteRenderer[] boardRenderers;
         [SerializeField] private Collider2D boardBlockerCollider;
@@ -23,28 +31,42 @@ namespace ZombieDoomsday.Gameplay.Interaction
         [SerializeField] private Color plankPlaceholderColor = new Color(0.65f, 0.45f, 0.25f, 1f);
 
         private HatchBoardRuntime runtime;
-        private bool areaUnlocked;
+        private bool unlocked;
         private bool usingPlaceholder;
         private bool boardPlaceholdersApplied;
 
         public string HatchId => hatchId;
+        public DoorView LinkedDoor => linkedDoor;
+        public int MaxBoards => maxBoards;
+        public float TearSecondsPerPlank => tearSecondsPerPlank;
+        public float RepairSecondsPerPlank => repairSecondsPerPlank;
+        public int RepairScore => repairScore;
+
+        /// <summary>Optional child marker (normally named "SpawnPoint") whose world position is the zombie spawn point.</summary>
+        public Transform SpawnPoint => spawnPoint;
+        public Vector2? SpawnPointWorldPosition => spawnPoint != null ? (Vector2)spawnPoint.position : (Vector2?)null;
+
+        /// <summary>Blocking volume placed on the hatch cell; disabled while the boards are torn open.</summary>
+        public Collider2D BlockerCollider => boardBlockerCollider;
+
         public override InteractionKind Kind => InteractionKind.Hold;
 
-        public void Bind(HatchBoardRuntime boardRuntime, bool isAreaUnlocked)
+        public void Bind(HatchBoardRuntime boardRuntime, bool isUnlocked)
         {
             runtime = boardRuntime;
-            areaUnlocked = isAreaUnlocked;
+            unlocked = isUnlocked;
             RefreshVisuals();
         }
 
-        public void SetAreaUnlocked(bool unlocked)
+        /// <summary>Called when the door bound to this hatch opens (unlockByDoorId).</summary>
+        public void SetUnlocked(bool value)
         {
-            areaUnlocked = unlocked;
+            unlocked = value;
         }
 
         public override InteractionPrompt GetPrompt()
         {
-            if (runtime == null || !areaUnlocked)
+            if (runtime == null || !unlocked)
             {
                 return default;
             }
@@ -75,7 +97,7 @@ namespace ZombieDoomsday.Gameplay.Interaction
                 return;
             }
 
-            if (!areaUnlocked || playerMoved)
+            if (!unlocked || playerMoved)
             {
                 runtime.CancelRepair();
                 return;
@@ -110,6 +132,19 @@ namespace ZombieDoomsday.Gameplay.Interaction
                         {
                             boardRenderers[i].enabled = true;
                         }
+                    }
+                }
+
+                if (spriteRenderer != null)
+                {
+                    if (usingPlaceholder)
+                    {
+                        spriteRenderer.color = closedPlaceholderColor;
+                    }
+                    else if (closedSprite != null)
+                    {
+                        spriteRenderer.sprite = closedSprite;
+                        spriteRenderer.color = Color.white;
                     }
                 }
 
@@ -162,7 +197,62 @@ namespace ZombieDoomsday.Gameplay.Interaction
             }
         }
 
+        /// <summary>Editor/test wiring hook: fills the serialized fields of a scene hatch object.</summary>
+        public void Configure(
+            string id,
+            DoorView unlocksWhenDoorOpens,
+            int boards,
+            float tearSeconds,
+            float repairSeconds,
+            int score,
+            SpriteRenderer renderer,
+            SpriteRenderer[] planks,
+            Collider2D blocker,
+            Sprite closed,
+            Sprite open,
+            float radius,
+            Transform spawnMarker = null)
+        {
+            hatchId = id ?? string.Empty;
+            linkedDoor = unlocksWhenDoorOpens;
+            spawnPoint = spawnMarker;
+            maxBoards = boards < 0 ? 0 : boards;
+            tearSecondsPerPlank = tearSeconds;
+            repairSecondsPerPlank = repairSeconds;
+            repairScore = score;
+            spriteRenderer = renderer;
+            boardRenderers = planks ?? new SpriteRenderer[0];
+            boardBlockerCollider = blocker;
+            closedSprite = closed;
+            openSprite = open;
+            if (radius > 0f)
+            {
+                SetInteractionRadius(radius);
+            }
+
+            boardPlaceholdersApplied = false;
+            InitializeVisuals();
+            RefreshVisuals();
+        }
+
         private void Awake()
+        {
+            InitializeVisuals();
+        }
+
+        private void OnDrawGizmosSelected()
+        {
+            if (spawnPoint == null)
+            {
+                return;
+            }
+
+            Gizmos.color = new Color(1f, 0.45f, 0.1f, 0.9f);
+            Gizmos.DrawWireSphere(spawnPoint.position, 0.28f);
+            Gizmos.DrawLine(transform.position, spawnPoint.position);
+        }
+
+        private void InitializeVisuals()
         {
             if (spriteRenderer != null)
             {
@@ -170,6 +260,7 @@ namespace ZombieDoomsday.Gameplay.Interaction
                 {
                     usingPlaceholder = false;
                     spriteRenderer.sprite = closedSprite;
+                    spriteRenderer.color = Color.white;
                 }
                 else
                 {

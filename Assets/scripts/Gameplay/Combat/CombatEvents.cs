@@ -80,18 +80,18 @@ namespace ZombieDoomsday.Gameplay.Combat
         }
     }
 
-    /// <summary>Published once when a door opens (before AreaUnlocked for the same door).</summary>
+    /// <summary>Published once when a door opens (before the HatchUnlocked events it triggers).</summary>
     public readonly struct DoorOpened
     {
         public readonly string DoorId;
         public DoorOpened(string doorId) => DoorId = doorId ?? string.Empty;
     }
 
-    /// <summary>Published once when an area becomes unlocked for the session.</summary>
-    public readonly struct AreaUnlocked
+    /// <summary>Published once per hatch whose UnlockedByDoorId matches the door that just opened.</summary>
+    public readonly struct HatchUnlocked
     {
-        public readonly string AreaId;
-        public AreaUnlocked(string areaId) => AreaId = areaId ?? string.Empty;
+        public readonly string HatchId;
+        public HatchUnlocked(string hatchId) => HatchId = hatchId ?? string.Empty;
     }
 
     /// <summary>Published once whenever a hatch's board count changed (tear, repair, reset).</summary>

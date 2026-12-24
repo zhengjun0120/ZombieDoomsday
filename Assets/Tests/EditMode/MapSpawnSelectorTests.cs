@@ -8,26 +8,26 @@ namespace ZombieDoomsday.EditModeTests
 
     public sealed class MapSpawnSelectorTests
     {
-        private static HatchDefinition Hatch(string id, string areaId)
+        private static HatchDefinition Hatch(string id, string unlockedByDoorId = "")
         {
-            return new HatchDefinition(id, areaId, new Vector2Int(0, 0), Vector2.zero, Vector2.zero, 6, 2f, 1f, 10, 1.7f);
+            return new HatchDefinition(id, unlockedByDoorId, new Vector2Int(0, 0), Vector2.zero, Vector2.zero, 6, 2f, 1f, 10, 1.7f);
         }
 
         private static HatchDefinition[] Hatches()
         {
             return new[]
             {
-                Hatch("hatch_a_1", "area_a"),
-                Hatch("hatch_a_2", "area_a"),
-                Hatch("hatch_b_1", "area_b")
+                Hatch("hatch_a_1"),
+                Hatch("hatch_a_2"),
+                Hatch("hatch_b_1", "door_a_b")
             };
         }
 
         [Test]
-        public void OnlyUnlockedAreaHatches_AreEligible()
+        public void OnlyUnlockedHatches_AreEligible()
         {
             var selector = new MapSpawnSelector();
-            selector.BeginRound(Hatches(), new HashSet<string> { "area_a" });
+            selector.BeginRound(Hatches(), new HashSet<string> { "hatch_a_1", "hatch_a_2" });
 
             Assert.AreEqual(2, selector.Count);
             Assert.AreEqual("hatch_a_1", selector.Slots[0].Id);
@@ -38,7 +38,7 @@ namespace ZombieDoomsday.EditModeTests
         public void RoundRobin_CyclesThroughEligibleHatches()
         {
             var selector = new MapSpawnSelector();
-            selector.BeginRound(Hatches(), new HashSet<string> { "area_a" });
+            selector.BeginRound(Hatches(), new HashSet<string> { "hatch_a_1", "hatch_a_2" });
 
             Assert.IsTrue(selector.TryGetNext(out var first));
             Assert.IsTrue(selector.TryGetNext(out var second));
@@ -49,14 +49,14 @@ namespace ZombieDoomsday.EditModeTests
         }
 
         [Test]
-        public void UnlockingArea_MidRound_DoesNotAffectSnapshot_UntilNextBeginRound()
+        public void UnlockingHatch_MidRound_DoesNotAffectSnapshot_UntilNextBeginRound()
         {
-            var unlocked = new HashSet<string> { "area_a" };
+            var unlocked = new HashSet<string> { "hatch_a_1", "hatch_a_2" };
             var selector = new MapSpawnSelector();
             selector.BeginRound(Hatches(), unlocked);
             Assert.AreEqual(2, selector.Count);
 
-            unlocked.Add("area_b"); // door opened mid-round
+            unlocked.Add("hatch_b_1"); // door opened mid-round
             Assert.AreEqual(2, selector.Count, "snapshot unchanged until next round");
 
             selector.BeginRound(Hatches(), unlocked);
@@ -81,7 +81,7 @@ namespace ZombieDoomsday.EditModeTests
         public void Clear_EmptiesSlots()
         {
             var selector = new MapSpawnSelector();
-            selector.BeginRound(Hatches(), new HashSet<string> { "area_a" });
+            selector.BeginRound(Hatches(), new HashSet<string> { "hatch_a_1" });
             selector.Clear();
 
             Assert.AreEqual(0, selector.Count);

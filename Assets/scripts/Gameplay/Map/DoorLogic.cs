@@ -34,7 +34,6 @@ namespace ZombieDoomsday.Gameplay.Map
         public string DoorId => definition.Id;
         public string Label => definition.Label ?? string.Empty;
         public int Price => definition.Price;
-        public string UnlocksAreaId => definition.UnlocksAreaId;
         public bool IsOpen { get; private set; }
 
         public DoorOfferState Evaluate()

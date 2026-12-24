@@ -15,7 +15,7 @@ namespace ZombieDoomsday.EditModeTests
 
         private static DoorDefinition Definition()
         {
-            return new DoorDefinition("door_a_b", "A-B Door", 750, "area_b", new[] { new Vector2Int(28, 7), new Vector2Int(28, 8) });
+            return new DoorDefinition("door_a_b", "A-B Door", 750, new[] { new Vector2Int(28, 7), new Vector2Int(28, 8) });
         }
 
         [SetUp]
@@ -101,7 +101,6 @@ namespace ZombieDoomsday.EditModeTests
             Assert.AreEqual("door_a_b", logic.DoorId);
             Assert.AreEqual("A-B Door", logic.Label);
             Assert.AreEqual(750, logic.Price);
-            Assert.AreEqual("area_b", logic.UnlocksAreaId);
             Assert.AreEqual(2, logic.Definition.GridCells.Length);
         }
     }

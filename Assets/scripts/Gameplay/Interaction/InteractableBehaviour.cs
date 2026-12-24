@@ -22,6 +22,15 @@ namespace ZombieDoomsday.Gameplay.Interaction
         public Vector2 Position => transform.position;
         public float InteractionRadius => interactionRadius;
 
+        /// <summary>Runtime wiring hook for interactables created from config at runtime.</summary>
+        protected void SetInteractionRadius(float value)
+        {
+            if (value > 0f)
+            {
+                interactionRadius = value;
+            }
+        }
+
         public virtual InteractionKind Kind => InteractionKind.Instant;
 
         /// <summary>Short label of the offer used for purchase feedback/toasts; empty when not applicable.</summary>
