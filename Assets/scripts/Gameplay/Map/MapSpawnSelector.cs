@@ -4,9 +4,11 @@ namespace ZombieDoomsday.Gameplay.Map
     using System.Collections.Generic;
 
     /// <summary>
-    /// Round-scoped round-robin over hatches that are unlocked when the round starts
-    /// (initially available or unlocked by an opened door). Unlocking a hatch mid-round
-    /// does not add it until the next BeginRound snapshot.
+    /// Round-scoped snapshot of eligible hatches: hatch objects that are unlocked when the
+    /// round starts (initially available or unlocked by an opened door), optionally narrowed
+    /// by the round's allowed hatch selection (empty selection = all unlocked). Unlocking a
+    /// hatch mid-round does not add it until the next BeginRound snapshot. Spawns either take
+    /// the next hatch round-robin or ask for a specific hatch id (fixed hatch override).
     /// </summary>
     public sealed class MapSpawnSelector
     {
@@ -18,6 +20,11 @@ namespace ZombieDoomsday.Gameplay.Map
 
         public void BeginRound(HatchDefinition[] hatches, ICollection<string> unlockedHatchIds)
         {
+            BeginRound(hatches, unlockedHatchIds, null);
+        }
+
+        public void BeginRound(HatchDefinition[] hatches, ICollection<string> unlockedHatchIds, IReadOnlyList<string> allowedHatchIds)
+        {
             slots.Clear();
             nextIndex = 0;
             if (hatches == null || unlockedHatchIds == null)
@@ -25,13 +32,21 @@ namespace ZombieDoomsday.Gameplay.Map
                 return;
             }
 
+            bool filterByAllowed = allowedHatchIds != null && allowedHatchIds.Count > 0;
             for (int i = 0; i < hatches.Length; i++)
             {
                 var hatch = hatches[i];
-                if (!string.IsNullOrEmpty(hatch.Id) && unlockedHatchIds.Contains(hatch.Id))
+                if (string.IsNullOrEmpty(hatch.Id) || !unlockedHatchIds.Contains(hatch.Id))
                 {
-                    slots.Add(hatch);
+                    continue;
                 }
+
+                if (filterByAllowed && !ContainsId(allowedHatchIds, hatch.Id))
+                {
+                    continue;
+                }
+
+                slots.Add(hatch);
             }
         }
 
@@ -48,10 +63,44 @@ namespace ZombieDoomsday.Gameplay.Map
             return true;
         }
 
+        /// <summary>Looks up a specific hatch in this round's eligible snapshot (fixed hatch override).</summary>
+        public bool TryGetById(string hatchId, out HatchDefinition hatch)
+        {
+            hatch = default;
+            if (string.IsNullOrEmpty(hatchId))
+            {
+                return false;
+            }
+
+            for (int i = 0; i < slots.Count; i++)
+            {
+                if (slots[i].Id == hatchId)
+                {
+                    hatch = slots[i];
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         public void Clear()
         {
             slots.Clear();
             nextIndex = 0;
+        }
+
+        private static bool ContainsId(IReadOnlyList<string> ids, string id)
+        {
+            for (int i = 0; i < ids.Count; i++)
+            {
+                if (ids[i] == id)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
     }
 }

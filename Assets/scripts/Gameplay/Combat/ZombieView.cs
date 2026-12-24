@@ -31,7 +31,7 @@ namespace ZombieDoomsday.Gameplay.Combat
     /// NavigationGrid/AStarPathfinder/NavigationPathSmoother.
     /// </summary>
     [DisallowMultipleComponent]
-    public sealed class ZombieView : MonoBehaviour
+    public sealed class ZombieView : MonoBehaviour, IZombieAttackHost
     {
         private const float TearArriveDistance = 0.12f;
         private const float WaypointArriveDistance = 0.1f;
@@ -61,6 +61,8 @@ namespace ZombieDoomsday.Gameplay.Combat
         private Action<ZombieView> onDied;
         private Action<ZombieView, long> onHit;
         private Action<float> onAttackPlayer;
+        private Action<Vector2, Vector2, float, float, float> onFireProjectile;
+        private IZombieMechanic attackMechanic;
         private StuckDetector stuck;
         private HatchBoardRuntime hatch;
         private NavigationGrid grid;
@@ -88,6 +90,8 @@ namespace ZombieDoomsday.Gameplay.Combat
         public ZombieMode Mode => mode;
         public bool IsTearing => mode == ZombieMode.Tearing;
         public Vector2 Position => body != null ? body.position : (Vector2)transform.position;
+        public int HitScore => runtime != null ? runtime.HitScore : 0;
+        public int KillScore => runtime != null ? runtime.KillScore : 0;
 
         public void Activate(
             ZombieDefinition definition,
@@ -104,15 +108,18 @@ namespace ZombieDoomsday.Gameplay.Combat
             IGameClock gameClock,
             Action<ZombieView> diedCallback,
             Action<ZombieView, long> hitCallback,
-            Action<float> attackCallback)
+            Action<float> attackCallback,
+            Action<Vector2, Vector2, float, float, float> fireProjectileCallback = null)
         {
             EnsureVisualRoot();
             runtime = new ZombieRuntime(definition, healthMultiplier, speedMultiplier);
+            attackMechanic = ZombieMechanicRegistry.Resolve(definition.Mechanic);
             clock = gameClock;
             target = targetPlayer;
             onDied = diedCallback;
             onHit = hitCallback;
             onAttackPlayer = attackCallback;
+            onFireProjectile = fireProjectileCallback;
             spawnUid = spawnId;
             hatchId = assignedHatchId ?? "";
             tearSlot = assignedTearSlot;
@@ -273,6 +280,8 @@ namespace ZombieDoomsday.Gameplay.Combat
             onDied = null;
             onHit = null;
             onAttackPlayer = null;
+            onFireProjectile = null;
+            attackMechanic = null;
             gameObject.SetActive(false);
         }
 
@@ -434,7 +443,17 @@ namespace ZombieDoomsday.Gameplay.Combat
             Vector2 toPlayer = playerPos - pos;
             float distance = toPlayer.magnitude;
 
-            if (distance <= runtime.AttackRange)
+            // Stop/attack distances come from the zombie kind's mechanic strategy (melee stops
+            // at its attack range, ranged stops at its preferred shooting distance).
+            float stopDistance = attackMechanic != null ? attackMechanic.StopDistance(runtime.Definition) : runtime.AttackRange;
+            float maxAttackDistance = attackMechanic != null ? attackMechanic.MaxAttackDistance(runtime.Definition) : runtime.AttackRange;
+            if (stopDistance > maxAttackDistance)
+            {
+                stopDistance = maxAttackDistance;
+            }
+
+            if (distance <= stopDistance && distance <= maxAttackDistance
+                && (attackMechanic == null || attackMechanic.CanEngage(runtime.Definition, this)))
             {
                 mode = ZombieMode.Attacking;
                 if (body != null)
@@ -444,9 +463,9 @@ namespace ZombieDoomsday.Gameplay.Combat
 
                 ApplyFacing(toPlayer);
                 UpdateAttackAnimation(dt);
-                if (runtime.TryAttack())
+                if (attackMechanic != null)
                 {
-                    onAttackPlayer?.Invoke(runtime.AttackDamage);
+                    attackMechanic.TryAttack(runtime.Definition, runtime, this);
                 }
 
                 if (stuck != null)
@@ -766,6 +785,50 @@ namespace ZombieDoomsday.Gameplay.Combat
             }
 
             return false;
+        }
+
+        // ------------------------------------------------------------ mechanic host bridge
+
+        float IZombieAttackHost.DistanceToTarget => target != null ? Vector2.Distance(Position, target.Position) : float.MaxValue;
+
+        bool IZombieAttackHost.HasLineOfSight
+        {
+            get
+            {
+                if (grid == null)
+                {
+                    return true;
+                }
+
+                if (target == null)
+                {
+                    return false;
+                }
+
+                return NavigationPathSmoother.HasClearLine(grid, Position, target.Position, 0f);
+            }
+        }
+
+        void IZombieAttackHost.DealMeleeDamage(float damage)
+        {
+            onAttackPlayer?.Invoke(damage);
+        }
+
+        void IZombieAttackHost.FireProjectileAtTarget(float speed, float damage, float lifetime)
+        {
+            if (target == null || onFireProjectile == null)
+            {
+                return;
+            }
+
+            Vector2 origin = Position;
+            Vector2 direction = target.Position - origin;
+            if (direction.sqrMagnitude <= 0.0001f)
+            {
+                return;
+            }
+
+            onFireProjectile(origin, direction.normalized, speed, damage, lifetime);
         }
 
         private void UpdateWalkAnimation(float dt)

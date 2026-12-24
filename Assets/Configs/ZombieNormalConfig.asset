@@ -9,7 +9,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ea0badf0460a4f942af628b426f34094, type: 3}
+  m_Script: {fileID: 11500000, guid: 78a5b705e2af6f245a51376635a8e65c, type: 3}
   m_Name: ZombieNormalConfig
   m_EditorClassIdentifier: 
   configId: zombie.normal
@@ -19,3 +19,5 @@ MonoBehaviour:
   attackDamage: 10
   attackRange: 0.85
   attackIntervalSeconds: 1
+  hitScore: 5
+  killScore: 50

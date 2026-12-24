@@ -178,5 +178,39 @@ namespace ZombieDoomsday.EditModeTests
             Assert.AreEqual(0, flow.RequestSpawns(0.5f));
             Assert.AreEqual(0, flow.AliveZombies);
         }
+
+        [Test]
+        public void RequestSpawns_WithOutputList_EmitsZombieKindAndHatchOverrides()
+        {
+            var definition = new RoundDefinition(
+                2,
+                1f,
+                0f,
+                3,
+                1.2f,
+                1.1f,
+                "zombie.normal",
+                new[] { "hatch_a_1" },
+                new[] { new SpawnOverride(1, true, 0.05f, "zombie.mutant", "hatch_a_1") });
+            var flow = new RoundFlow(1f, new[] { definition });
+            flow.StartNewSession();
+            Assert.IsTrue(flow.StartNextRound());
+            var output = new List<SpawnRequest>();
+
+            Assert.AreEqual(1, flow.RequestSpawns(0.01f, output));
+            Assert.AreEqual(1, output.Count);
+            Assert.AreEqual(0, output[0].ZombieIndex);
+            Assert.AreEqual("zombie.normal", output[0].ZombieTypeId);
+            Assert.AreEqual(string.Empty, output[0].HatchId);
+
+            Assert.AreEqual(0, flow.RequestSpawns(0.03f, output), "0.04s elapsed, override is due at 0.05s");
+
+            output.Clear();
+            Assert.AreEqual(1, flow.RequestSpawns(0.02f, output), "0.06s elapsed -> fixed-time zombie spawns");
+            Assert.AreEqual(1, output[0].ZombieIndex);
+            Assert.AreEqual("zombie.mutant", output[0].ZombieTypeId);
+            Assert.AreEqual("hatch_a_1", output[0].HatchId);
+            Assert.AreEqual(2, flow.AliveZombies);
+        }
     }
 }

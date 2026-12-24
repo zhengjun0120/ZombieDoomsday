@@ -154,7 +154,9 @@ MonoBehaviour:
   playerConfig: {fileID: 11400000, guid: abd762ca5d01d784cab451cba5e92fe4, type: 2}
   initialWeapons:
   - {fileID: 11400000, guid: f2a40bb13efe8f04d97e4559cb82992d, type: 2}
-  zombieConfig: {fileID: 11400000, guid: b39d217c784a22e48ab9b25a70f73be5, type: 2}
+  zombieConfigs:
+  - {fileID: 11400000, guid: b39d217c784a22e48ab9b25a70f73be5, type: 2}
+  - {fileID: 11400000, guid: 4c8f2a1b6d3e49c0a7b5d2e1f0c9a8b7, type: 2}
   roundConfig: {fileID: 11400000, guid: 640d656d28df14040a716d26b1199ee7, type: 2}
   buyPointWeaponConfig: {fileID: 11400000, guid: 6ab12e6ed523a6a4a9166c83eef403bc, type: 2}
   drinkConfigs:
@@ -170,6 +172,7 @@ MonoBehaviour:
   playerView: {fileID: 1739094132}
   zombiePrefab: {fileID: 9218040529800737520, guid: 77171b826e27f7b4f8679740ee30c197, type: 3}
   bulletPrefab: {fileID: 4785042911595165506, guid: e2b7101019e78de4c884bbc1885dd854, type: 3}
+  enemyProjectilePrefab: {fileID: 0}
   hud: {fileID: 217082850}
   purchasePointView: {fileID: 1988228766}
   interactionController: {fileID: 761196263}
