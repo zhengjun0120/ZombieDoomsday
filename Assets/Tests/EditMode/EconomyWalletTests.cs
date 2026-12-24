@@ -36,6 +36,28 @@ namespace ZombieDoomsday.EditModeTests
         }
 
         [Test]
+        public void GrantReward_AddsIndependentScoreAndGold()
+        {
+            var wallet = new EconomyWallet();
+            wallet.GrantReward(50, 80);
+
+            Assert.AreEqual(50, wallet.Score);
+            Assert.AreEqual(80, wallet.Gold, "kill reward configures score and gold separately");
+        }
+
+        [Test]
+        public void GrantReward_IgnoresNonPositiveParts()
+        {
+            var wallet = new EconomyWallet();
+            wallet.GrantReward(0, 30);
+            wallet.GrantReward(20, -5);
+            wallet.GrantReward(-1, -1);
+
+            Assert.AreEqual(20, wallet.Score);
+            Assert.AreEqual(30, wallet.Gold);
+        }
+
+        [Test]
         public void SpendGold_OnlyReducesGold_NeverScore()
         {
             var wallet = new EconomyWallet();

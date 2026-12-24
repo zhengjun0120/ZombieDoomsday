@@ -38,14 +38,14 @@ namespace ZombieDoomsday.EditModeTests
         private static ZombieDefinition MeleeDefinition()
         {
             return new ZombieDefinition(
-                "zombie.normal", "Normal", 50f, 1.8f, 10f, 0.85f, 1f, 5, 50,
+                "zombie.normal", "Normal", 50f, 1.8f, 10f, 0.85f, 1f, 50, 50,
                 ZombieMechanicKind.Melee, 0f, 0f, 0f);
         }
 
         private static ZombieDefinition RangedDefinition()
         {
             return new ZombieDefinition(
-                "zombie.mutant", "Mutant", 80f, 1.5f, 12f, 7f, 2f, 8, 80,
+                "zombie.mutant", "Mutant", 80f, 1.5f, 12f, 7f, 2f, 80, 80,
                 ZombieMechanicKind.Ranged, 4f, 8f, 3f);
         }
 
@@ -105,7 +105,7 @@ namespace ZombieDoomsday.EditModeTests
         public void Ranged_FallsBackToAttackRange_WhenPreferredRangeIsZero()
         {
             var definition = new ZombieDefinition(
-                "zombie.mutant", "Mutant", 80f, 1.5f, 12f, 6f, 2f, 8, 80,
+                "zombie.mutant", "Mutant", 80f, 1.5f, 12f, 6f, 2f, 80, 80,
                 ZombieMechanicKind.Ranged, 0f, 8f, 3f);
             var mechanic = ZombieMechanicRegistry.Resolve(ZombieMechanicKind.Ranged);
             Assert.AreEqual(6f, mechanic.StopDistance(definition), 0.0001f);
@@ -125,10 +125,12 @@ namespace ZombieDoomsday.EditModeTests
         [Test]
         public void LegacyDefinitionConstructor_DefaultsToMeleeWithoutId()
         {
-            var definition = new ZombieDefinition("Normal", 50f, 1.8f, 10f, 0.85f, 1f, 5, 50);
+            var definition = new ZombieDefinition("Normal", 50f, 1.8f, 10f, 0.85f, 1f, 50, 60);
             Assert.AreEqual(ZombieMechanicKind.Melee, definition.Mechanic);
             Assert.AreEqual(string.Empty, definition.Id);
             Assert.AreEqual(0f, definition.PreferredRange, 0.0001f);
+            Assert.AreEqual(50, definition.KillScore);
+            Assert.AreEqual(60, definition.KillGold, "kill score and kill gold are independent values");
         }
 
         [Test]

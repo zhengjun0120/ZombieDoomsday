@@ -33,7 +33,7 @@ namespace ZombieDoomsday.PlayModeTests
         }
 
         [UnityTest]
-        public IEnumerator HitAndKillRewards_GrantEqualScoreAndGold_AndResetOnRestart()
+        public IEnumerator KillRewards_GrantScoreAndGold_OnlyOnKill_AndResetOnRestart()
         {
             if (!CombatSceneInBuildSettings())
             {
@@ -68,25 +68,24 @@ namespace ZombieDoomsday.PlayModeTests
             int scoreBefore = director.Score;
             int goldBefore = director.Gold;
 
-            zombie.ApplyHit(1f, 1001L); // non-lethal hit
+            zombie.ApplyHit(1f); // non-lethal hit
             yield return null;
-            int hitScore = director.Score - scoreBefore;
-            int hitGold = director.Gold - goldBefore;
-            Assert.Greater(hitScore, 0, "a landed hit must grant score");
-            Assert.AreEqual(hitScore, hitGold, "gold gain must equal score gain");
+            Assert.AreEqual(scoreBefore, director.Score, "a non-lethal hit must not grant score");
+            Assert.AreEqual(goldBefore, director.Gold, "a non-lethal hit must not grant gold");
 
             int scoreBeforeKill = director.Score;
             int goldBeforeKill = director.Gold;
-            zombie.ApplyHit(9999f, 1002L); // lethal hit
+            zombie.ApplyHit(9999f); // lethal hit
             yield return null;
             int killScore = director.Score - scoreBeforeKill;
             int killGold = director.Gold - goldBeforeKill;
-            Assert.Greater(killScore, 0, "kill (and its hit) must grant score");
-            Assert.AreEqual(killScore, killGold, "gold gain must equal score gain");
+            Assert.Greater(killScore, 0, "a kill must grant score");
+            Assert.Greater(killGold, 0, "a kill must grant gold");
 
-            zombie.ApplyHit(9999f, 1003L); // dead target ignores further hits
+            zombie.ApplyHit(9999f); // dead target ignores further hits
             yield return null;
             Assert.AreEqual(scoreBeforeKill + killScore, director.Score, "a dead zombie must not grant more rewards");
+            Assert.AreEqual(goldBeforeKill + killGold, director.Gold, "a dead zombie must not grant more gold");
 
             Assert.AreEqual(SessionCommandResult.Executed, root.Session.RestartSession());
             yield return null;

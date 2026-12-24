@@ -18,7 +18,6 @@ namespace ZombieDoomsday.Gameplay.Combat
         private float speed;
         private float damage;
         private float lifeRemaining;
-        private long bulletUid;
         private IGameClock clock;
         private Action<BulletView> onDespawn;
         private bool launched;
@@ -31,7 +30,6 @@ namespace ZombieDoomsday.Gameplay.Combat
             float bulletSpeed,
             float bulletDamage,
             float lifetime,
-            long uniqueId,
             IGameClock gameClock,
             Action<BulletView> despawnCallback)
         {
@@ -39,7 +37,6 @@ namespace ZombieDoomsday.Gameplay.Combat
             speed = bulletSpeed;
             damage = bulletDamage;
             lifeRemaining = lifetime;
-            bulletUid = uniqueId;
             clock = gameClock;
             onDespawn = despawnCallback;
             launched = true;
@@ -103,7 +100,7 @@ namespace ZombieDoomsday.Gameplay.Combat
             var zombie = other.GetComponentInParent<ZombieView>();
             if (zombie != null && zombie.IsAlive)
             {
-                zombie.ApplyHit(damage, bulletUid);
+                zombie.ApplyHit(damage);
             }
 
             Despawn();

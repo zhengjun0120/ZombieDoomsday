@@ -10,16 +10,16 @@ namespace ZombieDoomsday.Gameplay.Zombies
         public readonly float AttackDamage;
         public readonly float AttackRange;
         public readonly float AttackIntervalSeconds;
-        public readonly int HitScore;
         public readonly int KillScore;
+        public readonly int KillGold;
         public readonly ZombieMechanicKind Mechanic;
         public readonly float PreferredRange;
         public readonly float ProjectileSpeed;
         public readonly float ProjectileLifetime;
 
-        /// <summary>Legacy melee definition without an id.</summary>
-        public ZombieDefinition(string displayName, float maxHealth, float moveSpeed, float attackDamage, float attackRange, float attackIntervalSeconds, int hitScore, int killScore)
-            : this(string.Empty, displayName, maxHealth, moveSpeed, attackDamage, attackRange, attackIntervalSeconds, hitScore, killScore,
+        /// <summary>Legacy melee definition without an id (kill score and kill gold passed explicitly).</summary>
+        public ZombieDefinition(string displayName, float maxHealth, float moveSpeed, float attackDamage, float attackRange, float attackIntervalSeconds, int killScore, int killGold)
+            : this(string.Empty, displayName, maxHealth, moveSpeed, attackDamage, attackRange, attackIntervalSeconds, killScore, killGold,
                 ZombieMechanicKind.Melee, 0f, 0f, 0f)
         {
         }
@@ -32,8 +32,8 @@ namespace ZombieDoomsday.Gameplay.Zombies
             float attackDamage,
             float attackRange,
             float attackIntervalSeconds,
-            int hitScore,
             int killScore,
+            int killGold,
             ZombieMechanicKind mechanic,
             float preferredRange,
             float projectileSpeed,
@@ -46,8 +46,8 @@ namespace ZombieDoomsday.Gameplay.Zombies
             AttackDamage = attackDamage;
             AttackRange = attackRange;
             AttackIntervalSeconds = attackIntervalSeconds;
-            HitScore = hitScore;
             KillScore = killScore;
+            KillGold = killGold;
             Mechanic = mechanic;
             PreferredRange = preferredRange;
             ProjectileSpeed = projectileSpeed;

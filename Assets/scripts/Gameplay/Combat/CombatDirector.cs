@@ -134,7 +134,6 @@ namespace ZombieDoomsday.Gameplay.Combat
 
         private Vector2 playerSpawnPosition;
         private long nextZombieUid;
-        private long nextBulletUid;
         private bool runActive;
 
         public bool IsRunActive => runActive;
@@ -639,7 +638,6 @@ namespace ZombieDoomsday.Gameplay.Combat
             roundFlow.IntermissionStarted += OnIntermissionStarted;
 
             nextZombieUid = 0;
-            nextBulletUid = 0;
             if (playerView != null)
             {
                 playerView.ResetAt(playerSpawnPosition);
@@ -1316,7 +1314,6 @@ namespace ZombieDoomsday.Gameplay.Combat
                 playerView,
                 root.Clock,
                 HandleZombieDied,
-                HandleZombieHit,
                 HandleZombieAttack,
                 SpawnEnemyProjectile);
             activeZombies.Add(view);
@@ -1367,7 +1364,6 @@ namespace ZombieDoomsday.Gameplay.Combat
                 return;
             }
 
-            long bulletUid = ++nextBulletUid;
             BulletView bullet = bulletPool.Get();
             bullet.Launch(
                 origin,
@@ -1375,25 +1371,9 @@ namespace ZombieDoomsday.Gameplay.Combat
                 weapon.Definition.BulletSpeed,
                 weapon.Damage,
                 weapon.Definition.BulletLifetimeSeconds,
-                bulletUid,
                 root.Clock,
                 HandleBulletDespawn);
             activeBullets.Add(bullet);
-        }
-
-        private void HandleZombieHit(ZombieView view, long hitUid)
-        {
-            if (rewards == null)
-            {
-                return;
-            }
-
-            int hitScore = view != null ? view.HitScore : defaultZombieDef.HitScore;
-            RewardOutcome outcome = rewards.TryGrant("hit:" + hitUid, hitScore);
-            if (outcome.Granted)
-            {
-                PublishWallet();
-            }
         }
 
         private void HandleZombieDied(ZombieView view)
@@ -1406,6 +1386,7 @@ namespace ZombieDoomsday.Gameplay.Combat
             Vector2 position = view.Position;
             long spawnUid = view.SpawnUid;
             int killScore = view.KillScore;
+            int killGold = view.KillGold;
             if (activeZombies.Remove(view) && zombiePool != null)
             {
                 zombiePool.Release(view);
@@ -1416,7 +1397,7 @@ namespace ZombieDoomsday.Gameplay.Combat
 
             if (rewards != null)
             {
-                RewardOutcome outcome = rewards.TryGrant("kill:" + spawnUid, killScore);
+                RewardOutcome outcome = rewards.TryGrant("kill:" + spawnUid, killScore, killGold);
                 if (outcome.Granted)
                 {
                     PublishWallet();

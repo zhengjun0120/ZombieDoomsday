@@ -148,8 +148,8 @@ namespace ZombieDoomsday.EditorTools
             var rifleConfig = EnsureRifleConfig();
             var zombieConfigs = new ZombieConfigAsset[]
             {
-                EnsureMeleeZombieConfig(ZombieConfigPath, "zombie.normal", "普通僵尸", 50f, 1.8f, 5, 50, 10f, 0.85f, 1f),
-                EnsureRangedZombieConfig(ZombieMutantConfigPath, "zombie.mutant", "变异僵尸", 80f, 1.5f, 8, 80, 12f, 7f, 2f, 4f, 8f, 3f)
+                EnsureMeleeZombieConfig(ZombieConfigPath, "zombie.normal", "普通僵尸", 50f, 1.8f, 50, 50, 10f, 0.85f, 1f),
+                EnsureRangedZombieConfig(ZombieMutantConfigPath, "zombie.mutant", "变异僵尸", 80f, 1.5f, 80, 80, 12f, 7f, 2f, 4f, 8f, 3f)
             };
             var roundConfig = EnsureRoundConfig();
             var drinkConfigs = new[]
@@ -324,7 +324,7 @@ namespace ZombieDoomsday.EditorTools
         }
 
         private static MeleeZombieConfigAsset EnsureMeleeZombieConfig(
-            string path, string configId, string displayName, float maxHealth, float moveSpeed, int hitScore, int killScore,
+            string path, string configId, string displayName, float maxHealth, float moveSpeed, int killScore, int killGold,
             float attackDamage, float attackRange, float attackIntervalSeconds)
         {
             var existing = AssetDatabase.LoadAssetAtPath<MeleeZombieConfigAsset>(path);
@@ -340,8 +340,8 @@ namespace ZombieDoomsday.EditorTools
             serialized.FindProperty("displayName").stringValue = displayName;
             serialized.FindProperty("maxHealth").floatValue = maxHealth;
             serialized.FindProperty("moveSpeed").floatValue = moveSpeed;
-            serialized.FindProperty("hitScore").intValue = hitScore;
             serialized.FindProperty("killScore").intValue = killScore;
+            serialized.FindProperty("killGold").intValue = killGold;
             serialized.FindProperty("attackDamage").floatValue = attackDamage;
             serialized.FindProperty("attackRange").floatValue = attackRange;
             serialized.FindProperty("attackIntervalSeconds").floatValue = attackIntervalSeconds;
@@ -351,7 +351,7 @@ namespace ZombieDoomsday.EditorTools
         }
 
         private static RangedZombieConfigAsset EnsureRangedZombieConfig(
-            string path, string configId, string displayName, float maxHealth, float moveSpeed, int hitScore, int killScore,
+            string path, string configId, string displayName, float maxHealth, float moveSpeed, int killScore, int killGold,
             float attackDamage, float attackRange, float attackIntervalSeconds, float preferredRange, float projectileSpeed, float projectileLifetime)
         {
             var existing = AssetDatabase.LoadAssetAtPath<RangedZombieConfigAsset>(path);
@@ -367,8 +367,8 @@ namespace ZombieDoomsday.EditorTools
             serialized.FindProperty("displayName").stringValue = displayName;
             serialized.FindProperty("maxHealth").floatValue = maxHealth;
             serialized.FindProperty("moveSpeed").floatValue = moveSpeed;
-            serialized.FindProperty("hitScore").intValue = hitScore;
             serialized.FindProperty("killScore").intValue = killScore;
+            serialized.FindProperty("killGold").intValue = killGold;
             serialized.FindProperty("attackDamage").floatValue = attackDamage;
             serialized.FindProperty("attackRange").floatValue = attackRange;
             serialized.FindProperty("attackIntervalSeconds").floatValue = attackIntervalSeconds;

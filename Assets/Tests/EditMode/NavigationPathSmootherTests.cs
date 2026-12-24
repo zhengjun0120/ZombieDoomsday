@@ -42,6 +42,24 @@ namespace ZombieDoomsday.EditModeTests
         }
 
         [Test]
+        public void IsPointClear_RejectsDiagonalWallCorner_WithinBodyRadius()
+        {
+            var grid = Grid(5, 5, new Vector2Int(2, 1));
+
+            Assert.IsFalse(
+                NavigationPathSmoother.IsPointClear(grid, new Vector2(1.75f, 2.2f), Clearance),
+                "a point in cell (1,2) at distance 0.32 from the diagonal wall cell (2,1) clips its corner");
+            Assert.IsTrue(
+                NavigationPathSmoother.IsPointClear(grid, new Vector2(1.5f, 2.5f), Clearance),
+                "the cell centre stays clear of the diagonal wall corner");
+
+            var grid2 = Grid(5, 5, new Vector2Int(1, 2));
+            Assert.IsFalse(
+                NavigationPathSmoother.IsPointClear(grid2, new Vector2(0.8f, 1.8f), Clearance),
+                "mirrored corner: point in cell (0,1) clips the diagonally adjacent wall cell (1,2)");
+        }
+
+        [Test]
         public void Smooth_RemovesStaircaseWaypoints_AndEverySegmentStaysClear()
         {
             // Wall block at (3,2): A* bends around it; string pulling shortcuts the waypoints.

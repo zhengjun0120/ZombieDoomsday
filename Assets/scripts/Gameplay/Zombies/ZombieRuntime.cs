@@ -29,8 +29,8 @@ namespace ZombieDoomsday.Gameplay.Zombies
         public float AttackDamage => definition.AttackDamage;
         public float AttackRange => definition.AttackRange;
         public float AttackInterval => definition.AttackIntervalSeconds;
-        public int HitScore => definition.HitScore;
         public int KillScore => definition.KillScore;
+        public int KillGold => definition.KillGold;
         public bool IsDead { get; private set; }
         public float AttackCooldown => attackCooldown;
 

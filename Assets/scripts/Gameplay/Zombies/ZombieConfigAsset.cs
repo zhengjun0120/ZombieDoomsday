@@ -6,17 +6,18 @@ namespace ZombieDoomsday.Gameplay.Zombies
 
     /// <summary>
     /// Base zombie config asset: identity plus the numbers shared by every zombie kind
-    /// (health, move speed, hit/kill reward). Concrete kinds derive from this class and add
-    /// only the numeric fields their mechanic needs (e.g. melee range/cooldown vs ranged
-    /// range/projectile values); the mechanic behaviour itself lives in ZombieMechanics.
+    /// (health, move speed, kill reward score + gold). Concrete kinds derive from this class
+    /// and add only the numeric fields their mechanic needs (e.g. melee range/cooldown vs
+    /// ranged range/projectile values); the mechanic behaviour itself lives in ZombieMechanics.
+    /// Zombies grant score and gold only when killed; both amounts are configured here.
     /// </summary>
     public abstract class ZombieConfigAsset : RuntimeConfigAsset
     {
         [SerializeField] private string displayName = "僵尸";
         [SerializeField] private float maxHealth = 50f;
         [SerializeField] private float moveSpeed = 1.8f;
-        [SerializeField] private int hitScore = 5;
         [SerializeField] private int killScore = 50;
+        [SerializeField] private int killGold = 50;
 
         public abstract ZombieMechanicKind MechanicKind { get; }
         public string DisplayName => displayName ?? string.Empty;
@@ -42,8 +43,8 @@ namespace ZombieDoomsday.Gameplay.Zombies
                 attackDamage,
                 attackRange,
                 attackIntervalSeconds,
-                hitScore,
                 killScore,
+                killGold,
                 mechanic,
                 preferredRange,
                 projectileSpeed,

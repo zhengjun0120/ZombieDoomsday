@@ -227,11 +227,11 @@ namespace ZombieDoomsday.Gameplay.Map
                     {
                         int spawnCellX = Mathf.FloorToInt(spawnPosition.x);
                         int spawnCellY = Mathf.FloorToInt(spawnPosition.y);
-                        if (!tiles.HasFloor(spawnCellX, spawnCellY))
+                        if (!tiles.IsOpenFloor(spawnCellX, spawnCellY))
                         {
                             GameLog.Warning(
                                 GameLog.Config,
-                                "hatch '" + id + "' SpawnPoint cell (" + spawnCellX + "," + spawnCellY + ") has no floor tile; zombies start there and walk to the nearest walkable cell");
+                                "hatch '" + id + "' SpawnPoint cell (" + spawnCellX + "," + spawnCellY + ") is not open floor (floor=" + tiles.HasFloor(spawnCellX, spawnCellY) + " wall=" + tiles.HasWall(spawnCellX, spawnCellY) + "); zombies start there and walk to the nearest walkable cell");
                         }
                     }
                 }

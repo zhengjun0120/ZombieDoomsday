@@ -16,8 +16,8 @@ MonoBehaviour:
   displayName: "\u53D8\u5F02\u50F5\u5C38"
   maxHealth: 80
   moveSpeed: 1.5
-  hitScore: 8
   killScore: 80
+  killGold: 80
   attackDamage: 12
   attackRange: 7
   attackIntervalSeconds: 2

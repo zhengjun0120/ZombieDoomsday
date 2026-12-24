@@ -9,6 +9,7 @@ namespace ZombieDoomsday.EditorTools
 
     /// <summary>
     /// Inspector panel for zombie config assets (base + all kinds). Shows the shared stats
+    /// (including the kill reward: score and gold granted only when the zombie is killed)
     /// plus only the numeric group that belongs to the asset's mechanic kind: melee zombies
     /// get damage / reach / swing interval; ranged zombies (mutants) get shot damage, shoot
     /// range, shot interval, preferred range, projectile speed and lifetime. Mechanics
@@ -21,15 +22,15 @@ namespace ZombieDoomsday.EditorTools
     {
         private static readonly string[] CommonFieldNames =
         {
-            "configId", "displayName", "maxHealth", "moveSpeed", "hitScore", "killScore"
+            "configId", "displayName", "maxHealth", "moveSpeed", "killScore", "killGold"
         };
 
         private SerializedProperty configId;
         private SerializedProperty displayName;
         private SerializedProperty maxHealth;
         private SerializedProperty moveSpeed;
-        private SerializedProperty hitScore;
         private SerializedProperty killScore;
+        private SerializedProperty killGold;
 
         private void OnEnable()
         {
@@ -37,8 +38,8 @@ namespace ZombieDoomsday.EditorTools
             displayName = serializedObject.FindProperty("displayName");
             maxHealth = serializedObject.FindProperty("maxHealth");
             moveSpeed = serializedObject.FindProperty("moveSpeed");
-            hitScore = serializedObject.FindProperty("hitScore");
             killScore = serializedObject.FindProperty("killScore");
+            killGold = serializedObject.FindProperty("killGold");
         }
 
         public override void OnInspectorGUI()
@@ -48,7 +49,7 @@ namespace ZombieDoomsday.EditorTools
 
             EditorGUILayout.LabelField("Zombie Config — " + config.MechanicKind, EditorStyles.boldLabel);
             EditorGUILayout.HelpBox(
-                "Numbers only. The " + config.MechanicKind + " behaviour lives in code (ZombieMechanics); add a new kind with a ZombieConfigAsset subclass + mechanic class.",
+                "Numbers only. The " + config.MechanicKind + " behaviour lives in code (ZombieMechanics); add a new kind with a ZombieConfigAsset subclass + mechanic class. Score and gold are granted only on kill; hits do not pay out.",
                 MessageType.Info);
 
             if (configId != null)
@@ -68,8 +69,11 @@ namespace ZombieDoomsday.EditorTools
             EditorGUILayout.LabelField("Shared Stats", EditorStyles.boldLabel);
             DrawFloatSlider(maxHealth, "Max Health", 1f, 2000f, 1f);
             DrawFloatSlider(moveSpeed, "Move Speed", 0.1f, 10f, 10f);
-            DrawIntSlider(hitScore, "Hit Score", 0, 100);
+
+            EditorGUILayout.Space();
+            EditorGUILayout.LabelField("Kill Reward (granted when this zombie dies)", EditorStyles.boldLabel);
             DrawIntSlider(killScore, "Kill Score", 0, 500);
+            DrawIntSlider(killGold, "Kill Gold", 0, 500);
 
             if (target is MeleeZombieConfigAsset)
             {
@@ -122,7 +126,7 @@ namespace ZombieDoomsday.EditorTools
 
             if (Application.isPlaying)
             {
-                EditorGUILayout.HelpBox("Play mode: new numbers apply to zombies spawned from now on (existing zombies keep their stats).", MessageType.None);
+                EditorGUILayout.HelpBox("Play mode: new numbers (including Kill Score / Kill Gold) apply to zombies spawned from now on; existing zombies keep the values they spawned with.", MessageType.None);
             }
         }
 

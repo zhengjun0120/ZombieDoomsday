@@ -48,7 +48,13 @@ namespace ZombieDoomsday.Gameplay.Navigation
             return true;
         }
 
-        /// <summary>True when the point lies on a walkable cell and keeps clearance from adjacent wall cells.</summary>
+        /// <summary>
+        /// True when the point lies on a walkable cell and its circle of <paramref name="clearance"/>
+        /// stays off every non-walkable cell square. Every cell in the surrounding 3x3 window is
+        /// tested against the actual point-to-square distance, so diagonal wall corners (a wall
+        /// cell touching the current cell only at a corner) are respected too. That corner case
+        /// used to let smoothed lines clip one-cell hatch/door corners and wedge zombies there.
+        /// </summary>
         public static bool IsPointClear(NavigationGrid grid, Vector2 point, float clearance)
         {
             if (grid == null)
@@ -67,26 +73,27 @@ namespace ZombieDoomsday.Gameplay.Navigation
                 return true;
             }
 
-            float lx = point.x - (grid.OriginX + cell.x);
-            float ly = point.y - (grid.OriginY + cell.y);
-            if (!grid.IsWalkable(cell.x - 1, cell.y) && lx < clearance)
+            float px = point.x - grid.OriginX;
+            float py = point.y - grid.OriginY;
+            float clearanceSqr = clearance * clearance;
+            for (int y = cell.y - 1; y <= cell.y + 1; y++)
             {
-                return false;
-            }
+                for (int x = cell.x - 1; x <= cell.x + 1; x++)
+                {
+                    if (grid.IsWalkable(x, y))
+                    {
+                        continue;
+                    }
 
-            if (!grid.IsWalkable(cell.x + 1, cell.y) && 1f - lx < clearance)
-            {
-                return false;
-            }
-
-            if (!grid.IsWalkable(cell.x, cell.y - 1) && ly < clearance)
-            {
-                return false;
-            }
-
-            if (!grid.IsWalkable(cell.x, cell.y + 1) && 1f - ly < clearance)
-            {
-                return false;
+                    float nearestX = Mathf.Clamp(px, x, x + 1f);
+                    float nearestY = Mathf.Clamp(py, y, y + 1f);
+                    float dx = px - nearestX;
+                    float dy = py - nearestY;
+                    if (dx * dx + dy * dy < clearanceSqr)
+                    {
+                        return false;
+                    }
+                }
             }
 
             return true;

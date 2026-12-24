@@ -19,5 +19,5 @@ MonoBehaviour:
   attackDamage: 10
   attackRange: 0.85
   attackIntervalSeconds: 1
-  hitScore: 5
   killScore: 50
+  killGold: 50

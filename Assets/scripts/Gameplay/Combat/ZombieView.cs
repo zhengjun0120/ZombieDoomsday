@@ -25,7 +25,10 @@ namespace ZombieDoomsday.Gameplay.Combat
     /// clear lines and diagonal shortcuts (NavigationPathSmoother) so it detours around
     /// walls instead of walking a rigged staircase or straight into obstacles; when the
     /// target stands on blocked/unreachable cells it routes to the reachable cell nearest
-    /// the target and waits there. Facing rotation is applied to a child "Visual" object
+    /// the target and waits there. Collision volumes stay active between zombies: moving
+    /// zombies steer around each other with CrowdAvoidance (queue / slide instead of
+    /// grinding), and a zombie blocked by the crowd never triggers the stuck teleport.
+    /// Facing rotation is applied to a child "Visual" object
     /// (never the Rigidbody2D root, which breaks interpolation / is blocked by freezeRotation).
     /// Rules live in ZombieRuntime, board state in HatchBoardRuntime, pathfinding in
     /// NavigationGrid/AStarPathfinder/NavigationPathSmoother.
@@ -36,9 +39,13 @@ namespace ZombieDoomsday.Gameplay.Combat
         private const float TearArriveDistance = 0.12f;
         private const float WaypointArriveDistance = 0.1f;
         private const float PathClearance = NavigationPathSmoother.DefaultClearance;
+        private const float TearCrowdReachDistance = 0.9f;
+        private const float TearCrowdRadius = 0.8f;
+        private const float StuckCrowdRadius = 0.75f;
 
-        // Active zombies ignore each other's colliders entirely: one-cell hatch gaps cannot fit
-        // two bodies, and mutual pushing used to wedge both zombies against the door corners.
+        // Active zombies keep their real collision volumes (they push each other again).
+        // This list only feeds crowd steering / stuck checks so they queue and slide around
+        // each other instead of grinding into a jam, especially through one-cell doorways.
         private static readonly List<ZombieView> ActiveViews = new List<ZombieView>();
 
         [SerializeField] private Rigidbody2D body;
@@ -55,11 +62,11 @@ namespace ZombieDoomsday.Gameplay.Combat
         private readonly List<Vector2> path = new List<Vector2>();
         private readonly List<Vector2> rawPath = new List<Vector2>();
         private readonly List<Vector2> rawPoints = new List<Vector2>();
+        private readonly List<Vector2> neighborPositions = new List<Vector2>();
         private ZombieRuntime runtime;
         private IGameClock clock;
         private PlayerView target;
         private Action<ZombieView> onDied;
-        private Action<ZombieView, long> onHit;
         private Action<float> onAttackPlayer;
         private Action<Vector2, Vector2, float, float, float> onFireProjectile;
         private IZombieMechanic attackMechanic;
@@ -90,8 +97,8 @@ namespace ZombieDoomsday.Gameplay.Combat
         public ZombieMode Mode => mode;
         public bool IsTearing => mode == ZombieMode.Tearing;
         public Vector2 Position => body != null ? body.position : (Vector2)transform.position;
-        public int HitScore => runtime != null ? runtime.HitScore : 0;
         public int KillScore => runtime != null ? runtime.KillScore : 0;
+        public int KillGold => runtime != null ? runtime.KillGold : 0;
 
         public void Activate(
             ZombieDefinition definition,
@@ -107,7 +114,6 @@ namespace ZombieDoomsday.Gameplay.Combat
             PlayerView targetPlayer,
             IGameClock gameClock,
             Action<ZombieView> diedCallback,
-            Action<ZombieView, long> hitCallback,
             Action<float> attackCallback,
             Action<Vector2, Vector2, float, float, float> fireProjectileCallback = null)
         {
@@ -117,7 +123,6 @@ namespace ZombieDoomsday.Gameplay.Combat
             clock = gameClock;
             target = targetPlayer;
             onDied = diedCallback;
-            onHit = hitCallback;
             onAttackPlayer = attackCallback;
             onFireProjectile = fireProjectileCallback;
             spawnUid = spawnId;
@@ -226,15 +231,6 @@ namespace ZombieDoomsday.Gameplay.Combat
                 bodyCollider = GetComponent<Collider2D>();
             }
 
-            for (int i = 0; i < ActiveViews.Count; i++)
-            {
-                ZombieView other = ActiveViews[i];
-                if (other != null && other != this && other.bodyCollider != null && bodyCollider != null)
-                {
-                    Physics2D.IgnoreCollision(bodyCollider, other.bodyCollider, true);
-                }
-            }
-
             if (!ActiveViews.Contains(this))
             {
                 ActiveViews.Add(this);
@@ -278,7 +274,6 @@ namespace ZombieDoomsday.Gameplay.Combat
             rawPoints.Clear();
             pathIndex = 0;
             onDied = null;
-            onHit = null;
             onAttackPlayer = null;
             onFireProjectile = null;
             attackMechanic = null;
@@ -286,11 +281,11 @@ namespace ZombieDoomsday.Gameplay.Combat
         }
 
         /// <summary>
-        /// Applies a bullet hit. The hit callback fires for every landed hit (hit reward);
-        /// the death callback fires only for the killing hit (kill reward). Calls on an
-        /// already deactivated (dead/pooled) zombie are ignored.
+        /// Applies a bullet hit. Hits only deal damage (no per-hit reward); the death callback
+        /// fires only for the killing hit, which is where score and gold are settled. Calls on
+        /// an already deactivated (dead/pooled) zombie are ignored.
         /// </summary>
-        public void ApplyHit(float damage, long hitUid)
+        public void ApplyHit(float damage)
         {
             if (!active || runtime == null)
             {
@@ -298,7 +293,6 @@ namespace ZombieDoomsday.Gameplay.Combat
             }
 
             bool died = runtime.TakeDamage(damage);
-            onHit?.Invoke(this, hitUid);
             if (died)
             {
                 onDied?.Invoke(this);
@@ -390,7 +384,14 @@ namespace ZombieDoomsday.Gameplay.Combat
             Vector2 toSpot = tearPosition - pos;
             float distance = toSpot.magnitude;
 
-            if (distance > TearArriveDistance)
+            // More zombies than tear slots can crowd one hatch: when the assigned spot is
+            // already taken by another body, stop at arm's reach and tear from there instead
+            // of pushing into the crowd forever (collision volumes are active again).
+            bool crowdedAtSpot = distance > TearArriveDistance
+                && distance <= TearCrowdReachDistance
+                && HasOtherZombieWithin(pos, TearCrowdRadius);
+
+            if (distance > TearArriveDistance && !crowdedAtSpot)
             {
                 Vector2 dir = toSpot / distance;
                 if (body != null)
@@ -534,6 +535,12 @@ namespace ZombieDoomsday.Gameplay.Combat
                 hasRoute = moveDirection.sqrMagnitude > 0.0001f;
             }
 
+            if (hasRoute)
+            {
+                moveDirection = SteerAroundCrowd(moveDirection, pos);
+                hasRoute = moveDirection.sqrMagnitude > 0.000001f;
+            }
+
             if (body != null)
             {
                 body.velocity = hasRoute ? moveDirection * runtime.MoveSpeed : Vector2.zero;
@@ -560,15 +567,100 @@ namespace ZombieDoomsday.Gameplay.Combat
             {
                 if (stuck.Tick(pos, dt))
                 {
-                    RecoverFromStuck();
+                    if (IsBlockedByZombieAhead(pos, moveDirection))
+                    {
+                        // Wedged behind the crowd, not against geometry: never teleport out
+                        // of a queue. Wait for a gap and repath once it opens.
+                        stuck.Reset();
+                        repathTimer = 0f;
+                    }
+                    else
+                    {
+                        RecoverFromStuck();
+                    }
                 }
             }
             else
             {
-                // Waiting on the reachable cell closest to an unreachable target is not being
-                // stuck; a grid change (door opening etc.) triggers a fresh repath.
+                // Waiting on the reachable cell closest to an unreachable target (or queued
+                // behind other zombies) is not being stuck; a grid change (door opening etc.)
+                // triggers a fresh repath.
                 stuck.Reset();
             }
+        }
+
+        /// <summary>True when another active zombie's centre is closer than <paramref name="radius"/>.</summary>
+        private bool HasOtherZombieWithin(Vector2 pos, float radius)
+        {
+            float sqr = radius * radius;
+            for (int i = 0; i < ActiveViews.Count; i++)
+            {
+                ZombieView other = ActiveViews[i];
+                if (other == null || other == this || !other.active)
+                {
+                    continue;
+                }
+
+                if ((other.Position - pos).sqrMagnitude < sqr)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        /// True when the body that holds this zombie back sits in front of it along its desired
+        /// direction (someone else in the queue). A zombie trailing behind never hides a
+        /// geometric stuck, so wall/prop corners still recover normally.
+        /// </summary>
+        private bool IsBlockedByZombieAhead(Vector2 pos, Vector2 moveDirection)
+        {
+            if (moveDirection.sqrMagnitude <= 0.000001f)
+            {
+                return false;
+            }
+
+            float sqr = StuckCrowdRadius * StuckCrowdRadius;
+            for (int i = 0; i < ActiveViews.Count; i++)
+            {
+                ZombieView other = ActiveViews[i];
+                if (other == null || other == this || !other.active)
+                {
+                    continue;
+                }
+
+                Vector2 delta = other.Position - pos;
+                if (delta.sqrMagnitude < sqr && Vector2.Dot(delta, moveDirection) > 0f)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        /// Blends separation from nearby active zombies into the path direction so moving
+        /// zombies fan out or queue behind each other instead of pushing through contact.
+        /// Collision volumes stay authoritative; this only shapes the desired velocity.
+        /// </summary>
+        private Vector2 SteerAroundCrowd(Vector2 moveDirection, Vector2 pos)
+        {
+            neighborPositions.Clear();
+            for (int i = 0; i < ActiveViews.Count; i++)
+            {
+                ZombieView other = ActiveViews[i];
+                if (other == null || other == this || !other.active)
+                {
+                    continue;
+                }
+
+                neighborPositions.Add(other.Position);
+            }
+
+            return CrowdAvoidance.Steer(moveDirection, pos, neighborPositions);
         }
 
         /// <summary>
@@ -764,19 +856,19 @@ namespace ZombieDoomsday.Gameplay.Combat
             loggedRouteFallback = false;
         }
 
-        /// <summary>True when the point overlaps any collider other than this zombie or another zombie.</summary>
+        /// <summary>True when the point overlaps any solid collider other than this zombie (walls, doors, props, other bodies).</summary>
         private bool IsBlockedByObstacle(Vector2 point)
         {
-            Collider2D[] overlaps = Physics2D.OverlapCircleAll(point, 0.25f);
+            Collider2D[] overlaps = Physics2D.OverlapCircleAll(point, 0.3f);
             for (int i = 0; i < overlaps.Length; i++)
             {
                 Collider2D hit = overlaps[i];
-                if (hit == null || hit == bodyCollider)
+                if (hit == null || hit == bodyCollider || hit.isTrigger)
                 {
                     continue;
                 }
 
-                if (hit.GetComponentInParent<ZombieView>() != null)
+                if (body != null && hit.attachedRigidbody != null && hit.attachedRigidbody == body)
                 {
                     continue;
                 }

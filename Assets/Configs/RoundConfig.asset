@@ -22,7 +22,9 @@ MonoBehaviour:
     healthMultiplier: 1
     speedMultiplier: 1
     defaultZombieTypeId: zombie.normal
-    allowedHatchIds: []
+    allowedHatchIds:
+    - hatch_a_1
+    - hatch_a_2
     overrides: []
   - zombieCount: 8
     spawnInterval: 0.9
@@ -31,16 +33,24 @@ MonoBehaviour:
     healthMultiplier: 1.15
     speedMultiplier: 1
     defaultZombieTypeId: zombie.normal
-    allowedHatchIds: []
-    overrides: []
+    allowedHatchIds:
+    - hatch_b_1
+    - hatch_b_2
+    overrides:
+    - zombieIndex: 0
+      useCustomTime: 1
+      spawnTime: 5
+      zombieTypeId: zombie.mutant
+      hatchId: 
   - zombieCount: 10
     spawnInterval: 0.8
     firstSpawnDelay: 0
     maxAlive: 6
     healthMultiplier: 1.3
     speedMultiplier: 1.05
-    defaultZombieTypeId: zombie.normal
-    allowedHatchIds: []
+    defaultZombieTypeId: zombie.mutant
+    allowedHatchIds:
+    - hatch_c_1
     overrides: []
   - zombieCount: 12
     spawnInterval: 0.7
@@ -49,7 +59,12 @@ MonoBehaviour:
     healthMultiplier: 1.5
     speedMultiplier: 1.1
     defaultZombieTypeId: zombie.normal
-    allowedHatchIds: []
+    allowedHatchIds:
+    - hatch_a_1
+    - hatch_a_2
+    - hatch_b_1
+    - hatch_b_2
+    - hatch_c_1
     overrides: []
   - zombieCount: 14
     spawnInterval: 0.6
