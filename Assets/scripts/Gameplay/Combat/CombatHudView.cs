@@ -35,14 +35,12 @@ namespace ZombieDoomsday.Gameplay.Combat
         [SerializeField] private Text promptText;
         [SerializeField] private Text hintText;
         [SerializeField] private Text toastText;
-        [Tooltip("Optional: assign a scene Start Round button; when empty one is created at runtime.")]
-        [SerializeField] private Button nextRoundButton;
-        [SerializeField] private Text nextRoundButtonText;
+        [Tooltip("Optional: top-of-screen Tab prompt shown during intermission; created at runtime when empty.")]
+        [SerializeField] private Text nextRoundPromptText;
 
         private int cachedRound = -1;
         private int cachedPhase = -1;
-        private int cachedButtonVisible = -1;
-        private int cachedButtonRound = -1;
+        private int cachedPromptVisible = -1;
         private int cachedHealth = -1;
         private int cachedMaxHealth = -1;
         private string cachedWeapon = "";
@@ -66,64 +64,50 @@ namespace ZombieDoomsday.Gameplay.Combat
         private int cachedHint = -1;
         private string cachedToast = "";
 
+        private const string NextRoundPromptMessage = "Press TAB to continue to the next round";
+
         private void Awake()
         {
-            EnsureNextRoundButton();
+            EnsureNextRoundPrompt();
         }
 
         /// <summary>
-        /// Creates the Start Round button at runtime when the scene HUD has none, so older
-        /// scenes work without regeneration. The button is shown only while the intermission
-        /// waits for a click.
+        /// Creates the top-of-screen Tab prompt at runtime when the scene HUD has none, so
+        /// older scenes work without regeneration. The prompt is shown only while the
+        /// intermission waits for the player to press Tab.
         /// </summary>
-        private void EnsureNextRoundButton()
+        private void EnsureNextRoundPrompt()
         {
-            if (nextRoundButton != null)
+            if (nextRoundPromptText == null)
             {
-                if (nextRoundButtonText == null)
-                {
-                    nextRoundButtonText = nextRoundButton.GetComponentInChildren<Text>(true);
-                }
+                var promptGo = new GameObject("NextRoundPrompt", typeof(RectTransform));
+                promptGo.transform.SetParent(transform, false);
+                var rect = (RectTransform)promptGo.transform;
+                rect.anchorMin = new Vector2(0.5f, 1f);
+                rect.anchorMax = new Vector2(0.5f, 1f);
+                rect.pivot = new Vector2(0.5f, 1f);
+                rect.anchoredPosition = new Vector2(0f, -18f);
+                rect.sizeDelta = new Vector2(1000f, 52f);
 
-                return;
+                nextRoundPromptText = promptGo.AddComponent<Text>();
+                nextRoundPromptText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             }
 
-            var buttonGo = new GameObject("NextRoundButton", typeof(RectTransform));
-            buttonGo.transform.SetParent(transform, false);
-            var image = buttonGo.AddComponent<Image>();
-            image.color = new Color(0.16f, 0.42f, 0.24f, 0.95f);
-            nextRoundButton = buttonGo.AddComponent<Button>();
-            nextRoundButton.targetGraphic = image;
-            var rect = (RectTransform)buttonGo.transform;
-            rect.anchorMin = new Vector2(0.5f, 0.5f);
-            rect.anchorMax = new Vector2(0.5f, 0.5f);
-            rect.pivot = new Vector2(0.5f, 0.5f);
-            rect.anchoredPosition = new Vector2(0f, -80f);
-            rect.sizeDelta = new Vector2(360f, 68f);
-
-            var labelGo = new GameObject("Label", typeof(RectTransform));
-            labelGo.transform.SetParent(buttonGo.transform, false);
-            var labelRect = (RectTransform)labelGo.transform;
-            labelRect.anchorMin = Vector2.zero;
-            labelRect.anchorMax = Vector2.one;
-            labelRect.offsetMin = Vector2.zero;
-            labelRect.offsetMax = Vector2.zero;
-            nextRoundButtonText = labelGo.AddComponent<Text>();
-            nextRoundButtonText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            nextRoundButtonText.fontSize = 30;
-            nextRoundButtonText.color = Color.white;
-            nextRoundButtonText.alignment = TextAnchor.MiddleCenter;
-            nextRoundButtonText.raycastTarget = false;
-            nextRoundButton.onClick.AddListener(OnNextRoundClicked);
-            buttonGo.SetActive(false);
-        }
-
-        private void OnNextRoundClicked()
-        {
-            if (director != null)
+            nextRoundPromptText.fontSize = 34;
+            nextRoundPromptText.color = new Color(1f, 0.92f, 0.55f, 1f);
+            nextRoundPromptText.alignment = TextAnchor.MiddleCenter;
+            nextRoundPromptText.raycastTarget = false;
+            nextRoundPromptText.horizontalOverflow = HorizontalWrapMode.Overflow;
+            nextRoundPromptText.verticalOverflow = VerticalWrapMode.Overflow;
+            nextRoundPromptText.text = NextRoundPromptMessage;
+            if (nextRoundPromptText.GetComponent<Outline>() == null)
             {
-                director.RequestStartNextRound();
+                var outline = nextRoundPromptText.gameObject.AddComponent<Outline>();
+                outline.effectColor = new Color(0f, 0f, 0f, 0.85f);
+                outline.effectDistance = new Vector2(2f, -2f);
             }
+
+            nextRoundPromptText.gameObject.SetActive(false);
         }
 
         private void Update()
@@ -147,22 +131,13 @@ namespace ZombieDoomsday.Gameplay.Combat
                 }
             }
 
-            int buttonVisible = director.CanStartNextRound ? 1 : 0;
-            if (buttonVisible != cachedButtonVisible)
+            int promptVisible = director.CanStartNextRound ? 1 : 0;
+            if (promptVisible != cachedPromptVisible)
             {
-                cachedButtonVisible = buttonVisible;
-                if (nextRoundButton != null)
+                cachedPromptVisible = promptVisible;
+                if (nextRoundPromptText != null)
                 {
-                    nextRoundButton.gameObject.SetActive(buttonVisible == 1);
-                }
-            }
-
-            if (buttonVisible == 1 && round != cachedButtonRound)
-            {
-                cachedButtonRound = round;
-                if (nextRoundButtonText != null)
-                {
-                    nextRoundButtonText.text = "Start Round " + round;
+                    nextRoundPromptText.gameObject.SetActive(promptVisible == 1);
                 }
             }
 
@@ -352,7 +327,7 @@ namespace ZombieDoomsday.Gameplay.Combat
                 case Hint.Empty:
                     return "Press R to reload";
                 case Hint.Prepare:
-                    return "Click Start Round to begin";
+                    return string.Empty;
                 default:
                     return "";
             }

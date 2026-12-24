@@ -18,6 +18,7 @@ namespace ZombieDoomsday.Input
         public readonly bool InteractHeld;
         public readonly bool SwapPressed;
         public readonly bool PausePressed;
+        public readonly bool NextRoundPressed;
 
         public InputSnapshot(
             Vector2 move,
@@ -28,7 +29,8 @@ namespace ZombieDoomsday.Input
             bool interactPressed,
             bool interactHeld,
             bool swapPressed,
-            bool pausePressed)
+            bool pausePressed,
+            bool nextRoundPressed = false)
         {
             Move = move;
             AimWorld = aimWorld;
@@ -39,6 +41,7 @@ namespace ZombieDoomsday.Input
             InteractHeld = interactHeld;
             SwapPressed = swapPressed;
             PausePressed = pausePressed;
+            NextRoundPressed = nextRoundPressed;
         }
 
         public static InputSnapshot Empty => new InputSnapshot(Vector2.zero, Vector3.zero, false, false, false, false, false, false, false);

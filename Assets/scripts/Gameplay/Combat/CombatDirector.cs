@@ -187,8 +187,9 @@ namespace ZombieDoomsday.Gameplay.Combat
         }
 
         /// <summary>
-        /// HUD "Start Round" button entry: leaves the intermission rest phase and begins the
-        /// pending round. Refused while a round is running or the session is not Running.
+        /// Intermission prompt entry (Tab key / HUD "Press TAB to continue" text): leaves the
+        /// intermission rest phase and begins the pending round. Refused while a round is
+        /// running or the session is not Running.
         /// </summary>
         public bool RequestStartNextRound()
         {
@@ -318,6 +319,13 @@ namespace ZombieDoomsday.Gameplay.Combat
             float dt = root.Clock.DeltaTime;
             InputSnapshot input = root.CurrentInput;
 
+            // 0. Intermission prompt: Tab starts the pending round (the HUD top prompt says
+            //    "Press TAB to continue..." while roundFlow waits in intermission).
+            if (input.NextRoundPressed)
+            {
+                RequestStartNextRound();
+            }
+
             // 1. Player survival (invulnerability window / regen).
             player.Tick(dt);
 
@@ -398,7 +406,7 @@ namespace ZombieDoomsday.Gameplay.Combat
                 }
             }
 
-            // 9. Rounds and spawning (intermission waits for RequestStartNextRound from the HUD button).
+            // 9. Rounds and spawning (intermission waits for Tab / RequestStartNextRound).
             int spawnCount = roundFlow.RequestSpawns(dt);
             for (int i = 0; i < spawnCount; i++)
             {

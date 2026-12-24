@@ -19,6 +19,7 @@ namespace ZombieDoomsday.EditModeTests
                 true,
                 true,
                 true,
+                true,
                 true);
         }
 
@@ -35,6 +36,7 @@ namespace ZombieDoomsday.EditModeTests
             Assert.IsTrue(gated.InteractHeld);
             Assert.IsTrue(gated.SwapPressed);
             Assert.IsTrue(gated.PausePressed);
+            Assert.IsTrue(gated.NextRoundPressed, "Tab start-round press passes through while running");
         }
 
         [Test]
@@ -49,6 +51,7 @@ namespace ZombieDoomsday.EditModeTests
             Assert.IsFalse(gated.InteractPressed);
             Assert.IsFalse(gated.InteractHeld);
             Assert.IsFalse(gated.SwapPressed);
+            Assert.IsFalse(gated.NextRoundPressed, "next-round key must be gated while paused");
             Assert.IsTrue(gated.PausePressed, "pause key must survive the gate");
         }
 
@@ -59,6 +62,7 @@ namespace ZombieDoomsday.EditModeTests
 
             Assert.AreEqual(Vector2.zero, gated.Move);
             Assert.IsFalse(gated.FireHeld);
+            Assert.IsFalse(gated.NextRoundPressed);
             Assert.AreEqual(Raw().AimWorld, gated.AimWorld, "aim point is inert data and may pass through");
         }
     }

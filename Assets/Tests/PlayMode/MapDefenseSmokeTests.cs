@@ -62,7 +62,7 @@ namespace ZombieDoomsday.PlayModeTests
             Assert.AreEqual(6, director.GetHatchBoards("hatch_b_1"));
             Assert.AreEqual(6, director.GetHatchBoards("hatch_b_2"));
 
-            // Intermission waits for the Start Round button; eligible hatches are snapshotted at round start.
+            // Intermission waits for the Tab prompt; eligible hatches are snapshotted at round start.
             Assert.AreEqual(RoundPhase.Intermission, director.RoundPhaseState, "round 1 starts in intermission");
             Assert.AreEqual(0, director.EligibleHatches.Count, "no eligible hatches before the round starts");
             Assert.IsTrue(director.RequestStartNextRound(), "start round 1");

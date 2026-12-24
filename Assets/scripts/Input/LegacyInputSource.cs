@@ -22,6 +22,7 @@ namespace ZombieDoomsday.Input
         private bool prevInteract;
         private bool prevSwap;
         private bool prevPause;
+        private bool prevNextRound;
 
         public LegacyInputSource(InputConfigAsset config, Camera camera, Func<bool> pointerOverUi)
         {
@@ -47,6 +48,7 @@ namespace ZombieDoomsday.Input
             bool interact = Input.GetKey(config.InteractKey);
             bool swap = Input.GetKey(config.SwapKey);
             bool pause = Input.GetKey(config.PauseKey);
+            bool nextRound = Input.GetKey(config.NextRoundKey);
 
             float horizontal = (Input.GetKey(config.MoveRight) ? 1f : 0f) - (Input.GetKey(config.MoveLeft) ? 1f : 0f);
             float vertical = (Input.GetKey(config.MoveUp) ? 1f : 0f) - (Input.GetKey(config.MoveDown) ? 1f : 0f);
@@ -63,13 +65,15 @@ namespace ZombieDoomsday.Input
                 interact && !prevInteract,
                 interact,
                 swap && !prevSwap,
-                pause && !prevPause);
+                pause && !prevPause,
+                nextRound && !prevNextRound);
 
             prevFire = fire;
             prevReload = reload;
             prevInteract = interact;
             prevSwap = swap;
             prevPause = pause;
+            prevNextRound = nextRound;
 
             return InputSnapshotGate.Apply(raw, phase);
         }

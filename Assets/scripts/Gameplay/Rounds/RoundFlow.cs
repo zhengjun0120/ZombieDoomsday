@@ -12,7 +12,7 @@ namespace ZombieDoomsday.Gameplay.Rounds
     /// <summary>
     /// Round state machine: Intermission (also before round 1) -> Combat -> cleared -> next
     /// round Intermission. Intermission is a rest phase that never auto-advances: the next
-    /// round starts only when StartNextRound() is requested (HUD "Start Round" button).
+    /// round starts only when StartNextRound() is requested (Tab key / HUD top prompt).
     /// Alive counting is fed by the director on spawn and on one-shot zombie death; clear is
     /// detected only when every configured zombie has spawned and none is alive. Beyond the
     /// configured table the last row is reused.
@@ -60,7 +60,7 @@ namespace ZombieDoomsday.Gameplay.Rounds
 
         /// <summary>
         /// Intermission only: leaves the rest phase and begins the pending round. Driven by
-        /// the HUD "Start Round" button; returns false while a round is already in combat.
+        /// the Tab key / HUD prompt; returns false while a round is already in combat.
         /// </summary>
         public bool StartNextRound()
         {

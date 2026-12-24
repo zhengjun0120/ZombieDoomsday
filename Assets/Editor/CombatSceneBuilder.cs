@@ -902,6 +902,26 @@ namespace ZombieDoomsday.EditorTools
             toastRect.anchoredPosition = new Vector2(0f, -160f);
             toastRect.sizeDelta = new Vector2(800f, 40f);
 
+            // Top-of-screen Tab prompt shown during intermission.
+            var nextRoundPromptGo = new GameObject("NextRoundPrompt");
+            nextRoundPromptGo.transform.SetParent(combatHudGo.transform, false);
+            var nextRoundPromptText = nextRoundPromptGo.AddComponent<Text>();
+            nextRoundPromptText.font = font;
+            nextRoundPromptText.fontSize = 34;
+            nextRoundPromptText.color = new Color(1f, 0.92f, 0.55f, 1f);
+            nextRoundPromptText.alignment = TextAnchor.MiddleCenter;
+            nextRoundPromptText.raycastTarget = false;
+            nextRoundPromptText.text = "Press TAB to continue to the next round";
+            var nextRoundPromptRect = nextRoundPromptText.rectTransform;
+            nextRoundPromptRect.anchorMin = new Vector2(0.5f, 1f);
+            nextRoundPromptRect.anchorMax = new Vector2(0.5f, 1f);
+            nextRoundPromptRect.pivot = new Vector2(0.5f, 1f);
+            nextRoundPromptRect.anchoredPosition = new Vector2(0f, -18f);
+            nextRoundPromptRect.sizeDelta = new Vector2(1000f, 52f);
+            var nextRoundPromptOutline = nextRoundPromptGo.AddComponent<Outline>();
+            nextRoundPromptOutline.effectColor = new Color(0f, 0f, 0f, 0.85f);
+            nextRoundPromptOutline.effectDistance = new Vector2(2f, -2f);
+
             combatSerialized.FindProperty("roundText").objectReferenceValue = roundText;
             combatSerialized.FindProperty("healthText").objectReferenceValue = healthText;
             combatSerialized.FindProperty("weaponText").objectReferenceValue = weaponText;
@@ -912,6 +932,7 @@ namespace ZombieDoomsday.EditorTools
             combatSerialized.FindProperty("promptText").objectReferenceValue = promptText;
             combatSerialized.FindProperty("hintText").objectReferenceValue = hintText;
             combatSerialized.FindProperty("toastText").objectReferenceValue = toastText;
+            combatSerialized.FindProperty("nextRoundPromptText").objectReferenceValue = nextRoundPromptText;
             combatSerialized.ApplyModifiedPropertiesWithoutUndo();
 
             // Map tiles, doors and spawn hatches are ordinary scene objects created above;
