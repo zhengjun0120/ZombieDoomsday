@@ -18,7 +18,7 @@ namespace ZombieDoomsday.Gameplay.Player
     /// </summary>
     public sealed class PlayerSurvival
     {
-        private readonly PlayerDefinition definition;
+        private PlayerDefinition definition;
         private readonly StatBlock stats;
         private readonly Func<bool> tryRevive;
         private readonly float reviveInvulnerabilitySeconds;
@@ -54,6 +54,27 @@ namespace ZombieDoomsday.Gameplay.Player
         public float RegenDelay => definition.RegenDelay;
         public float RegenPerSecond => definition.RegenPerSecond;
         public float BaseMoveSpeed => definition.MoveSpeed;
+
+        /// <summary>
+        /// Live tuning entry (editor Inspector): swaps the base definition while keeping the
+        /// run state. Max health follows the stat block; current health is clamped when the
+        /// new max is lower and otherwise left for regeneration to fill.
+        /// </summary>
+        public void UpdateDefinition(PlayerDefinition value)
+        {
+            definition = value;
+            ClampHealthToMax();
+        }
+
+        /// <summary>Keeps current health within the (possibly lowered) max health after tuning.</summary>
+        public void ClampHealthToMax()
+        {
+            float max = MaxHealth;
+            if (Health > max)
+            {
+                Health = max;
+            }
+        }
 
         public void Reset()
         {
@@ -117,9 +138,9 @@ namespace ZombieDoomsday.Gameplay.Player
             }
 
             TimeSinceDamage += deltaTime;
-            if (TimeSinceDamage >= definition.RegenDelay && Health < MaxHealth)
+            if (TimeSinceDamage >= RegenDelay && Health < MaxHealth)
             {
-                Health = Math.Min(MaxHealth, Health + definition.RegenPerSecond * deltaTime);
+                Health = Math.Min(MaxHealth, Health + RegenPerSecond * deltaTime);
             }
         }
     }

@@ -6,6 +6,7 @@ namespace ZombieDoomsday.EditorTools
     using UnityEditor.SceneManagement;
     using UnityEngine;
     using ZombieDoomsday.Gameplay.Interaction;
+    using ZombieDoomsday.Gameplay.Map;
 
     /// <summary>
     /// Scene menu helpers for the object-based map: creates a standalone door object
@@ -55,7 +56,53 @@ namespace ZombieDoomsday.EditorTools
             Undo.RegisterCreatedObjectUndo(view.gameObject, "Create spawn hatch object");
             EditorSceneManager.MarkSceneDirty(view.gameObject.scene);
             Selection.activeGameObject = view.gameObject;
-            Debug.Log("[Map] spawn hatch object created: " + id + " at exit cell (" + exitCell.x + "," + exitCell.y + "). Set Linked Door in the Inspector to require a door (empty = available from round 1).");
+            Debug.Log("[Map] spawn hatch object created: " + id + " at exit cell (" + exitCell.x + "," + exitCell.y + "). Move its SpawnPoint child to choose where zombies spawn; set Linked Door in the Inspector to require a door (empty = available from round 1).");
+        }
+
+        /// <summary>
+        /// Adds a "SpawnPoint" child to every SpawnHatchView in the scene that has none yet
+        /// (at the default outward anchor) and wires the SpawnPoint field. Existing hatch
+        /// objects then keep working without the implicit fallback position.
+        /// </summary>
+        [MenuItem("ZombieDoomsday/Combat/Add SpawnPoint Child To Hatches")]
+        public static void AddSpawnPointsToHatches()
+        {
+            SpawnHatchView[] hatches = Object.FindObjectsOfType<SpawnHatchView>();
+            int added = 0;
+            for (int i = 0; i < hatches.Length; i++)
+            {
+                SpawnHatchView view = hatches[i];
+                if (view == null || view.SpawnPoint != null)
+                {
+                    continue;
+                }
+
+                Transform existing = view.transform.Find("SpawnPoint");
+                if (existing == null)
+                {
+                    var exitCell = new Vector2Int(Mathf.FloorToInt(view.transform.position.x), Mathf.FloorToInt(view.transform.position.y));
+                    Vector2Int outward = CombatSceneBuilder.ResolveHatchOutwardForEditing(exitCell);
+                    Vector2 spawn = MapLayout.DefaultHatchSpawn(exitCell, outward);
+                    var spawnGo = new GameObject("SpawnPoint");
+                    spawnGo.transform.SetParent(view.transform, false);
+                    spawnGo.transform.position = new Vector3(spawn.x, spawn.y, 0f);
+                    Undo.RegisterCreatedObjectUndo(spawnGo, "Add SpawnPoint child");
+                    existing = spawnGo.transform;
+                }
+
+                var serialized = new SerializedObject(view);
+                serialized.FindProperty("spawnPoint").objectReferenceValue = existing;
+                serialized.ApplyModifiedProperties();
+                EditorUtility.SetDirty(view);
+                if (view.gameObject.scene.IsValid())
+                {
+                    EditorSceneManager.MarkSceneDirty(view.gameObject.scene);
+                }
+
+                added++;
+            }
+
+            Debug.Log("[Map] SpawnPoint child added/wired for " + added + " hatch object(s) (out of " + hatches.Length + "). Move each SpawnPoint to choose where zombies appear.");
         }
 
         private static HashSet<string> CollectIds<T>(System.Func<T, string> getId) where T : Component

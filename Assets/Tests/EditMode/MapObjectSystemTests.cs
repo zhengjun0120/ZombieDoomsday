@@ -3,6 +3,7 @@ namespace ZombieDoomsday.EditModeTests
 {
     using System.Collections.Generic;
     using NUnit.Framework;
+    using UnityEditor;
     using UnityEngine;
     using ZombieDoomsday.Core.Events;
     using ZombieDoomsday.Gameplay.Boards;
@@ -264,6 +265,36 @@ namespace ZombieDoomsday.EditModeTests
             system.BeginSession(nav, transactions, wallet, rewards, bus);
 
             Assert.IsFalse(system.IsHatchUnlocked("hatch_far"), "out-of-grid hatch is never eligible");
+        }
+
+        [Test]
+        public void SpawnPointChild_OverridesSpawnPosition_AndTearSide()
+        {
+            SpawnHatchView hatch = MakeHatch("hatch_a_1", null, new Vector2Int(-13, 2));
+            var markerGo = new GameObject("SpawnPoint");
+            spawned.Add(markerGo);
+            markerGo.transform.SetParent(hatch.transform, false);
+            markerGo.transform.position = new Vector3(-12.5f, 5.5f, 0f);
+            var serialized = new SerializedObject(hatch);
+            serialized.FindProperty("spawnPoint").objectReferenceValue = markerGo.transform;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+
+            List<DoorView> doors;
+            List<SpawnHatchView> hatches;
+            MapObjectSystem system = Discovered(out doors, out hatches);
+
+            var wallet = new EconomyWallet();
+            var transactions = new TransactionService(wallet);
+            var rewards = new RewardService(wallet);
+            var bus = new EventBus();
+            NavigationGrid nav = MakeNav(false);
+            system.BeginSession(nav, transactions, wallet, rewards, bus);
+
+            HatchDefinition definition = system.HatchDefinitions[0];
+            Assert.AreEqual(-12.5f, definition.SpawnPosition.x, 0.0001f, "spawn follows the SpawnPoint child");
+            Assert.AreEqual(5.5f, definition.SpawnPosition.y, 0.0001f);
+            Assert.AreEqual(-12.5f, definition.TearPosition.x, 0.0001f, "tear spot stays on the exit-cell axis toward the spawn side");
+            Assert.AreEqual(3.8f, definition.TearPosition.y, 0.0001f, "tear spot is 1.3 cells from the exit centre toward the spawn marker");
         }
     }
 }

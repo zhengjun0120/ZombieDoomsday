@@ -134,11 +134,33 @@ namespace ZombieDoomsday.Gameplay.Combat
         }
 
         /// <summary>
-        /// Outward direction for a hatch exit cell: away from an adjacent painted floor cell;
-        /// falls back to the built-in room layout, then to the west.
+        /// Outward direction for a hatch exit cell: away from the adjacent room / floor cell.
+        /// Both sides of a wall may be painted floor (room on one side, spawn pocket on the
+        /// other), so a fixed-room neighbour is resolved first; for hand-painted rooms the
+        /// first adjacent floor cell decides, then the built-in layout, then west.
         /// </summary>
         public Vector2Int ResolveHatchOutward(Vector2Int exitWorldCell)
         {
+            if (MapLayout.IsRoomCell(exitWorldCell.x + 1, exitWorldCell.y))
+            {
+                return new Vector2Int(-1, 0);
+            }
+
+            if (MapLayout.IsRoomCell(exitWorldCell.x - 1, exitWorldCell.y))
+            {
+                return new Vector2Int(1, 0);
+            }
+
+            if (MapLayout.IsRoomCell(exitWorldCell.x, exitWorldCell.y + 1))
+            {
+                return new Vector2Int(0, -1);
+            }
+
+            if (MapLayout.IsRoomCell(exitWorldCell.x, exitWorldCell.y - 1))
+            {
+                return new Vector2Int(0, 1);
+            }
+
             if (Valid)
             {
                 if (HasFloor(exitWorldCell.x + 1, exitWorldCell.y))

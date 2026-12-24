@@ -206,6 +206,36 @@ namespace ZombieDoomsday.Gameplay.Map
                     ? tiles.ResolveHatchOutward(exitWorld)
                     : FallbackOutward(exitWorld);
 
+                // A SpawnPoint child marker overrides where zombies appear and (by its
+                // direction from the exit cell) which side they approach and tear from.
+                Vector2 spawnPosition = MapLayout.DefaultHatchSpawn(exitWorld, outward);
+                Vector2 tearPosition = MapLayout.DefaultHatchTear(exitWorld, outward);
+                Vector2? markerPosition = view.SpawnPointWorldPosition;
+                if (markerPosition.HasValue)
+                {
+                    spawnPosition = markerPosition.Value;
+                    Vector2 fromExit = spawnPosition - MapLayout.HatchCellCenter(exitWorld);
+                    if (fromExit.sqrMagnitude > 0.0001f)
+                    {
+                        outward = Mathf.Abs(fromExit.x) >= Mathf.Abs(fromExit.y)
+                            ? new Vector2Int(fromExit.x >= 0f ? 1 : -1, 0)
+                            : new Vector2Int(0, fromExit.y >= 0f ? 1 : -1);
+                        tearPosition = MapLayout.DefaultHatchTear(exitWorld, outward);
+                    }
+
+                    if (tiles != null && tiles.Valid)
+                    {
+                        int spawnCellX = Mathf.FloorToInt(spawnPosition.x);
+                        int spawnCellY = Mathf.FloorToInt(spawnPosition.y);
+                        if (!tiles.HasFloor(spawnCellX, spawnCellY))
+                        {
+                            GameLog.Warning(
+                                GameLog.Config,
+                                "hatch '" + id + "' SpawnPoint cell (" + spawnCellX + "," + spawnCellY + ") has no floor tile; zombies start there and walk to the nearest walkable cell");
+                        }
+                    }
+                }
+
                 DoorRecord linkedDoor = null;
                 DoorView linkedView = view.LinkedDoor;
                 if (linkedView != null && !doorByView.TryGetValue(linkedView, out linkedDoor))
@@ -228,8 +258,8 @@ namespace ZombieDoomsday.Gameplay.Map
                     LinkedDoor = linkedDoor,
                     ExitWorldCell = exitWorld,
                     Outward = outward,
-                    SpawnPosition = MapLayout.DefaultHatchSpawn(exitWorld, outward),
-                    TearPosition = MapLayout.DefaultHatchTear(exitWorld, outward)
+                    SpawnPosition = spawnPosition,
+                    TearPosition = tearPosition
                 };
                 hatchRecords.Add(record);
                 hatchesById[id] = record;

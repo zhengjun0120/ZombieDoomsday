@@ -15,6 +15,8 @@ namespace ZombieDoomsday.Gameplay.Interaction
         [SerializeField] private string hatchId = "";
         [Tooltip("Door object that unlocks this hatch when opened. Leave empty for available from round 1.")]
         [SerializeField] private DoorView linkedDoor;
+        [Tooltip("Child object marker (SpawnPoint): zombies spawn at this child's world position. Leave empty to use the default anchor two cells outward from the hatch.")]
+        [SerializeField] private Transform spawnPoint;
         [SerializeField] private int maxBoards = 6;
         [SerializeField] private float tearSecondsPerPlank = 2.5f;
         [SerializeField] private float repairSecondsPerPlank = 1.5f;
@@ -39,6 +41,10 @@ namespace ZombieDoomsday.Gameplay.Interaction
         public float TearSecondsPerPlank => tearSecondsPerPlank;
         public float RepairSecondsPerPlank => repairSecondsPerPlank;
         public int RepairScore => repairScore;
+
+        /// <summary>Optional child marker (normally named "SpawnPoint") whose world position is the zombie spawn point.</summary>
+        public Transform SpawnPoint => spawnPoint;
+        public Vector2? SpawnPointWorldPosition => spawnPoint != null ? (Vector2)spawnPoint.position : (Vector2?)null;
 
         /// <summary>Blocking volume placed on the hatch cell; disabled while the boards are torn open.</summary>
         public Collider2D BlockerCollider => boardBlockerCollider;
@@ -204,10 +210,12 @@ namespace ZombieDoomsday.Gameplay.Interaction
             Collider2D blocker,
             Sprite closed,
             Sprite open,
-            float radius)
+            float radius,
+            Transform spawnMarker = null)
         {
             hatchId = id ?? string.Empty;
             linkedDoor = unlocksWhenDoorOpens;
+            spawnPoint = spawnMarker;
             maxBoards = boards < 0 ? 0 : boards;
             tearSecondsPerPlank = tearSeconds;
             repairSecondsPerPlank = repairSeconds;
@@ -230,6 +238,18 @@ namespace ZombieDoomsday.Gameplay.Interaction
         private void Awake()
         {
             InitializeVisuals();
+        }
+
+        private void OnDrawGizmosSelected()
+        {
+            if (spawnPoint == null)
+            {
+                return;
+            }
+
+            Gizmos.color = new Color(1f, 0.45f, 0.1f, 0.9f);
+            Gizmos.DrawWireSphere(spawnPoint.position, 0.28f);
+            Gizmos.DrawLine(transform.position, spawnPoint.position);
         }
 
         private void InitializeVisuals()

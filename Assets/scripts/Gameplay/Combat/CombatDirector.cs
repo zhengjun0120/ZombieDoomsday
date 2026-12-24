@@ -72,6 +72,9 @@ namespace ZombieDoomsday.Gameplay.Combat
         [SerializeField] private MysteryBoxView mysteryBoxView;
         [SerializeField] private DropView dropPrefab;
 
+        [Header("Camera (optional; created at runtime when empty)")]
+        [SerializeField] private CameraFollow2D cameraFollow;
+
         private sealed class ActiveDrop
         {
             public DropView View;
@@ -164,6 +167,10 @@ namespace ZombieDoomsday.Gameplay.Combat
         public int ActiveDropCount => activeDrops.Count;
         public string ToastText => toastText ?? string.Empty;
 
+        /// <summary>Player base attributes currently in use (reloaded from PlayerConfig).</summary>
+        public PlayerDefinition PlayerBaseDefinition => playerDef;
+        public CameraFollow2D CameraFollow => cameraFollow;
+
         public bool IsHatchUnlocked(string hatchId)
         {
             return mapObjects != null && mapObjects.IsHatchUnlocked(hatchId);
@@ -196,6 +203,46 @@ namespace ZombieDoomsday.Gameplay.Combat
         public bool OwnsDrink(string drinkId)
         {
             return drinks != null && drinks.Owns(drinkId);
+        }
+
+        /// <summary>
+        /// Editor Inspector entry (PlayerConfig panel): re-reads PlayerConfig and applies the
+        /// new base attributes to the running player immediately (max health, move speed,
+        /// regeneration), keeping the run state. Also picked up automatically at Ctrl+R.
+        /// </summary>
+        public void ReloadPlayerConfig()
+        {
+            if (playerConfig == null)
+            {
+                return;
+            }
+
+            playerDef = playerConfig.ToDefinition();
+            if (player != null)
+            {
+                player.UpdateDefinition(playerDef);
+            }
+        }
+
+        private void EnsureCameraFollow()
+        {
+            if (cameraFollow == null)
+            {
+                Camera main = Camera.main;
+                if (main != null)
+                {
+                    cameraFollow = main.GetComponent<CameraFollow2D>();
+                    if (cameraFollow == null)
+                    {
+                        cameraFollow = main.gameObject.AddComponent<CameraFollow2D>();
+                    }
+                }
+            }
+
+            if (cameraFollow != null)
+            {
+                cameraFollow.FollowEnabled = true;
+            }
         }
 
         private void Awake()
@@ -234,6 +281,8 @@ namespace ZombieDoomsday.Gameplay.Combat
                 enabled = false;
                 return;
             }
+
+            EnsureCameraFollow();
 
             subscriptions.Add(bus.Subscribe<SessionCleanedUp>(_ => Teardown()));
             subscriptions.Add(bus.Subscribe<SessionStarted>(_ => BeginRun()));
@@ -437,6 +486,9 @@ namespace ZombieDoomsday.Gameplay.Combat
                 return;
             }
 
+            // Re-read PlayerConfig every run so Inspector edits (and Ctrl+R) always use the
+            // latest base attributes.
+            playerDef = playerConfig.ToDefinition();
             playerStats = new StatBlock();
             inventory = new WeaponInventory(2);
             weaponStats = new WeaponStatService(inventory, playerStats);
@@ -513,6 +565,11 @@ namespace ZombieDoomsday.Gameplay.Combat
             }
 
             runActive = true;
+            if (cameraFollow != null)
+            {
+                cameraFollow.SnapToFocus();
+            }
+
             roundFlow.StartNewSession();
         }
 

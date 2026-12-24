@@ -643,10 +643,40 @@ namespace ZombieDoomsday.EditorTools
             }
 
             var view = hatchGo.AddComponent<SpawnHatchView>();
+
+            // Child marker that tells the runtime where zombies appear (and which side they
+            // approach from). Move this object in the scene to choose the spawn spot.
+            Vector2Int outward = ResolveHatchOutwardForEditing(exitWorldCell);
+            Vector2 spawnCenter = MapLayout.DefaultHatchSpawn(exitWorldCell, outward);
+            var spawnPointGo = new GameObject("SpawnPoint");
+            spawnPointGo.transform.SetParent(hatchGo.transform, false);
+            spawnPointGo.transform.position = new Vector3(spawnCenter.x, spawnCenter.y, 0f);
+
             view.Configure(
                 id, linkedDoor, maxBoards, tearSeconds, repairSeconds, repairScore,
-                renderer, plankRenderers, blockerCollider, closedSprite, openSprite, interactionRadius);
+                renderer, plankRenderers, blockerCollider, closedSprite, openSprite, interactionRadius, spawnPointGo.transform);
             return view;
+        }
+
+        /// <summary>
+        /// Outward direction for a hatch exit cell while editing: prefers fixed-room
+        /// geometry, then adjacent painted floor tiles in the active scene, then west.
+        /// </summary>
+        internal static Vector2Int ResolveHatchOutwardForEditing(Vector2Int exitWorldCell)
+        {
+            MapSceneTiles tiles = MapSceneTiles.Capture();
+            if (tiles != null && tiles.Valid)
+            {
+                return tiles.ResolveHatchOutward(exitWorldCell);
+            }
+
+            Vector2Int outward;
+            if (MapLayout.TryGetHatchOutward(exitWorldCell, out outward))
+            {
+                return outward;
+            }
+
+            return Vector2Int.left;
         }
 
         /// <summary>Seed map objects: one A→B door and four hatches (b hatches linked to the door).</summary>
@@ -681,9 +711,6 @@ namespace ZombieDoomsday.EditorTools
             EnsureFolder(PrefabFolder);
 
             var go = new GameObject("Zombie");
-            var renderer = go.AddComponent<SpriteRenderer>();
-            renderer.sprite = walkSprites[0];
-            renderer.sortingOrder = 9;
 
             var body = go.AddComponent<Rigidbody2D>();
             body.gravityScale = 0f;
@@ -693,10 +720,19 @@ namespace ZombieDoomsday.EditorTools
             var collider = go.AddComponent<CircleCollider2D>();
             collider.radius = 0.32f;
 
+            // Sprite lives on a child "Visual" so facing rotation never touches the
+            // interpolated Rigidbody2D root (same pattern as the player).
+            var visualGo = new GameObject("Visual");
+            visualGo.transform.SetParent(go.transform, false);
+            var renderer = visualGo.AddComponent<SpriteRenderer>();
+            renderer.sprite = walkSprites[0];
+            renderer.sortingOrder = 9;
+
             var view = go.AddComponent<ZombieView>();
             var serialized = new SerializedObject(view);
             serialized.FindProperty("body").objectReferenceValue = body;
             serialized.FindProperty("spriteRenderer").objectReferenceValue = renderer;
+            serialized.FindProperty("visualRoot").objectReferenceValue = visualGo.transform;
             SetSpriteArray(serialized.FindProperty("walkSprites"), walkSprites);
             SetSpriteArray(serialized.FindProperty("attackSprites"), attackSprites);
             serialized.ApplyModifiedPropertiesWithoutUndo();
@@ -777,12 +813,13 @@ namespace ZombieDoomsday.EditorTools
 
             var cameraGo = new GameObject("Main Camera");
             cameraGo.tag = "MainCamera";
-            cameraGo.transform.position = new Vector3(7.5f, -0.5f, -10f);
+            cameraGo.transform.position = new Vector3(0f, 0f, -10f);
             var camera = cameraGo.AddComponent<Camera>();
             camera.orthographic = true;
-            camera.orthographicSize = 14f;
+            camera.orthographicSize = 9f;
             camera.clearFlags = CameraClearFlags.SolidColor;
             camera.backgroundColor = new Color(0.08f, 0.09f, 0.12f, 1f);
+            cameraGo.AddComponent<CameraFollow2D>();
 
             // Base map tiles + standalone door / spawn hatch scene objects.
             BuildMapTiles(inputs.floorTile, inputs.wallTile);
