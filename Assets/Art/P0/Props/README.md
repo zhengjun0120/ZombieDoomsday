@@ -57,7 +57,7 @@
 - `Assets/Scenes/MapDefenseArtPreview.unity`：第四批美术的静态预览场景，未加入 Build Settings。
 - 按手册 4.2 的两区布局用 `tile_lobby` / `tile_storage` 瓦片搭出 A/B 区域，放了门（开启态）、4 个出怪口（木板 6/3/0/0 块）、B 区武器购买点和 P0 角色比例参考。
 - 地图下方有一条素材展示条：门关闭/开启、出怪口关闭/开启、完整/破损木板、购买点、`spawn_hatch_glow` 2 帧、修板/拆板 VFX 各 3 帧。
-- 场景使用 `Assets/Art/P0/Props/PreviewTiles/` 下的 28 个 Tile 资产（每区 14 片）；这些 Tile 目前只服务预览，正式接入按 `CombatSceneBuilder` 的实现决定。
+- 场景使用 `Assets/Art/P0/Props/PreviewTiles/` 下的 28 个 Tile 资产（每区 14 片）；初始这些 Tile 只服务预览。2026-12-25 起 `Combat` 场景新增的木地板 D1/D2 两个分区直接复用 `StorageTile_0..2` 作为地面，这 3 个 Tile 已进入运行期地图；其余 25 个仍只服务预览。
 
 ## 第四批使用说明
 

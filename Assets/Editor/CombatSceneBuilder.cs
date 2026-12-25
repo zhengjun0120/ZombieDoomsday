@@ -1213,8 +1213,12 @@ namespace ZombieDoomsday.EditorTools
                 drinkViewsProp.GetArrayElementAtIndex(d).objectReferenceValue = drinkViews[d];
             }
 
-            directorSerialized.FindProperty("upgradeStationView").objectReferenceValue = upgradeStationView;
-            directorSerialized.FindProperty("mysteryBoxView").objectReferenceValue = mysteryBoxView;
+            var upgradeViewsProp = directorSerialized.FindProperty("upgradeStationViews");
+            upgradeViewsProp.arraySize = 1;
+            upgradeViewsProp.GetArrayElementAtIndex(0).objectReferenceValue = upgradeStationView;
+            var mysteryViewsProp = directorSerialized.FindProperty("mysteryBoxViews");
+            mysteryViewsProp.arraySize = 1;
+            mysteryViewsProp.GetArrayElementAtIndex(0).objectReferenceValue = mysteryBoxView;
             directorSerialized.FindProperty("dropPrefab").objectReferenceValue = inputs.dropPrefab;
 
             directorSerialized.ApplyModifiedPropertiesWithoutUndo();
