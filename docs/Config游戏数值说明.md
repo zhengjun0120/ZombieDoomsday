@@ -80,6 +80,7 @@
 - **理论 DPS（不含换弹/饮料/强化）= damage ÷ fireInterval**：手枪 `20 ÷ 0.2 = 100.0 HP/s`；步枪 `25 ÷ 0.12 ≈ 208.33 HP/s`。
 - **弹道最大射程 ≈ bulletSpeed × bulletLifetimeSeconds**：手枪 `20×1 = 20` 单位；步枪 `24×1.2 = 28.8` 单位。
 - **备弹总输出（未计增益/换弹）= (magazineSize + reserveAmmo) × damage**：手枪 `72×20 = 1440`；步枪 `144×25 = 3600`。
+- **换弹规则**：无手动换弹键（原 R 键及对应输入已移除）。**弹匣打空（射出最后一发）后自动开始换弹**，耗时 `reloadSeconds`（受换弹饮料等修改），换弹完成后从备弹补满弹匣；换弹期间不能开火。切枪会取消进行中的换弹，切回后再次开火会自动开始换弹；备弹为 0 时不换弹，空仓开火返回 Empty（HUD 仅显示无弹药提示）。无限子弹（掉落增益）不消耗弹药，因此不会触发换弹。
 
 ---
 
@@ -287,13 +288,12 @@
 | `moveLeft` | 97 | A |
 | `moveRight` | 100 | D |
 | `fireKey` | 323 | 鼠标左键（Mouse0） |
-| `reloadKey` | 114 | R |
 | `interactKey` | 101 | E（含按住修木板） |
 | `swapKey` | 113 | Q |
 | `pauseKey` | 27 | Esc |
 | `nextRoundKey` | 9 | Tab（停歇时开始下一回合） |
 
-口径：旧版 Input Manager（`activeInputHandler: 0`），`LegacyInputSource` 每帧读取这些配置；暂停时除 `pauseKey` 外输入被门控清零（`nextRoundKey` 在非 Running 阶段也无效）。
+口径：旧版 Input Manager（`activeInputHandler: 0`），`LegacyInputSource` 每帧读取这些配置；暂停时除 `pauseKey` 外输入被门控清零（`nextRoundKey` 在非 Running 阶段也无效）。**原 `reloadKey`（R 键手动换弹）已移除**：输入快照中的 `ReloadPressed` 仅保留为恒 false 的兼容成员（供未改动的 P0 原型脚本编译），主流程不再读取 R 键，武器改为弹匣打空后自动换弹。
 
 ---
 
@@ -320,18 +320,19 @@
 
 ## 13. HUD 文案配置：`HudTextConfig.asset`（非数值）
 
-`configId = hud.text`，共 **55 条文本模板**，不含游戏数值，用于统一修改界面文字（详见第四批手册附录 B / HUD Text Panel）：
+`configId = hud.text`，共 **60 条文本模板**（2026-12-25 新增主界面/暂停菜单 7 条；HUD 布局改版见 `docs/UI系统设计.md`），不含游戏数值，用于统一修改界面文字（详见第四批手册附录 B / HUD Text Panel）：
 
 | 分组 | 条数 | 内容 |
 | --- | --- | --- |
 | Round / Status | 7 | 回合（战斗/间歇）、顶部 Tab 提示、HP、Score、Gold、Revives |
 | Weapon / Buffs | 7 | 武器行格式、Reloading/DEV/MYST 后缀、双倍伤害/无限弹药、分隔符 |
-| Hints | 5 | 死亡、换弹中、无弹药、按 R 换弹、间歇提示 |
+| Hints | 3 | 死亡、无弹药（弹匣与备弹皆空）、间歇提示（换弹中/按 R 换弹提示已随自动换弹移除） |
+| Menus | 7 | 主界面标题与开始/退出按钮、暂停菜单标题与回到首页/重新开始按钮、继续提示 |
 | Interaction Prompts | 20 | 武器购买/补弹/强化、修木板、饮料（含次数后缀）、神秘箱等提示 |
 | Toasts | 13 | 复活、饮料、升级、神秘箱、掉落增益、弹药补满等浮动提示 |
 | Debug HUD | 3 | 左上角阶段文本与暂停/运行操作提示 |
 
-口径：`{0}`、`{1}`… 为实时值占位符（各字段 Tooltip 有说明）；字段留空=内置英文默认；非法模板也会安全回退默认；`Reset All To Defaults` 恢复全部默认；Play 中修改即时生效（Revision 触发 HUD 重建）。中文文案需给场景 Text 换中文字体（`LegacyRuntime.ttf` 不含中文字形）。
+口径：`{0}`、`{1}`… 为实时值占位符（各字段 Tooltip 有说明）；字段留空=内置默认；非法模板也会安全回退默认；`Reset All To Defaults` 恢复全部默认；Play 中修改即时生效（Revision 触发 HUD / 菜单重建）。新 HUD 顶部居中战斗显示 `roundFormat`（`第{0}天`），间歇显示 `nextRoundPrompt`（`按下TAB迎接第{0}天`，`{0}`=即将开始的天的编号）。新 UI 中文使用运行时系统动态字体（`UiFonts`，微软雅黑等），不再依赖 `LegacyRuntime.ttf`；无中文字体的机器会回退且可能缺字。
 
 ---
 

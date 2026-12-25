@@ -15,13 +15,13 @@ namespace ZombieDoomsday.Gameplay.Combat
     public sealed class HudTextConfigAsset : RuntimeConfigAsset
     {
         // ---- Combat HUD: round / status ----------------------------------------
-        public const string DefaultRoundFormat = "Round {0}";
+        public const string DefaultRoundFormat = "第{0}天";
         public const string DefaultRoundIntermissionFormat = "Round {0}  (intermission)";
         public const string DefaultHealthFormat = "HP {0}/{1}";
         public const string DefaultScoreFormat = "Score {0}";
         public const string DefaultGoldFormat = "Gold {0}";
         public const string DefaultReviveFormat = "Revives: {0}";
-        public const string DefaultNextRoundPrompt = "Press TAB to continue to the next round";
+        public const string DefaultNextRoundPrompt = "按下TAB迎接第{0}天";
 
         // ---- Combat HUD: weapon / buffs -----------------------------------------
         public const string DefaultWeaponFormat = "{0}  {1}/{2}";
@@ -34,9 +34,7 @@ namespace ZombieDoomsday.Gameplay.Combat
 
         // ---- Combat HUD: hints --------------------------------------------------
         public const string DefaultHintDead = "You died - Ctrl+R to restart";
-        public const string DefaultHintReloading = "Reloading...";
         public const string DefaultHintEmptyNoReserve = "No ammo";
-        public const string DefaultHintEmpty = "Press R to reload";
         public const string DefaultHintPrepare = "";
 
         // ---- Interaction prompts -------------------------------------------------
@@ -81,6 +79,15 @@ namespace ZombieDoomsday.Gameplay.Combat
         public const string DefaultDebugPausedHint = "[Esc] Resume   [Ctrl+R] Restart";
         public const string DefaultDebugRunningHint = "[Esc] Pause   [Ctrl+R] Restart";
 
+        // ---- Menus (main menu / pause menu) ----------------------------------------
+        public const string DefaultMenuTitle = "Zombie Doomsday";
+        public const string DefaultMenuStartButton = "开始游戏";
+        public const string DefaultMenuQuitButton = "退出游戏";
+        public const string DefaultPauseTitle = "已暂停";
+        public const string DefaultPauseHomeButton = "回到首页";
+        public const string DefaultPauseRestartButton = "重新开始";
+        public const string DefaultPauseResumeHint = "按 ESC 继续";
+
         [Header("Round / Status")]
         [SerializeField] private string roundFormat = DefaultRoundFormat;
         [SerializeField] private string roundIntermissionFormat = DefaultRoundIntermissionFormat;
@@ -101,9 +108,7 @@ namespace ZombieDoomsday.Gameplay.Combat
 
         [Header("Hints")]
         [SerializeField] private string hintDead = DefaultHintDead;
-        [SerializeField] private string hintReloading = DefaultHintReloading;
         [SerializeField] private string hintEmptyNoReserve = DefaultHintEmptyNoReserve;
-        [SerializeField] private string hintEmpty = DefaultHintEmpty;
         [SerializeField] private string hintPrepare = DefaultHintPrepare;
 
         [Header("Interaction Prompts")]
@@ -148,6 +153,15 @@ namespace ZombieDoomsday.Gameplay.Combat
         [SerializeField] private string debugPausedHint = DefaultDebugPausedHint;
         [SerializeField] private string debugRunningHint = DefaultDebugRunningHint;
 
+        [Header("Menus")]
+        [SerializeField] private string menuTitle = DefaultMenuTitle;
+        [SerializeField] private string menuStartButton = DefaultMenuStartButton;
+        [SerializeField] private string menuQuitButton = DefaultMenuQuitButton;
+        [SerializeField] private string pauseTitle = DefaultPauseTitle;
+        [SerializeField] private string pauseHomeButton = DefaultPauseHomeButton;
+        [SerializeField] private string pauseRestartButton = DefaultPauseRestartButton;
+        [SerializeField] private string pauseResumeHint = DefaultPauseResumeHint;
+
         private static HudTextConfigAsset runtimeDefault;
         private int revision;
 
@@ -186,9 +200,7 @@ namespace ZombieDoomsday.Gameplay.Combat
         public string BuffSeparator => OrDefault(buffSeparator, DefaultBuffSeparator);
 
         public string HintDead => OrDefault(hintDead, DefaultHintDead);
-        public string HintReloading => OrDefault(hintReloading, DefaultHintReloading);
         public string HintEmptyNoReserve => OrDefault(hintEmptyNoReserve, DefaultHintEmptyNoReserve);
-        public string HintEmpty => OrDefault(hintEmpty, DefaultHintEmpty);
         public string HintPrepare => OrDefault(hintPrepare, DefaultHintPrepare);
 
         public string PromptWeaponBuy => OrDefault(promptWeaponBuy, DefaultPromptWeaponBuy);
@@ -229,6 +241,14 @@ namespace ZombieDoomsday.Gameplay.Combat
         public string DebugPhaseFormat => OrDefault(debugPhaseFormat, DefaultDebugPhaseFormat);
         public string DebugPausedHint => OrDefault(debugPausedHint, DefaultDebugPausedHint);
         public string DebugRunningHint => OrDefault(debugRunningHint, DefaultDebugRunningHint);
+
+        public string MenuTitle => OrDefault(menuTitle, DefaultMenuTitle);
+        public string MenuStartButton => OrDefault(menuStartButton, DefaultMenuStartButton);
+        public string MenuQuitButton => OrDefault(menuQuitButton, DefaultMenuQuitButton);
+        public string PauseTitle => OrDefault(pauseTitle, DefaultPauseTitle);
+        public string PauseHomeButton => OrDefault(pauseHomeButton, DefaultPauseHomeButton);
+        public string PauseRestartButton => OrDefault(pauseRestartButton, DefaultPauseRestartButton);
+        public string PauseResumeHint => OrDefault(pauseResumeHint, DefaultPauseResumeHint);
 
         /// <summary>Marks the strings as changed so live HUDs rebuild immediately.</summary>
         public void NotifyChanged()
@@ -300,9 +320,7 @@ namespace ZombieDoomsday.Gameplay.Combat
             buffSeparator = DefaultBuffSeparator;
 
             hintDead = DefaultHintDead;
-            hintReloading = DefaultHintReloading;
             hintEmptyNoReserve = DefaultHintEmptyNoReserve;
-            hintEmpty = DefaultHintEmpty;
             hintPrepare = DefaultHintPrepare;
 
             promptWeaponBuy = DefaultPromptWeaponBuy;
@@ -343,6 +361,14 @@ namespace ZombieDoomsday.Gameplay.Combat
             debugPhaseFormat = DefaultDebugPhaseFormat;
             debugPausedHint = DefaultDebugPausedHint;
             debugRunningHint = DefaultDebugRunningHint;
+
+            menuTitle = DefaultMenuTitle;
+            menuStartButton = DefaultMenuStartButton;
+            menuQuitButton = DefaultMenuQuitButton;
+            pauseTitle = DefaultPauseTitle;
+            pauseHomeButton = DefaultPauseHomeButton;
+            pauseRestartButton = DefaultPauseRestartButton;
+            pauseResumeHint = DefaultPauseResumeHint;
             revision++;
         }
 

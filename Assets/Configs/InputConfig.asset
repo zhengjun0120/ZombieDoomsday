@@ -18,7 +18,6 @@ MonoBehaviour:
   moveLeft: 97
   moveRight: 100
   fireKey: 323
-  reloadKey: 114
   interactKey: 101
   swapKey: 113
   pauseKey: 27

@@ -3,16 +3,24 @@ namespace ZombieDoomsday.Gameplay.Combat
 {
     using UnityEngine;
     using UnityEngine.UI;
+    using ZombieDoomsday.Boot;
     using ZombieDoomsday.Gameplay.Interaction;
     using ZombieDoomsday.Gameplay.Rounds;
+    using ZombieDoomsday.UI;
 
     /// <summary>
-    /// Combat HUD placeholder: round/phase, health, weapon/ammo (with upgrade marks), score,
-    /// gold, revives, timed buffs, interaction prompt, hint and toast. Reads a readonly
-    /// snapshot from CombatDirector every frame but only rebuilds strings when a displayed
-    /// value (or the HUD text config / its revision) actually changes (RL-04). All wording
-    /// comes from CombatDirector.HudText (HudTextConfigAsset, built-in defaults when unset).
-    /// Never writes gameplay state.
+    /// Combat HUD (UI system v2). Layout built at runtime on the existing HUD canvas:
+    ///   top-left  : health bar with animated shrink/grow, red hit flash and green heal glow,
+    ///               ammo count right below the bar;
+    ///   top-centre: "第X天" during combat, "按下TAB迎接第X+1天" during intermission;
+    ///   top-right : gold and score (revives / timed buffs kept compact below);
+    ///   bottom    : interaction prompt, status hint, toast under the day label.
+    /// Reads a readonly snapshot from CombatDirector every frame and only rebuilds strings
+    /// when a displayed value or the HUD text config revision changes (RL-04). Effects are
+    /// driven by deltas/events at the view boundary: health drop -> HealthBarView.PlayHitFlash,
+    /// health rise -> PlayHealGlow, score/gold gain -> text shake only (no camera shake).
+    /// Legacy scene text references are hidden on Awake so existing Combat.unity scenes work
+    /// without regeneration. Never writes gameplay state.
     /// </summary>
     public sealed class CombatHudView : MonoBehaviour
     {
@@ -20,13 +28,13 @@ namespace ZombieDoomsday.Gameplay.Combat
         {
             None,
             Prepare,
-            Reloading,
             EmptyNoReserve,
-            Empty,
             Dead
         }
 
         [SerializeField] private CombatDirector director;
+
+        // Legacy scene text references (hidden in Awake; the live layout is built by BuildLayout).
         [SerializeField] private Text roundText;
         [SerializeField] private Text healthText;
         [SerializeField] private Text weaponText;
@@ -37,15 +45,31 @@ namespace ZombieDoomsday.Gameplay.Combat
         [SerializeField] private Text promptText;
         [SerializeField] private Text hintText;
         [SerializeField] private Text toastText;
-        [Tooltip("Optional: top-of-screen Tab prompt shown during intermission; created at runtime when empty.")]
         [SerializeField] private Text nextRoundPromptText;
+
+        private RectTransform hudRoot;
+        private HealthBarView healthBar;
+        private Text healthValueText;
+        private Text ammoText;
+        private Text dayText;
+        private Text goldValueText;
+        private Text scoreValueText;
+        private RectTransform goldRect;
+        private RectTransform scoreRect;
+        private Text reviveTextLabel;
+        private Text buffTextLabel;
+        private Text promptTextLabel;
+        private Text hintTextLabel;
+        private Text toastTextLabel;
+        private PauseMenuView pauseMenu;
+        private Vector2 goldRestPosition;
+        private Vector2 scoreRestPosition;
 
         private int cachedRound = -1;
         private int cachedPhase = -1;
-        private int cachedPromptVisible = -1;
         private int cachedHealth = -1;
         private int cachedMaxHealth = -1;
-        private string cachedWeapon = "";
+        private string cachedWeapon = "\u0001";
         private int cachedAmmo = -1;
         private int cachedReserve = -1;
         private int cachedReloading = -1;
@@ -59,67 +83,159 @@ namespace ZombieDoomsday.Gameplay.Combat
         private int cachedInfiniteActive = -1;
         private int cachedInfiniteSecond = -1;
         private int cachedPromptKind = -1;
-        private string cachedPromptLabel = "";
+        private string cachedPromptLabel = "\u0001";
         private int cachedPromptCost = -1;
         private int cachedPromptCount = -1;
         private int cachedPromptMaxCount = -1;
         private int cachedHint = -1;
-        private string cachedToast = "";
+        private string cachedToast = "\u0001";
         private HudTextConfigAsset cachedTexts;
         private int cachedTextRevision = -1;
 
+        private bool effectsInitialized;
+        private float previousHealth;
+        private int previousScore;
+        private int previousGold;
+        private float shakeScoreElapsed = -1f;
+        private float shakeGoldElapsed = -1f;
+
+        public PauseMenuView PauseMenu => pauseMenu;
+
         private void Awake()
         {
-            EnsureNextRoundPrompt();
+            HideLegacyTexts();
+            EnsureCanvas();
+            BuildLayout();
+            BuildPauseMenu();
         }
 
-        /// <summary>
-        /// Creates the top-of-screen Tab prompt at runtime when the scene HUD has none, so
-        /// older scenes work without regeneration. The prompt is shown only while the
-        /// intermission waits for the player to press Tab.
-        /// </summary>
-        private void EnsureNextRoundPrompt()
+        private void HideLegacyTexts()
         {
-            if (nextRoundPromptText == null)
-            {
-                var promptGo = new GameObject("NextRoundPrompt", typeof(RectTransform));
-                promptGo.transform.SetParent(transform, false);
-                var rect = (RectTransform)promptGo.transform;
-                rect.anchorMin = new Vector2(0.5f, 1f);
-                rect.anchorMax = new Vector2(0.5f, 1f);
-                rect.pivot = new Vector2(0.5f, 1f);
-                rect.anchoredPosition = new Vector2(0f, -18f);
-                rect.sizeDelta = new Vector2(1000f, 52f);
-
-                nextRoundPromptText = promptGo.AddComponent<Text>();
-                nextRoundPromptText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            }
-
-            nextRoundPromptText.fontSize = 34;
-            nextRoundPromptText.color = new Color(1f, 0.92f, 0.55f, 1f);
-            nextRoundPromptText.alignment = TextAnchor.MiddleCenter;
-            nextRoundPromptText.raycastTarget = false;
-            nextRoundPromptText.horizontalOverflow = HorizontalWrapMode.Overflow;
-            nextRoundPromptText.verticalOverflow = VerticalWrapMode.Overflow;
-            nextRoundPromptText.text = ResolveTexts().NextRoundPrompt;
-            if (nextRoundPromptText.GetComponent<Outline>() == null)
-            {
-                var outline = nextRoundPromptText.gameObject.AddComponent<Outline>();
-                outline.effectColor = new Color(0f, 0f, 0f, 0.85f);
-                outline.effectDistance = new Vector2(2f, -2f);
-            }
-
-            nextRoundPromptText.gameObject.SetActive(false);
+            Hide(roundText);
+            Hide(healthText);
+            Hide(weaponText);
+            Hide(scoreText);
+            Hide(goldText);
+            Hide(reviveText);
+            Hide(buffText);
+            Hide(promptText);
+            Hide(hintText);
+            Hide(toastText);
+            Hide(nextRoundPromptText);
         }
 
-        private HudTextConfigAsset ResolveTexts()
+        private static void Hide(Text text)
         {
-            return director != null ? director.HudText : HudTextConfigAsset.Default;
+            if (text != null)
+            {
+                text.gameObject.SetActive(false);
+            }
+        }
+
+        private void EnsureCanvas()
+        {
+            Canvas canvas = GetComponent<Canvas>();
+            if (canvas == null)
+            {
+                canvas = gameObject.AddComponent<Canvas>();
+            }
+
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            if (GetComponent<CanvasScaler>() == null)
+            {
+                var scaler = gameObject.AddComponent<CanvasScaler>();
+                scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+                scaler.referenceResolution = UiFactory.ReferenceResolution;
+                scaler.matchWidthOrHeight = 0.5f;
+            }
+
+            if (GetComponent<GraphicRaycaster>() == null)
+            {
+                gameObject.AddComponent<GraphicRaycaster>();
+            }
+        }
+
+        private void BuildLayout()
+        {
+            hudRoot = UiFactory.CreateRect("HudLayout", transform);
+            UiFactory.Stretch(hudRoot);
+
+            // ---- top-left: health bar, then ammo count below it -------------------------
+            Image barBackground = UiFactory.CreateImage("HealthBar", hudRoot, new Color(0.05f, 0.06f, 0.08f, 0.82f));
+            UiFactory.Place(barBackground.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(28f, -24f), new Vector2(420f, 30f));
+
+            Image fill = UiFactory.CreateImage("Fill", barBackground.transform, HealthBarView.NormalFillColor);
+            UiFactory.Stretch(fill.rectTransform);
+            fill.type = Image.Type.Filled;
+            fill.fillMethod = Image.FillMethod.Horizontal;
+            fill.fillOrigin = (int)Image.OriginHorizontal.Left;
+            fill.fillAmount = 1f;
+
+            Image hitFlash = UiFactory.CreateImage("HitFlash", barBackground.transform, new Color(0.95f, 0.16f, 0.16f, 0f));
+            UiFactory.Stretch(hitFlash.rectTransform);
+            hitFlash.enabled = false;
+
+            Image healGlow = UiFactory.CreateImage("HealGlow", barBackground.transform, new Color(0.45f, 1f, 0.55f, 0f));
+            UiFactory.Stretch(healGlow.rectTransform);
+            healGlow.enabled = false;
+
+            healthBar = barBackground.gameObject.AddComponent<HealthBarView>();
+            healthBar.Configure(fill, hitFlash, healGlow);
+
+            healthValueText = UiFactory.CreateText("HealthValue", barBackground.transform, string.Empty, 20, Color.white, TextAnchor.MiddleCenter);
+            UiFactory.Stretch(healthValueText.rectTransform);
+
+            ammoText = UiFactory.CreateText("AmmoText", hudRoot, string.Empty, 26, new Color(0.95f, 0.97f, 1f, 1f), TextAnchor.UpperLeft);
+            UiFactory.Place(ammoText.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(30f, -62f), new Vector2(560f, 36f));
+
+            // ---- top-centre: day label / intermission prompt ---------------------------
+            dayText = UiFactory.CreateText("DayText", hudRoot, string.Empty, 42, new Color(1f, 0.92f, 0.55f, 1f), TextAnchor.MiddleCenter);
+            UiFactory.Place(dayText.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -18f), new Vector2(1200f, 60f));
+            Outline dayOutline = dayText.gameObject.AddComponent<Outline>();
+            dayOutline.effectColor = new Color(0f, 0f, 0f, 0.85f);
+            dayOutline.effectDistance = new Vector2(2f, -2f);
+
+            toastTextLabel = UiFactory.CreateText("ToastText", hudRoot, string.Empty, 28, new Color(1f, 0.92f, 0.6f, 1f), TextAnchor.MiddleCenter);
+            UiFactory.Place(toastTextLabel.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -88f), new Vector2(1000f, 40f));
+
+            // ---- top-right: gold and score (revives / buffs kept compact below) --------
+            Vector2 topRight = new Vector2(1f, 1f);
+            goldValueText = UiFactory.CreateText("GoldText", hudRoot, string.Empty, 32, new Color(1f, 0.84f, 0.35f, 1f), TextAnchor.UpperRight);
+            UiFactory.Place(goldValueText.rectTransform, topRight, topRight, new Vector2(-28f, -22f), new Vector2(380f, 40f));
+            goldRect = goldValueText.rectTransform;
+            goldRestPosition = goldRect.anchoredPosition;
+
+            scoreValueText = UiFactory.CreateText("ScoreText", hudRoot, string.Empty, 32, new Color(0.93f, 0.96f, 1f, 1f), TextAnchor.UpperRight);
+            UiFactory.Place(scoreValueText.rectTransform, topRight, topRight, new Vector2(-28f, -62f), new Vector2(380f, 40f));
+            scoreRect = scoreValueText.rectTransform;
+            scoreRestPosition = scoreRect.anchoredPosition;
+
+            reviveTextLabel = UiFactory.CreateText("ReviveText", hudRoot, string.Empty, 18, new Color(0.9f, 0.93f, 0.98f, 0.78f), TextAnchor.UpperRight);
+            UiFactory.Place(reviveTextLabel.rectTransform, topRight, topRight, new Vector2(-28f, -106f), new Vector2(380f, 26f));
+
+            buffTextLabel = UiFactory.CreateText("BuffText", hudRoot, string.Empty, 18, new Color(1f, 0.86f, 0.45f, 0.9f), TextAnchor.UpperRight);
+            UiFactory.Place(buffTextLabel.rectTransform, topRight, topRight, new Vector2(-28f, -130f), new Vector2(460f, 26f));
+
+            // ---- bottom-centre: interaction prompt + hint -------------------------------
+            promptTextLabel = UiFactory.CreateText("PromptText", hudRoot, string.Empty, 28, new Color(1f, 0.9f, 0.55f, 1f), TextAnchor.MiddleCenter);
+            UiFactory.Place(promptTextLabel.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 78f), new Vector2(1000f, 42f));
+
+            hintTextLabel = UiFactory.CreateText("HintText", hudRoot, string.Empty, 26, Color.white, TextAnchor.MiddleCenter);
+            UiFactory.Place(hintTextLabel.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 34f), new Vector2(1000f, 38f));
+        }
+
+        private void BuildPauseMenu()
+        {
+            UiFactory.EnsureEventSystem();
+            RectTransform pauseRoot = UiFactory.CreateRect("PauseMenu", transform);
+            UiFactory.Stretch(pauseRoot);
+            pauseMenu = pauseRoot.gameObject.AddComponent<PauseMenuView>();
+            pauseMenu.Bind(director, CompositionRoot.Instance);
         }
 
         private void Update()
         {
-            if (director == null)
+            if (director == null || hudRoot == null)
             {
                 return;
             }
@@ -131,48 +247,60 @@ namespace ZombieDoomsday.Gameplay.Combat
                 cachedTexts = texts;
                 cachedTextRevision = textRevision;
                 InvalidateTextCaches();
-                if (nextRoundPromptText != null)
-                {
-                    nextRoundPromptText.text = texts.NextRoundPrompt;
-                }
             }
 
+            float unscaledDt = Time.unscaledDeltaTime;
+
+            // ---- day / intermission prompt --------------------------------------------
             int round = director.RoundNumber;
             int phase = (int)director.RoundPhaseState;
             if (round != cachedRound || phase != cachedPhase)
             {
                 cachedRound = round;
                 cachedPhase = phase;
-                if (roundText != null)
+                if (dayText != null)
                 {
-                    roundText.text = director.RoundPhaseState == RoundPhase.Combat
+                    dayText.text = director.RoundPhaseState == RoundPhase.Combat
                         ? HudTextConfigAsset.Fill(texts.RoundFormat, HudTextConfigAsset.DefaultRoundFormat, round)
-                        : HudTextConfigAsset.Fill(texts.RoundIntermissionFormat, HudTextConfigAsset.DefaultRoundIntermissionFormat, round);
+                        : HudTextConfigAsset.Fill(texts.NextRoundPrompt, HudTextConfigAsset.DefaultNextRoundPrompt, round);
                 }
             }
 
-            int promptVisible = director.CanStartNextRound ? 1 : 0;
-            if (promptVisible != cachedPromptVisible)
+            // ---- health bar + hit / heal effects ----------------------------------------
+            float health = director.PlayerHealth;
+            float maxHealth = director.PlayerMaxHealth;
+            int healthCeil = Mathf.CeilToInt(health);
+            int maxCeil = Mathf.CeilToInt(maxHealth);
+            if (healthBar != null)
             {
-                cachedPromptVisible = promptVisible;
-                if (nextRoundPromptText != null)
-                {
-                    nextRoundPromptText.gameObject.SetActive(promptVisible == 1);
-                }
+                healthBar.SetHealth(health, maxHealth, !effectsInitialized);
             }
 
-            int health = Mathf.CeilToInt(director.PlayerHealth);
-            int maxHealth = Mathf.CeilToInt(director.PlayerMaxHealth);
-            if (health != cachedHealth || maxHealth != cachedMaxHealth)
+            if (healthCeil != cachedHealth || maxCeil != cachedMaxHealth)
             {
-                cachedHealth = health;
-                cachedMaxHealth = maxHealth;
-                if (healthText != null)
+                cachedHealth = healthCeil;
+                cachedMaxHealth = maxCeil;
+                if (healthValueText != null)
                 {
-                    healthText.text = HudTextConfigAsset.Fill(texts.HealthFormat, HudTextConfigAsset.DefaultHealthFormat, health, maxHealth);
+                    healthValueText.text = HudTextConfigAsset.Fill(texts.HealthFormat, HudTextConfigAsset.DefaultHealthFormat, healthCeil, maxCeil);
                 }
             }
 
+            if (effectsInitialized && healthBar != null)
+            {
+                if (health < previousHealth - 0.01f)
+                {
+                    healthBar.PlayHitFlash();
+                }
+                else if (health > previousHealth + 0.01f && !director.IsPlayerDead)
+                {
+                    healthBar.PlayHealGlow();
+                }
+            }
+
+            previousHealth = health;
+
+            // ---- ammo count below the bar -------------------------------------------------
             string weaponName = director.WeaponName ?? "";
             int ammo = director.AmmoInMagazine;
             int reserve = director.ReserveAmmo;
@@ -188,7 +316,7 @@ namespace ZombieDoomsday.Gameplay.Combat
                 cachedReloading = reloading;
                 cachedDevice = device;
                 cachedMystery = mystery;
-                if (weaponText != null)
+                if (ammoText != null)
                 {
                     string text = HudTextConfigAsset.Fill(texts.WeaponFormat, HudTextConfigAsset.DefaultWeaponFormat, weaponName, ammo, reserve);
                     if (reloading == 1)
@@ -206,37 +334,59 @@ namespace ZombieDoomsday.Gameplay.Combat
                         text += HudTextConfigAsset.Fill(texts.WeaponMysterySuffix, HudTextConfigAsset.DefaultWeaponMysterySuffix, mystery);
                     }
 
-                    weaponText.text = text;
+                    ammoText.text = text;
                 }
             }
 
+            // ---- gold + score (with gain feedback: text shake only) --------------------
             int score = director.Score;
+            int gold = director.Gold;
             if (score != cachedScore)
             {
                 cachedScore = score;
-                if (scoreText != null)
+                if (scoreValueText != null)
                 {
-                    scoreText.text = HudTextConfigAsset.Fill(texts.ScoreFormat, HudTextConfigAsset.DefaultScoreFormat, score);
+                    scoreValueText.text = HudTextConfigAsset.Fill(texts.ScoreFormat, HudTextConfigAsset.DefaultScoreFormat, score);
                 }
             }
 
-            int gold = director.Gold;
             if (gold != cachedGold)
             {
                 cachedGold = gold;
-                if (goldText != null)
+                if (goldValueText != null)
                 {
-                    goldText.text = HudTextConfigAsset.Fill(texts.GoldFormat, HudTextConfigAsset.DefaultGoldFormat, gold);
+                    goldValueText.text = HudTextConfigAsset.Fill(texts.GoldFormat, HudTextConfigAsset.DefaultGoldFormat, gold);
                 }
             }
 
+            if (effectsInitialized)
+            {
+                bool scoreGained = score > previousScore;
+                bool goldGained = gold > previousGold;
+                if (scoreGained)
+                {
+                    shakeScoreElapsed = 0f;
+                }
+
+                if (goldGained)
+                {
+                    shakeGoldElapsed = 0f;
+                }
+            }
+
+            previousScore = score;
+            previousGold = gold;
+            UpdateShake(scoreRect, scoreRestPosition, ref shakeScoreElapsed, unscaledDt);
+            UpdateShake(goldRect, goldRestPosition, ref shakeGoldElapsed, unscaledDt);
+
+            // ---- revives + timed buffs ---------------------------------------------------
             int revives = director.RevivesAvailable;
             if (revives != cachedRevives)
             {
                 cachedRevives = revives;
-                if (reviveText != null)
+                if (reviveTextLabel != null)
                 {
-                    reviveText.text = HudTextConfigAsset.Fill(texts.ReviveFormat, HudTextConfigAsset.DefaultReviveFormat, revives);
+                    reviveTextLabel.text = HudTextConfigAsset.Fill(texts.ReviveFormat, HudTextConfigAsset.DefaultReviveFormat, revives);
                 }
             }
 
@@ -251,7 +401,7 @@ namespace ZombieDoomsday.Gameplay.Combat
                 cachedDoubleSecond = doubleSecond;
                 cachedInfiniteActive = infiniteActive;
                 cachedInfiniteSecond = infiniteSecond;
-                if (buffText != null)
+                if (buffTextLabel != null)
                 {
                     string buffs = "";
                     if (doubleActive == 1)
@@ -265,10 +415,11 @@ namespace ZombieDoomsday.Gameplay.Combat
                         buffs = buffs.Length > 0 ? buffs + texts.BuffSeparator + infinite : infinite;
                     }
 
-                    buffText.text = buffs;
+                    buffTextLabel.text = buffs;
                 }
             }
 
+            // ---- interaction prompt / hint / toast --------------------------------------
             InteractionPrompt prompt = director.CurrentPrompt;
             string promptLabel = prompt.Label ?? "";
             if ((int)prompt.Kind != cachedPromptKind || promptLabel != cachedPromptLabel || prompt.Cost != cachedPromptCost
@@ -279,9 +430,9 @@ namespace ZombieDoomsday.Gameplay.Combat
                 cachedPromptCost = prompt.Cost;
                 cachedPromptCount = prompt.Count;
                 cachedPromptMaxCount = prompt.MaxCount;
-                if (promptText != null)
+                if (promptTextLabel != null)
                 {
-                    promptText.text = InteractionPromptFormatter.Format(prompt, texts);
+                    promptTextLabel.text = InteractionPromptFormatter.Format(prompt, texts);
                 }
             }
 
@@ -289,9 +440,9 @@ namespace ZombieDoomsday.Gameplay.Combat
             if (hint != cachedHint)
             {
                 cachedHint = hint;
-                if (hintText != null)
+                if (hintTextLabel != null)
                 {
-                    hintText.text = HintMessage((Hint)hint, texts);
+                    hintTextLabel.text = HintMessage((Hint)hint, texts);
                 }
             }
 
@@ -299,11 +450,41 @@ namespace ZombieDoomsday.Gameplay.Combat
             if (toast != cachedToast)
             {
                 cachedToast = toast;
-                if (toastText != null)
+                if (toastTextLabel != null)
                 {
-                    toastText.text = toast;
+                    toastTextLabel.text = toast;
                 }
             }
+
+            if (!effectsInitialized)
+            {
+                effectsInitialized = true;
+            }
+        }
+
+        private static void UpdateShake(RectTransform rect, Vector2 restPosition, ref float elapsed, float deltaTime)
+        {
+            if (rect == null)
+            {
+                return;
+            }
+
+            if (elapsed < 0f)
+            {
+                rect.anchoredPosition = restPosition;
+                return;
+            }
+
+            elapsed += deltaTime;
+            if (elapsed >= UiTextShake.DefaultDuration)
+            {
+                elapsed = -1f;
+                rect.anchoredPosition = restPosition;
+                return;
+            }
+
+            Vector2 offset = UiTextShake.Offset(elapsed, UiTextShake.DefaultDuration, UiTextShake.DefaultAmplitude);
+            rect.anchoredPosition = restPosition + offset;
         }
 
         /// <summary>Forces every branch above to rebuild its text on the next Update.</summary>
@@ -311,7 +492,6 @@ namespace ZombieDoomsday.Gameplay.Combat
         {
             cachedRound = -1;
             cachedPhase = -1;
-            cachedPromptVisible = -1;
             cachedHealth = -1;
             cachedMaxHealth = -1;
             cachedWeapon = "\u0001";
@@ -343,22 +523,9 @@ namespace ZombieDoomsday.Gameplay.Combat
                 return Hint.Dead;
             }
 
-            if (d.IsReloading)
+            if (!d.IsInfiniteAmmoActive && d.AmmoInMagazine <= 0 && d.ReserveAmmo <= 0)
             {
-                return Hint.Reloading;
-            }
-
-            if (!d.IsInfiniteAmmoActive)
-            {
-                if (d.AmmoInMagazine <= 0 && d.ReserveAmmo <= 0)
-                {
-                    return Hint.EmptyNoReserve;
-                }
-
-                if (d.AmmoInMagazine <= 0)
-                {
-                    return Hint.Empty;
-                }
+                return Hint.EmptyNoReserve;
             }
 
             if (d.RoundPhaseState == RoundPhase.Intermission)
@@ -375,12 +542,8 @@ namespace ZombieDoomsday.Gameplay.Combat
             {
                 case Hint.Dead:
                     return texts.HintDead;
-                case Hint.Reloading:
-                    return texts.HintReloading;
                 case Hint.EmptyNoReserve:
                     return texts.HintEmptyNoReserve;
-                case Hint.Empty:
-                    return texts.HintEmpty;
                 case Hint.Prepare:
                     return texts.HintPrepare;
                 default:

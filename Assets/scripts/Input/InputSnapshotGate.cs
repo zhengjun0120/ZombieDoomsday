@@ -25,7 +25,6 @@ namespace ZombieDoomsday.Input
                 false,
                 false,
                 false,
-                false,
                 raw.PausePressed,
                 false);
         }

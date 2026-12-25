@@ -22,24 +22,31 @@ namespace ZombieDoomsday.EditModeTests
         }
 
         [Test]
-        public void FreshAsset_DefaultsMatchCurrentEnglishTexts()
+        public void FreshAsset_DefaultsMatchBuiltInTexts()
         {
             HudTextConfigAsset config = MakeAsset();
             try
             {
-                Assert.AreEqual("Round {0}", config.RoundFormat);
+                Assert.AreEqual("第{0}天", config.RoundFormat);
                 Assert.AreEqual("Round {0}  (intermission)", config.RoundIntermissionFormat);
                 Assert.AreEqual("HP {0}/{1}", config.HealthFormat);
                 Assert.AreEqual("{0}  {1}/{2}", config.WeaponFormat);
                 Assert.AreEqual("Score {0}", config.ScoreFormat);
                 Assert.AreEqual("Gold {0}", config.GoldFormat);
                 Assert.AreEqual("Revives: {0}", config.ReviveFormat);
-                Assert.AreEqual("Press TAB to continue to the next round", config.NextRoundPrompt);
+                Assert.AreEqual("按下TAB迎接第{0}天", config.NextRoundPrompt);
                 Assert.AreEqual("[E] Buy {0} ({1} gold)", config.PromptWeaponBuy);
                 Assert.AreEqual(" [{0}/{1}]", config.PromptPurchaseCount);
                 Assert.AreEqual("Got {0}!", config.ToastMysteryGotWeapon);
                 Assert.AreEqual("Revived! ({0} left)", config.ToastRevived);
                 Assert.AreEqual("Phase: {0}", config.DebugPhaseFormat);
+                Assert.AreEqual("Zombie Doomsday", config.MenuTitle);
+                Assert.AreEqual("开始游戏", config.MenuStartButton);
+                Assert.AreEqual("退出游戏", config.MenuQuitButton);
+                Assert.AreEqual("已暂停", config.PauseTitle);
+                Assert.AreEqual("回到首页", config.PauseHomeButton);
+                Assert.AreEqual("重新开始", config.PauseRestartButton);
+                Assert.AreEqual("按 ESC 继续", config.PauseResumeHint);
             }
             finally
             {

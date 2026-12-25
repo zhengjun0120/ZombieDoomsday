@@ -22,16 +22,63 @@ namespace ZombieDoomsday.DebugUI
         [SerializeField] private Text hintText;
         [Tooltip("Optional HUD text config for the phase label and hints (built-in defaults when empty).")]
         [SerializeField] private HudTextConfigAsset textConfig;
+        [Tooltip("Shows the debug overlay (phase label / session timer / hint) in the bottom-left corner. Off by default to keep the in-game HUD clean.")]
+        [SerializeField] private bool showDebugOverlay;
 
         private IGameClock clock;
         private readonly List<EventSubscription> subscriptions = new List<EventSubscription>();
         private int lastDisplayedSecond = -1;
         private SessionPhase currentPhase;
         private bool currentPaused;
+        private bool overlayVisible;
         private HudTextConfigAsset cachedTexts;
         private int cachedTextRevision = -1;
 
         private HudTextConfigAsset Texts => textConfig != null ? textConfig : HudTextConfigAsset.Default;
+
+        private void Awake()
+        {
+            overlayVisible = showDebugOverlay;
+            if (!overlayVisible)
+            {
+                // The debug overlay (phase / timer / hint) is removed from the in-game HUD.
+                Hide(phaseText);
+                Hide(timeText);
+                Hide(hintText);
+                return;
+            }
+
+            // The combat HUD (UI v2) owns the top-left corner (health bar + ammo); keep the
+            // debug overlay out of the way in the bottom-left corner.
+            MoveToBottomLeft(phaseText, 20f, 16f, 20);
+            MoveToBottomLeft(timeText, 20f, 42f, 20);
+            MoveToBottomLeft(hintText, 20f, 68f, 16);
+        }
+
+        private static void Hide(Text text)
+        {
+            if (text != null)
+            {
+                text.gameObject.SetActive(false);
+            }
+        }
+
+        private static void MoveToBottomLeft(Text text, float x, float y, int fontSize)
+        {
+            if (text == null)
+            {
+                return;
+            }
+
+            RectTransform rect = text.rectTransform;
+            rect.anchorMin = new Vector2(0f, 0f);
+            rect.anchorMax = new Vector2(0f, 0f);
+            rect.pivot = new Vector2(0f, 0f);
+            rect.anchoredPosition = new Vector2(x, y);
+            rect.sizeDelta = new Vector2(900f, 26f);
+            text.fontSize = fontSize;
+            text.alignment = TextAnchor.LowerLeft;
+        }
 
         public void Bind(IEventBus bus, GameSession session, IGameClock clock)
         {
@@ -47,6 +94,11 @@ namespace ZombieDoomsday.DebugUI
 
         private void Update()
         {
+            if (!overlayVisible)
+            {
+                return;
+            }
+
             HudTextConfigAsset texts = Texts;
             if (texts != cachedTexts || texts.Revision != cachedTextRevision)
             {

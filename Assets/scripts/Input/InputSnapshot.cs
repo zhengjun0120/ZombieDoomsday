@@ -5,7 +5,9 @@ namespace ZombieDoomsday.Input
 
     /// <summary>
     /// Read-only per-frame input snapshot. Valid for the frame it was sampled in;
-    /// holds no scene references except the aim world point value.
+    /// holds no scene references except the aim world point value. Manual reload input was
+    /// removed (weapons reload automatically when the magazine empties); ReloadPressed is
+    /// kept only as an always-false compatibility member for the untouched P0 prototype.
     /// </summary>
     public readonly struct InputSnapshot
     {
@@ -13,19 +15,20 @@ namespace ZombieDoomsday.Input
         public readonly Vector3 AimWorld;
         public readonly bool FireHeld;
         public readonly bool FirePressed;
-        public readonly bool ReloadPressed;
         public readonly bool InteractPressed;
         public readonly bool InteractHeld;
         public readonly bool SwapPressed;
         public readonly bool PausePressed;
         public readonly bool NextRoundPressed;
 
+        /// <summary>Always false: manual reload is removed; weapons reload automatically.</summary>
+        public bool ReloadPressed => false;
+
         public InputSnapshot(
             Vector2 move,
             Vector3 aimWorld,
             bool fireHeld,
             bool firePressed,
-            bool reloadPressed,
             bool interactPressed,
             bool interactHeld,
             bool swapPressed,
@@ -36,7 +39,6 @@ namespace ZombieDoomsday.Input
             AimWorld = aimWorld;
             FireHeld = fireHeld;
             FirePressed = firePressed;
-            ReloadPressed = reloadPressed;
             InteractPressed = interactPressed;
             InteractHeld = interactHeld;
             SwapPressed = swapPressed;
@@ -44,6 +46,6 @@ namespace ZombieDoomsday.Input
             NextRoundPressed = nextRoundPressed;
         }
 
-        public static InputSnapshot Empty => new InputSnapshot(Vector2.zero, Vector3.zero, false, false, false, false, false, false, false);
+        public static InputSnapshot Empty => new InputSnapshot(Vector2.zero, Vector3.zero, false, false, false, false, false, false);
     }
 }

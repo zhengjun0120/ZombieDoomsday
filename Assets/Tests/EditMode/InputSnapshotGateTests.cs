@@ -19,7 +19,6 @@ namespace ZombieDoomsday.EditModeTests
                 true,
                 true,
                 true,
-                true,
                 true);
         }
 
@@ -32,7 +31,7 @@ namespace ZombieDoomsday.EditModeTests
             Assert.AreEqual(raw.Move, gated.Move);
             Assert.IsTrue(gated.FireHeld);
             Assert.IsTrue(gated.FirePressed);
-            Assert.IsTrue(gated.ReloadPressed);
+            Assert.IsFalse(gated.ReloadPressed, "manual reload input was removed (auto reload)");
             Assert.IsTrue(gated.InteractHeld);
             Assert.IsTrue(gated.SwapPressed);
             Assert.IsTrue(gated.PausePressed);

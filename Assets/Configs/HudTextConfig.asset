@@ -13,13 +13,13 @@ MonoBehaviour:
   m_Name: HudTextConfig
   m_EditorClassIdentifier: 
   configId: hud.text
-  roundFormat: "\u7B2C {0} \u5929"
+  roundFormat: "\u7B2C{0}\u5929"
   roundIntermissionFormat: Round {0}  (intermission)
   healthFormat: HP {0}/{1}
   scoreFormat: "\u5F97\u5206 {0}"
   goldFormat: "\u91D1\u5E01 {0}"
   reviveFormat: 'Revives: {0}'
-  nextRoundPrompt: "\u6309\u4E0B TAB \u8FDB\u5165\u4E0B\u4E00\u5929"
+  nextRoundPrompt: "\u6309\u4E0BTAB\u8FCE\u63A5\u7B2C{0}\u5929"
   weaponFormat: '{0}  {1}/{2}'
   weaponReloadingSuffix: '  [Reloading]'
   weaponDeviceSuffix: '  [DEV]'
@@ -28,9 +28,7 @@ MonoBehaviour:
   infiniteAmmoFormat: INF AMMO {0}s
   buffSeparator: '  |  '
   hintDead: You died - Ctrl+R to restart
-  hintReloading: "\u6B63\u5728\u6362\u5F39..."
   hintEmptyNoReserve: "\u5F39\u5323\u4E3A\u7A7A"
-  hintEmpty: "\u6309\u4E0B R \u6362\u5F39"
   hintPrepare: 
   promptWeaponBuy: '[E] Buy {0} ({1} gold)'
   promptWeaponBuyInsufficientGold: Need {0} gold for {1}
@@ -68,3 +66,10 @@ MonoBehaviour:
   debugPhaseFormat: 'Phase: {0}'
   debugPausedHint: '[Esc] Resume   [Ctrl+R] Restart'
   debugRunningHint: '[Esc] Pause   [Ctrl+R] Restart'
+  menuTitle: 'Zombie Doomsday'
+  menuStartButton: "\u5F00\u59CB\u6E38\u620F"
+  menuQuitButton: "\u9000\u51FA\u6E38\u620F"
+  pauseTitle: "\u5DF2\u6682\u505C"
+  pauseHomeButton: "\u56DE\u5230\u9996\u9875"
+  pauseRestartButton: "\u91CD\u65B0\u5F00\u59CB"
+  pauseResumeHint: "\u6309 ESC \u7EE7\u7EED"

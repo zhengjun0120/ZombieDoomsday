@@ -463,7 +463,8 @@ namespace ZombieDoomsday.Gameplay.Combat
                 }
             }
 
-            // 6. Weapon: cooldown, swap, reload, fire (infinite ammo skips consumption).
+            // 6. Weapon: cooldown, swap, fire (reload is automatic when the magazine empties;
+            //    infinite ammo skips consumption).
             WeaponRuntime weapon = inventory.Current;
             if (weapon != null)
             {
@@ -473,11 +474,6 @@ namespace ZombieDoomsday.Gameplay.Combat
                 {
                     inventory.TrySwap();
                     weapon = inventory.Current;
-                }
-
-                if (input.ReloadPressed)
-                {
-                    weapon.TryReload();
                 }
 
                 if (input.FireHeld)

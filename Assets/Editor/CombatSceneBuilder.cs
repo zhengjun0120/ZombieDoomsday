@@ -970,6 +970,7 @@ namespace ZombieDoomsday.EditorTools
             debugSerialized.FindProperty("timeText").objectReferenceValue = CreateText(debugHudGo.transform, font, "TimeText", new Vector2(20f, -60f), 30, TextAnchor.UpperLeft);
             debugSerialized.FindProperty("hintText").objectReferenceValue = CreateText(debugHudGo.transform, font, "HintText", new Vector2(20f, -100f), 24, TextAnchor.UpperLeft);
             debugSerialized.FindProperty("textConfig").objectReferenceValue = inputs.hudTextConfig;
+            debugSerialized.FindProperty("showDebugOverlay").boolValue = false; // debug overlay hidden in the combat HUD
             debugSerialized.ApplyModifiedPropertiesWithoutUndo();
 
             // Combat HUD (round / health / weapon / score / gold / prompt / hint).

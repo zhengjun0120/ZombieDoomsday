@@ -20,6 +20,10 @@ namespace ZombieDoomsday.Gameplay.Weapons
     /// <summary>
     /// Runtime state of one weapon: magazine, reserve, cooldown, reload. Every weapon owns
     /// its own StatBlock so modifiers (drinks/upgrades) stay per-weapon. Pure C#.
+    /// Reloading is automatic: firing the last round in the magazine starts a reload at
+    /// once when reserve ammo exists, and an empty magazine also starts reloading on the
+    /// next fire attempt (e.g. after a weapon swap cancelled the reload). There is no
+    /// manual reload input.
     /// </summary>
     public sealed class WeaponRuntime
     {
@@ -94,6 +98,8 @@ namespace ZombieDoomsday.Gameplay.Weapons
         /// <summary>
         /// Fires when cooldown is ready. consumeAmmo=false (infinite ammo drop) skips the
         /// magazine check and consumption while still honouring cooldown and reload state.
+        /// Firing the last round in the magazine automatically starts a reload when reserve
+        /// ammo remains; an already empty magazine with reserve also auto-reloads on this call.
         /// </summary>
         public FireOutcome TryFire(bool consumeAmmo = true)
         {
@@ -109,12 +115,18 @@ namespace ZombieDoomsday.Gameplay.Weapons
 
             if (consumeAmmo && ammoInMagazine <= 0)
             {
-                return FireOutcome.Empty;
+                // Empty magazine with reserve left (e.g. reload cancelled by a swap):
+                // start the automatic reload instead of refusing silently.
+                return TryReload() == ReloadOutcome.Started ? FireOutcome.Reloading : FireOutcome.Empty;
             }
 
             if (consumeAmmo)
             {
                 ammoInMagazine--;
+                if (ammoInMagazine <= 0 && reserveAmmo > 0)
+                {
+                    TryReload();
+                }
             }
 
             cooldownRemaining = FireInterval;

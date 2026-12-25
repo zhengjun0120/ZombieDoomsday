@@ -31,9 +31,9 @@ namespace ZombieDoomsday.EditorTools
 
         private static readonly Field[] RoundFields =
         {
-            new Field("roundFormat", "Round (Combat)", "Shown during combat. {0} = round number."),
-            new Field("roundIntermissionFormat", "Round (Intermission)", "Shown during intermission. {0} = round number."),
-            new Field("nextRoundPrompt", "Top Tab Prompt", "Top-of-screen prompt during intermission (no placeholders)."),
+            new Field("roundFormat", "Day (Combat)", "Top-centre day label during combat. {0} = current day number."),
+            new Field("roundIntermissionFormat", "Round (Intermission, legacy)", "Legacy template kept for compatibility; the HUD uses Top Tab Prompt during intermission."),
+            new Field("nextRoundPrompt", "Top Tab Prompt", "Top-centre prompt during intermission. {0} = day number about to start (current day + 1)."),
             new Field("healthFormat", "Health", "{0} = current HP, {1} = max HP."),
             new Field("scoreFormat", "Score", "{0} = score."),
             new Field("goldFormat", "Gold", "{0} = gold."),
@@ -54,9 +54,7 @@ namespace ZombieDoomsday.EditorTools
         private static readonly Field[] HintFields =
         {
             new Field("hintDead", "Hint: Dead", "Player is dead (no placeholders)."),
-            new Field("hintReloading", "Hint: Reloading", "Weapon is reloading (no placeholders)."),
-            new Field("hintEmptyNoReserve", "Hint: Empty No Reserve", "No ammo in magazine or reserve."),
-            new Field("hintEmpty", "Hint: Empty", "Magazine empty, reserve available."),
+            new Field("hintEmptyNoReserve", "Hint: No Ammo", "Magazine and reserve are both empty (no placeholders)."),
             new Field("hintPrepare", "Hint: Intermission", "Hint during intermission (default empty).")
         };
 
@@ -101,6 +99,17 @@ namespace ZombieDoomsday.EditorTools
             new Field("toastRevived", "Revived", "{0} = revives left.")
         };
 
+        private static readonly Field[] MenuFields =
+        {
+            new Field("menuTitle", "Main Menu Title", "Title shown on the main menu."),
+            new Field("menuStartButton", "Start Button", "Main menu button: load the Combat scene."),
+            new Field("menuQuitButton", "Quit Button", "Main menu button: quit the game."),
+            new Field("pauseTitle", "Pause Title", "Title of the in-game Esc pause menu."),
+            new Field("pauseHomeButton", "Back To Home Button", "Pause menu button: load the MainMenu scene."),
+            new Field("pauseRestartButton", "Restart Button", "Pause menu button: restart the session."),
+            new Field("pauseResumeHint", "Resume Hint", "Small hint under the pause buttons.")
+        };
+
         private static readonly Field[] DebugFields =
         {
             new Field("debugPhaseFormat", "Phase Label", "{0} = session phase."),
@@ -114,6 +123,7 @@ namespace ZombieDoomsday.EditorTools
         private bool promptOpen = true;
         private bool toastOpen = false;
         private bool debugOpen = false;
+        private bool menuOpen = true;
 
         private SerializedProperty configId;
 
@@ -129,7 +139,7 @@ namespace ZombieDoomsday.EditorTools
             var config = (HudTextConfigAsset)target;
             EditorGUILayout.LabelField("HUD Text Panel — " + config.ConfigId, EditorStyles.boldLabel);
             EditorGUILayout.HelpBox(
-                "Every HUD / prompt / toast string. {0}, {1}... are live value placeholders shown in each tooltip. An empty field uses the built-in English default. Edits apply immediately during Play (HUD strings are rebuilt on change).",
+                "Every HUD / prompt / toast / menu string. {0}, {1}... are live value placeholders shown in each tooltip. An empty field uses the built-in default. Edits apply immediately during Play (HUD / menu strings are rebuilt on change).",
                 MessageType.Info);
 
             if (configId != null)
@@ -145,6 +155,7 @@ namespace ZombieDoomsday.EditorTools
             DrawSection("Hints", ref hintOpen, HintFields);
             DrawSection("Interaction Prompts", ref promptOpen, PromptFields);
             DrawSection("Toasts", ref toastOpen, ToastFields);
+            DrawSection("Menus", ref menuOpen, MenuFields);
             DrawSection("Debug HUD", ref debugOpen, DebugFields);
 
             EditorGUILayout.Space();

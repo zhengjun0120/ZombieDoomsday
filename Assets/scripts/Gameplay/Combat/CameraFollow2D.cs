@@ -29,7 +29,12 @@ namespace ZombieDoomsday.Gameplay.Combat
 
         private Camera cam;
         private Vector2 velocity;
+        private Vector2 basePosition;
         private bool hasPosition;
+        private float shakeRemaining;
+        private float shakeDuration;
+        private float shakeAmplitude;
+        private float shakeElapsed;
 
         public float CurrentZoom => cam != null ? cam.orthographicSize : defaultOrthographicSize;
         public float DefaultZoom => defaultOrthographicSize;
@@ -57,6 +62,29 @@ namespace ZombieDoomsday.Gameplay.Combat
         {
             hasPosition = false;
             velocity = Vector2.zero;
+            shakeRemaining = 0f;
+            shakeAmplitude = 0f;
+            shakeElapsed = 0f;
+        }
+
+        /// <summary>
+        /// UI feedback entry (score/gold gain): adds a short decaying positional shake on top
+        /// of the followed camera position. Unscaled time; stronger of overlapping requests wins.
+        /// </summary>
+        public void Shake(float amplitude = 0.12f, float duration = 0.18f)
+        {
+            if (amplitude <= 0f || duration <= 0f)
+            {
+                return;
+            }
+
+            if (shakeRemaining <= 0f || amplitude >= shakeAmplitude)
+            {
+                shakeAmplitude = amplitude;
+                shakeDuration = duration;
+                shakeElapsed = 0f;
+                shakeRemaining = duration;
+            }
         }
 
         public void SetTarget(Transform value)
@@ -94,6 +122,7 @@ namespace ZombieDoomsday.Gameplay.Combat
             if (TryGetFocus(out focus))
             {
                 Vector2 desired = focus + offset;
+                basePosition = desired;
                 transform.position = new Vector3(desired.x, desired.y, transform.position.z);
                 velocity = Vector2.zero;
                 hasPosition = true;
@@ -149,7 +178,7 @@ namespace ZombieDoomsday.Gameplay.Combat
             }
 
             Vector2 desired = focus + offset;
-            Vector2 current = transform.position;
+            Vector2 current = hasPosition ? basePosition : (Vector2)transform.position;
             Vector2 next;
             if (!hasPosition || smoothTime <= 0.0001f)
             {
@@ -165,7 +194,26 @@ namespace ZombieDoomsday.Gameplay.Combat
                     : current;
             }
 
-            transform.position = new Vector3(next.x, next.y, transform.position.z);
+            basePosition = next;
+            Vector2 shakeOffset = Vector2.zero;
+            if (shakeRemaining > 0f)
+            {
+                float shakeDt = Time.unscaledDeltaTime;
+                shakeElapsed += shakeDt;
+                shakeRemaining -= shakeDt;
+                float t = shakeDuration > 0f ? Mathf.Clamp01(shakeElapsed / shakeDuration) : 1f;
+                float decay = 1f - t;
+                shakeOffset = new Vector2(Mathf.Sin(shakeElapsed * 82f), Mathf.Cos(shakeElapsed * 97f)) * (shakeAmplitude * decay);
+                if (shakeRemaining <= 0f)
+                {
+                    shakeRemaining = 0f;
+                    shakeAmplitude = 0f;
+                    shakeElapsed = 0f;
+                }
+            }
+
+            Vector2 shown = basePosition + shakeOffset;
+            transform.position = new Vector3(shown.x, shown.y, transform.position.z);
         }
     }
 }

@@ -27,15 +27,57 @@ namespace ZombieDoomsday.EditModeTests
         }
 
         [Test]
-        public void EmptyMagazine_RefusesFire()
+        public void FiringLastRound_StartsAutoReload_FromReserve()
         {
             var weapon = new WeaponRuntime(new WeaponDefinition("Tiny", 10f, 0.1f, 1f, 2, 4, 20f, 1f, 0.55f));
             Assert.AreEqual(FireOutcome.Fired, weapon.TryFire());
             weapon.Tick(0.1f);
             Assert.AreEqual(FireOutcome.Fired, weapon.TryFire());
+            Assert.AreEqual(0, weapon.AmmoInMagazine, "last round empties the magazine");
+            Assert.IsTrue(weapon.IsReloading, "emptying the magazine starts the reload immediately");
+            Assert.AreEqual(1f, weapon.ReloadRemaining, 0.0001f);
+            Assert.AreEqual(4, weapon.ReserveAmmo, "reserve is consumed only when the reload completes");
+
+            Assert.AreEqual(FireOutcome.Reloading, weapon.TryFire(), "cannot fire while auto reloading");
+            weapon.Tick(0.99f);
+            Assert.IsTrue(weapon.IsReloading);
+            weapon.Tick(0.02f);
+            Assert.IsFalse(weapon.IsReloading);
+            Assert.AreEqual(2, weapon.AmmoInMagazine);
+            Assert.AreEqual(2, weapon.ReserveAmmo);
+        }
+
+        [Test]
+        public void EmptyMagazineWithoutReserve_DoesNotAutoReload()
+        {
+            var weapon = new WeaponRuntime(new WeaponDefinition("Dry", 10f, 0.1f, 1f, 1, 0, 20f, 1f, 0.55f));
+            Assert.AreEqual(FireOutcome.Fired, weapon.TryFire());
+            Assert.AreEqual(0, weapon.AmmoInMagazine);
+            Assert.IsFalse(weapon.IsReloading, "nothing to reload with an empty reserve");
+
             weapon.Tick(0.1f);
-            Assert.AreEqual(FireOutcome.Empty, weapon.TryFire());
-            Assert.AreEqual(0, weapon.AmmoInMagazine, "empty fire never produces negative ammo");
+            Assert.AreEqual(FireOutcome.Empty, weapon.TryFire(), "empty fire never produces negative ammo");
+            Assert.AreEqual(0, weapon.AmmoInMagazine);
+            Assert.IsFalse(weapon.IsReloading);
+        }
+
+        [Test]
+        public void EmptyMagazineWithReserve_StartsAutoReload_OnNextFireAttempt()
+        {
+            var weapon = new WeaponRuntime(new WeaponDefinition("Tiny", 10f, 0.1f, 1f, 2, 4, 20f, 1f, 0.55f));
+            Assert.AreEqual(FireOutcome.Fired, weapon.TryFire());
+            weapon.Tick(0.1f);
+            Assert.AreEqual(FireOutcome.Fired, weapon.TryFire());
+            Assert.IsTrue(weapon.IsReloading);
+            weapon.CancelReload(); // e.g. a weapon swap cancelled the auto reload
+            weapon.Tick(10f);
+            Assert.IsFalse(weapon.IsReloading);
+
+            Assert.AreEqual(FireOutcome.Reloading, weapon.TryFire(), "firing with an empty magazine starts the auto reload");
+            Assert.IsTrue(weapon.IsReloading);
+            weapon.Tick(1f);
+            Assert.AreEqual(2, weapon.AmmoInMagazine);
+            Assert.AreEqual(2, weapon.ReserveAmmo);
         }
 
         [Test]
