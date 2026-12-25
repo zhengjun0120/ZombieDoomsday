@@ -1,0 +1,378 @@
+# Config 游戏数值说明
+
+> 适用范围：`Assets/Configs/` 下的全部配置资产（共 19 个 `.asset`）
+> 工程版本：Unity 2022.3.62f3c1 · 数据基准：2026-12-25 当前工程内的资产文件
+> 说明：本文所有“当前值”均直接读自对应 `.asset` 的序列化字段；所有“推导值”均标注计算口径，资产改动后需同步本文。
+
+## 0. 总览
+
+| 资产文件 | configId | 作用 | 编辑面板 | 运行中修改的生效方式 |
+| --- | --- | --- | --- | --- |
+| `PlayerConfig.asset` | `player.base` | 玩家基础属性（血量/移速/回血） | Player Attributes 滑条面板 | 立即生效（`ReloadPlayerConfig`） |
+| `WeaponPistolConfig.asset` | `weapon.pistol` | 初始武器手枪数值 | 默认 Inspector | 重开/新一局生效 |
+| `WeaponRifleConfig.asset` | `weapon.rifle` | 步枪数值与购买点价格 | 默认 Inspector | 重开/新一局生效 |
+| `ZombieNormalConfig.asset` | `zombie.normal` | 普通僵尸（近战）数值 | Zombie Config 面板 | 对之后新生成的僵尸生效 |
+| `ZombieMutantConfig.asset` | `zombie.mutant` | 变异僵尸（远程）数值 | Zombie Config 面板 | 对之后新生成的僵尸生效 |
+| `RoundConfig.asset` | `rounds.default` | 5 个回合的波次表与出怪口/覆盖 | Round Config 面板 | 重开/新一局生效 |
+| `UpgradeStationConfig.asset` | `upgrade.station` | 强化装置价格与倍率 | 默认 Inspector | 重开/新一局生效 |
+| `MysteryBoxConfig.asset` | `mystery.box` | 神秘箱价格、权重、强化与武器池 | 默认 Inspector | 重开/新一局生效 |
+| `ReviveConfig.asset` | `revive.rules` | 固定回合复活配给与复活无敌 | 默认 Inspector | 重开/新一局生效 |
+| `DropConfig.asset` | `drop.table` | 击杀掉落概率、权重与增益时长 | 默认 Inspector | 重开/新一局生效 |
+| `DrinkHealthConfig.asset` | `drink.health` | 生命饮料 | Drink Machine 面板 | 对之后购买生效（`ReloadDrinkConfigs`） |
+| `DrinkFireRateConfig.asset` | `drink.fire_rate` | 射速饮料 | Drink Machine 面板 | 同上 |
+| `DrinkReloadConfig.asset` | `drink.reload` | 换弹饮料 | Drink Machine 面板 | 同上 |
+| `DrinkMoveSpeedConfig.asset` | `drink.move_speed` | 移速饮料 | Drink Machine 面板 | 同上 |
+| `DrinkDamageConfig.asset` | `drink.damage` | 伤害饮料 | Drink Machine 面板 | 同上 |
+| `InputConfig.asset` | `input.core` | 键鼠按键映射 | 默认 Inspector | 立即生效（每帧读取） |
+| `SessionConfig.asset` | `session.core` | 会话阶段选项 | 默认 Inspector | 重新进入 Play 生效 |
+| `DebugConfig.asset` | `debug` | 调试起始金币与局内改金币 | Debug Panel | 起始金币重开生效；Live Gold 立即生效 |
+| `HudTextConfig.asset` | `hud.text` | HUD/提示/Toast 文案模板（非数值） | HUD Text Panel | 立即生效 |
+
+通用规则：
+
+- 所有配置资产**运行期只读**（RL-05），游戏逻辑不会写回资产；只有编辑器面板/生成器菜单会写资产。
+- `configId` 必须全局唯一且非空，被 `ConfigCatalog` 校验；波次里的 `defaultZombieTypeId`/覆盖项 `zombieTypeId` 引用僵尸的 `configId`，改名会导致找不到而回退默认僵尸。**不要随意改 configId**。
+- 面板上的滑块范围只是 UI 限幅；最小/最大限制以代码校验为准（如 `PlayerConfigAsset.OnValidate`、`DrinkDefinition` 下限钳制）。
+- 表中单位：时间=秒(s)，距离/速度=世界单位（1 格 = 1 世界单位），金币/分数=整数。
+
+---
+
+## 1. 玩家：`PlayerConfig.asset`
+
+| 字段 | 当前值 | 含义 | 面板范围 |
+| --- | --- | --- | --- |
+| `configId` | `player.base` | 配置标识（只读） | — |
+| `maxHealth` | **100** | 玩家基础生命上限（与饮料乘算叠加） | 20 ~ 500，整数 |
+| `moveSpeed` | **3** | 玩家基础移动速度（单位/秒） | 0.5 ~ 15，步进 0.1 |
+| `regenDelaySeconds` | **5** | 最后一次受伤后开始回血所需等待 | 0 ~ 15 s，步进 0.5 |
+| `regenPerSecond` | **1** | 脱战回血速度（生命/秒） | 0 ~ 100，整数 |
+
+注意：
+
+- 代码内的 `Default*` 常量是 **100 / 4.5 / 3.5 / 10**，面板 **Reset To Defaults** 恢复的是这组代码默认值，不是上面的当前资产值。
+- 面板修改在 Play 中立即生效：改 `maxHealth` 时当前生命值只在调低上限时被收束到新上限（不致死、不立即回血）；`Ctrl+R` 重开或重新 Play 会重新读取资产。
+- 回血规则：`距上次受伤 ≥ regenDelaySeconds` 且未满血时，按 `regenPerSecond` 恢复生命。
+
+---
+
+## 2. 武器
+
+公共字段：`damage` 单发伤害、`fireInterval` 射击间隔(s)、`reloadSeconds` 换弹时间(s)、`magazineSize` 弹匣容量、`reserveAmmo` 备弹、`bulletSpeed` 弹速(单位/s)、`bulletLifetimeSeconds` 子弹寿命(s)、`muzzleOffset` 枪口偏移(单位)、`purchasePrice` 购买价(金币)、`refillPrice` 补弹价(金币)。
+
+| 字段 | `WeaponPistolConfig`（手枪） | `WeaponRifleConfig`（步枪） |
+| --- | --- | --- |
+| `configId` | `weapon.pistol` | `weapon.rifle` |
+| `displayName` | 手枪 | 步枪 |
+| `damage` | **20** | **25** |
+| `fireInterval` | **0.2 s** | **0.12 s** |
+| `reloadSeconds` | **1.2 s** | **1.6 s** |
+| `magazineSize` | **12** | **24** |
+| `reserveAmmo` | **60** | **120** |
+| `bulletSpeed` | **20** | **24** |
+| `bulletLifetimeSeconds` | **1 s** | **1.2 s** |
+| `muzzleOffset` | **0.55** | **0.6** |
+| `purchasePrice` | 代码默认 500（资产未显式写） | **500** |
+| `refillPrice` | 代码默认 100（资产未显式写） | **100** |
+
+用途与推导：
+
+- 手枪是开局初始武器（`CombatDirector.initialWeapons`）；步枪是武器购买点出售/补弹的武器（`buyPointWeaponConfig`），购买点价格读取步枪的 `purchasePrice=500`、`refillPrice=100`，手枪的价格字段当前流程不参与。
+- **理论 DPS（不含换弹/饮料/强化）= damage ÷ fireInterval**：手枪 `20 ÷ 0.2 = 100.0 HP/s`；步枪 `25 ÷ 0.12 ≈ 208.33 HP/s`。
+- **弹道最大射程 ≈ bulletSpeed × bulletLifetimeSeconds**：手枪 `20×1 = 20` 单位；步枪 `24×1.2 = 28.8` 单位。
+- **备弹总输出（未计增益/换弹）= (magazineSize + reserveAmmo) × damage**：手枪 `72×20 = 1440`；步枪 `144×25 = 3600`。
+
+---
+
+## 3. 僵尸
+
+公共字段（所有僵尸种类）：`displayName`、`maxHealth` 生命、`moveSpeed` 移速(单位/s)、`tearSecondsPerPlank` 拆一块木板耗时(s)、`killScore` 击杀分数、`killGold` 击杀金币。击杀时分数与金币各按配置发放（命中不发放），不随回合倍率变化。
+
+### 3.1 当前两种僵尸
+
+| 字段 | `ZombieNormalConfig`（普通僵尸，近战） | `ZombieMutantConfig`（变异僵尸，远程） |
+| --- | --- | --- |
+| `configId` | `zombie.normal` | `zombie.mutant` |
+| 机制（代码） | Melee 近战 | Ranged 远程 |
+| `maxHealth` | **50** | **80** |
+| `moveSpeed` | **1.8** | **1.5** |
+| `tearSecondsPerPlank` | **2.5 s** | **2.5 s** |
+| `killScore` / `killGold` | **50 / 50** | **80 / 80** |
+| `attackDamage` | **10** | **12**（单发弹体伤害） |
+| `attackRange` | **0.85**（停步/近战距离） | **7**（最大射击距离） |
+| `attackIntervalSeconds` | **1 s** | **2 s** |
+| `preferredRange` | —（近战无此项） | **4**（靠近到该距离即停步） |
+| `projectileSpeed` | — | **8** 单位/s |
+| `projectileLifetime` | — | **3 s**（弹体最长飞行时间） |
+
+行为口径：
+
+- 近战：与玩家距离 ≤ `attackRange` 时停步并按 `attackIntervalSeconds` 冷却造成 `attackDamage` 直伤。
+- 远程：距离 ≤ `preferredRange` 且有视线时停步，若距离 ≤ `attackRange` 则按冷却发射弹体（速度 `projectileSpeed`、寿命 `projectileLifetime`，命中造成 `attackDamage`）；无视线时继续绕路靠近。
+- 拆板：单只僵尸每拆一块板累计自身 `tearSecondsPerPlank` 秒；多只不同耗时僵尸按板分数（`dt / 各自耗时`）叠加。
+- 面板可调范围（UI 限幅）：Max Health 1~2000、Move Speed 0.1~10、Tear Plank 0.1~15s、Kill Score/Kill Gold 0~500；近战：攻击 0~200 / 距离 0.2~3 / 间隔 0.1~5s；远程：伤害 0~200 / 射程 1~20 / 间隔 0.1~10s / 偏好距离 0.5~20 / 弹速 1~40 / 弹体寿命 0.2~10s。
+
+### 3.2 按回合倍率后的实际数值（推导）
+
+口径：`实际生命 = maxHealth × 回合 healthMultiplier`；`实际移速 = moveSpeed × 回合 speedMultiplier`（`ZombieRuntime` 构造时计算）。
+
+| 回合 | 出怪种类 | 实际生命 | 实际移速 | 满清奖励（分数/金币各） |
+| --- | --- | --- | --- | --- |
+| 1 | 普通 ×6 | 50 | 1.8 | 6×50 = 300 |
+| 2 | 普通 ×7、变异 ×1 | 普通 50×1.15 = **57.5**；变异 80×1.15 = **92** | 普通 1.8；变异 1.5 | 7×50 + 1×80 = 430 |
+| 3 | 变异 ×10 | 80×1.3 = **104** | 1.5×1.05 = **1.575** | 10×80 = 800 |
+| 4 | 普通 ×12 | 50×1.5 = **75** | 1.8×1.1 = **1.98** | 12×50 = 600 |
+| 5 及以后 | 普通 ×14 | 50×1.75 = **87.5** | 1.8×1.15 = **2.07** | 14×50 = 700 |
+
+---
+
+## 4. 波次：`RoundConfig.asset`
+
+全局字段：
+
+| 字段 | 当前值 | 含义 |
+| --- | --- | --- |
+| `configId` | `rounds.default` | 配置标识 |
+| `intermissionSeconds` | **3** | 间歇时长，仅作为 `IntermissionStarted` 事件的载荷/兼容字段；**当前不会自动开战**，每回合需按 Tab（屏幕顶部提示 `Press TAB to continue to the next round`）才开始 |
+| `rounds` | 5 条（见下表） | 每个元素是一回合；**超过配置条数的回合沿用最后一行**（第 6 回合起按第 5 回合配置） |
+
+每回合字段：`zombieCount` 总数、`spawnInterval` 间隔(s)、`firstSpawnDelay` 首只延迟(s)、`maxAlive` 同屏存活上限、`healthMultiplier` 生命倍率、`speedMultiplier` 移速倍率、`defaultZombieTypeId` 默认僵尸种类（空=Director 上第一个僵尸配置）、`allowedHatchIds` 允许出怪口（空=全部已解锁出怪口）、`overrides` 个例覆盖。
+
+| 回合 | zombieCount | spawnInterval | firstSpawnDelay | maxAlive | healthMult | speedMult | defaultZombieTypeId | allowedHatchIds | overrides |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | **6** | **1 s** | 0 | **4** | 1 | 1 | `zombie.normal` | `hatch_a_1`, `hatch_a_2` | — |
+| 2 | **8** | **0.9 s** | 0 | **5** | 1.15 | 1 | `zombie.normal` | `hatch_b_1`, `hatch_b_2` | 1 条（见下） |
+| 3 | **10** | **0.8 s** | 0 | **6** | 1.3 | 1.05 | `zombie.mutant` | `hatch_c_1` | — |
+| 4 | **12** | **0.7 s** | 0 | **7** | 1.5 | 1.1 | `zombie.normal` | 全部 5 个出怪口 | — |
+| 5 | **14** | **0.6 s** | 0 | **8** | 1.75 | 1.15 | `zombie.normal` | 空（=全部已解锁） | — |
+
+第 2 回合覆盖项：`zombieIndex = 0`（本回合第 1 只）、`useCustomTime = true`、`spawnTime = 5 s`、`zombieTypeId = zombie.mutant`、`hatchId = 空（轮转）`。
+
+调度口径（`SpawnScheduler`）：
+
+- 基础计划：第 i 只（i 从 0 起）计划时间 = `firstSpawnDelay + i × spawnInterval`；覆盖项可把该只改为固定 `spawnTime`，并可改种类 / 指定出怪口（空则按回合可选口轮转；指定口若不在本回合可用/已解锁列表则回退轮转）。
+- 每帧最多产出一个出怪请求；到期但同屏已达 `maxAlive` 时会保持待发，等有位置立即出。
+
+按当前表推导的出怪时间点（未计 `maxAlive` 阻塞）：
+
+| 回合 | 时间点（秒） | 最后一只计划时间 |
+| --- | --- | --- |
+| 1 | 0, 1, 2, 3, 4, 5 | 5.0 s |
+| 2 | 0.9(#1 普通), 1.8(#2), 2.7(#3), 3.6(#4), 4.5(#5), **5.0(#0 变异)**, 5.4(#6), 6.3(#7) | 6.3 s |
+| 3 | 0, 0.8, 1.6, …, 7.2（10 只，0.8 等距） | 7.2 s |
+| 4 | 0, 0.7, 1.4, …, 7.7（12 只） | 7.7 s |
+| 5 | 0, 0.6, 1.2, …, 7.8（14 只） | 7.8 s |
+
+面板可调范围（UI 限幅）：Intermission 0~60；Zombie Count 0~100；Spawn Interval 0~10；First Spawn Delay 0~30；Max Alive 1~50；Health/Speed Multiplier 0.1~10；覆盖 `zombieIndex` 0~`zombieCount-1`；`spawnTime` 0~120；面板底部有按时间排序的出怪计划预览。
+
+联动注意：
+
+- 可选出怪口 = 本回合 `allowedHatchIds`（空则不限）∩ 当前已解锁出怪口。出怪口解锁来自门：`Door1`（`door1`）`Open Round = 2` 解锁 `hatch_b_1/b_2`；`Door2`（`door2`）`Open Round = 3` 解锁 `hatch_c_1`；`hatch_a_1/a_2` 初始可用。
+- 若某回合的可选口全部未解锁/被删，则本回合没有可出怪口，无法清场，因此改门回合或删出怪口时要同步检查 `allowedHatchIds`。
+- 回合表在 `BeginRun` 时转成定义，Play 中修改波次需重新 Play 或 `Ctrl+R` 才生效。
+
+---
+
+## 5. 强化装置：`UpgradeStationConfig.asset`
+
+| 字段 | 当前值 | 含义 |
+| --- | --- | --- |
+| `configId` | `upgrade.station` | 配置标识 |
+| `label` | `Upgrade Station` | 交互提示名称 |
+| `price` | **400**（金币） | 单次强化价格；分数不扣 |
+| `stat` | **0**（`StatId.WeaponDamage`） | 被强化的属性 |
+| `op` | **1**（`ModifierOp.Multiply`） | 叠算方式（0=Add 加算，1=Multiply 乘算） |
+| `value` | **1.35** | 强化倍率：当前武器伤害 ×1.35 |
+
+口径：只强化**当前手持武器**；同一把武器只能装一次装置强化（再次交互提示 Already Upgraded 且不扣费）；每把武器分别计算（两把都强化需各付 400）。示例：手枪 20→**27** 伤害；步枪 25→**33.75** 伤害（再与饮料/回合等其他来源叠算）。
+
+---
+
+## 6. 神秘箱：`MysteryBoxConfig.asset`
+
+| 字段 | 当前值 | 含义 |
+| --- | --- | --- |
+| `configId` | `mystery.box` | 配置标识 |
+| `label` | `Mystery Box` | 交互提示名称 |
+| `price` | **600**（金币） | 开箱一次价格；金币不足/开箱中拒绝且不扣费 |
+| `spinSeconds` | **2.5 s** | 抽奖转动时间，结束后才结算结果 |
+| `ownedWeightFactor` | **0.35** | 已拥有武器的抽取权重系数（未拥有=1） |
+| `repeatStat` | **0**（`WeaponDamage`） | 抽到重复武器的强化属性 |
+| `repeatOp` | **1**（`Multiply`） | 重复强化叠算方式 |
+| `repeatValue` | **1.15** | 每层重复强化倍率：该武器伤害 ×1.15 |
+| `weaponPool` | `[WeaponPistolConfig, WeaponRifleConfig]` | 可抽武器池（2 把） |
+
+权重推导（`MysteryBoxLogic.WeightOf`：已拥有=0.35，未拥有=1）：
+
+| 当前持有情况 | 权重 | 抽取概率 |
+| --- | --- | --- |
+| 只有手枪（开局） | 手枪 0.35、步枪 1；合计 1.35 | 抽到步枪（新武器）`1÷1.35 ≈ 74.07%`；抽到手枪（重复强化）`0.35÷1.35 ≈ 25.93%` |
+| 同时拥有手枪与步枪 | 0.35 : 0.35 | 各 `50%`，均为重复强化 |
+
+口径：抽到未拥有武器 → 加入武器栏并获得该武器；抽到已拥有武器 → 该武器获得一层神秘箱强化（伤害 ×1.15/层，按层乘算，HUD 显示 `[MYST xN]`），并降低已有武器权重使新武器更易出现。已拥有武器若有全局饮料加成，新武器获得时同样继承。
+
+---
+
+## 7. 复活配给：`ReviveConfig.asset`
+
+| 字段 | 当前值 | 含义 |
+| --- | --- | --- |
+| `configId` | `revive.rules` | 配置标识 |
+| `grants[0]` | `round = 3, count = 1` | 第 3 回合开始时配给 1 次复活 |
+| `grants[1]` | `round = 6, count = 1` | 第 6 回合开始时配给 1 次复活 |
+| `invulnerabilitySeconds` | **1.5 s** | 复活触发后的短无敌时间 |
+
+口径：
+
+- 每个配给节点每局只发一次，按**回合号精确匹配**在回合开始时发放（`ReviveService.OnRoundStarted`）；到达致命伤时自动消耗 1 次，触发复活并保留死亡前已获得的增益。
+- 复活只能由回合配给获得，不售卖、不掉落。第 6 回合存在，因为超过 5 回合后沿用第 5 回合波次。
+- 初始复活次数为 0；HUD 的 `Revives: N` 显示当前可用数。
+
+---
+
+## 8. 僵尸掉落：`DropConfig.asset`
+
+| 字段 | 当前值 | 含义 |
+| --- | --- | --- |
+| `configId` | `drop.table` | 配置标识 |
+| `dropChancePercent` | **4**（%） | 每次击杀先判定是否掉落 |
+| `doubleDamageWeight` | **1** | 双倍伤害掉落权重 |
+| `infiniteAmmoWeight` | **1** | 无限子弹掉落权重 |
+| `ammoRefillWeight` | **1** | 补满子弹掉落权重 |
+| `doubleDamageSeconds` | **15 s** | 双倍伤害持续时间 |
+| `doubleDamageMultiplier` | **2** | 双倍伤害倍率（武器伤害 ×2） |
+| `infiniteAmmoSeconds` | **15 s** | 无限子弹持续时间（射击不消耗弹药） |
+| `dropLifetimeSeconds` | **25 s** | 掉落物地面存在时间，超时消失 |
+| `pickupRadius` | **0.9** | 自动拾取半径（单位） |
+
+概率推导（权重合计 1+1+1=3，三类等概率）：
+
+- 单次击杀掉落率 = **4%** → 平均每 `1 ÷ 0.04 = 25` 次击杀掉 1 个。
+- 掉落发生时各类型条件概率 = `1 ÷ 3`；单次击杀得到指定类型概率 = `4% × 1/3 ≈ 1.33%`。
+- 单回合期望掉落数 = 该回合僵尸总数 × 4%：第 1 回合 `6×4% = 0.24` 个；第 5 回合 `14×4% = 0.56` 个（仅期望值，实际随机）。
+
+增益效果：双倍伤害 15s 内武器伤害 ×2；无限子弹 15s 内开火不消耗弹药；补满子弹为即时效果，将所有已拥有武器的**弹匣与备弹补满**并取消正在进行的换弹（不改变备弹上限）。
+
+---
+
+## 9. 普通饮料（5 个 `Drink*Config.asset`）
+
+公共字段：`configId`、`displayName` 提示名、`kind` 种类枚举（0=MaxHealth、1=FireInterval、2=ReloadTime、3=MoveSpeed、4=Revive、5=Damage）、`price` 价格(金币)、`maxPurchases` 每局购买上限、`stat` 作用属性（`StatId`：0=WeaponDamage、1=WeaponFireInterval、2=WeaponReloadTime、3=PlayerMoveSpeed、4=PlayerMaxHealth）、`op` 叠算方式（0=Add、1=Multiply）、`value` 数值。
+
+| 资产 | configId | 名称 | kind | price | maxPurchases | stat | op | value | 单次效果 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `DrinkHealthConfig` | `drink.health` | 生命饮料 | 0 MaxHealth | **300** | **3** | 4 PlayerMaxHealth | 1 Multiply | **1.25** | 生命上限 ×1.25 |
+| `DrinkFireRateConfig` | `drink.fire_rate` | 射速饮料 | 1 FireInterval | **350** | **3** | 1 WeaponFireInterval | 1 Multiply | **0.85** | 射击间隔 ×0.85（更快） |
+| `DrinkReloadConfig` | `drink.reload` | 换弹饮料 | 2 ReloadTime | **300** | **3** | 2 WeaponReloadTime | 1 Multiply | **0.8** | 换弹时间 ×0.8 |
+| `DrinkMoveSpeedConfig` | `drink.move_speed` | 移速饮料 | 3 MoveSpeed | **250** | **3** | 3 PlayerMoveSpeed | 1 Multiply | **1.12** | 移速 ×1.12 |
+| `DrinkDamageConfig` | `drink.damage` | 伤害饮料 | 5 Damage | **400** | **3** | 0 WeaponDamage | 1 Multiply | **1.2** | 武器伤害 ×1.2 |
+
+口径与推导：
+
+- 每次购买新增一层独立属性源（`drink:<id>`、`drink:<id>#2`…），多层**乘算叠加**；达到 `maxPurchases` 后提示 `Limit reached: 名称 [3/3]`，再交互拒绝且不扣金币；金币不足时拒绝且层数/金币/分数不变。
+- 饮料影响的是属性管线（`StatBlock`）：武器类属性对当前武器与之后获得的新武器都生效；生命上限类只提升上限，当前生命值不立即回满。
+- 买满 3 层的累计倍率：生命上限 `1.25³ = 1.953125`（100 → **195.3125**）；射击间隔 `0.85³ = 0.614125`（手枪 0.2→**0.1228s**，步枪 0.12→**0.0737s**）；换弹 `0.8³ = 0.512`（手枪 1.2→**0.6144s**，步枪 1.6→**0.8192s**）；移速 `1.12³ = 1.404928`（当前基础移速 3→**4.2148 单位/s**）；伤害 `1.2³ = 1.728`（手枪 20→**34.56**，步枪 25→**43.2** 单发，未计强化等其它来源）。
+- 买满一种饮料的金币成本：生命 3×300=**900**、射速 3×350=**1050**、换弹 3×300=**900**、移速 3×250=**750**、伤害 3×400=**1200**；五种全部买满合计 **4800** 金币。
+- 第 6 类 `Revive`（kind 4）**不在饮料机出售**，其配给由 `ReviveConfig.asset` 决定（见第 7 节）。
+- 购买次数与属性层在每局开始（`Ctrl+R` 重开）清空；Play 中在饮料面板改 `Price / Max Purchases / Value` 后，对之后的购买生效，已买层数保留。
+- 面板范围：Price 0~2000、Max Purchases 1~20、Value 0.1~5（步进 0.01）。
+
+---
+
+## 10. 按键映射：`InputConfig.asset`
+
+| 字段 | 当前键码 | 对应按键 |
+| --- | --- | --- |
+| `moveUp` | 119 | W |
+| `moveDown` | 115 | S |
+| `moveLeft` | 97 | A |
+| `moveRight` | 100 | D |
+| `fireKey` | 323 | 鼠标左键（Mouse0） |
+| `reloadKey` | 114 | R |
+| `interactKey` | 101 | E（含按住修木板） |
+| `swapKey` | 113 | Q |
+| `pauseKey` | 27 | Esc |
+| `nextRoundKey` | 9 | Tab（停歇时开始下一回合） |
+
+口径：旧版 Input Manager（`activeInputHandler: 0`），`LegacyInputSource` 每帧读取这些配置；暂停时除 `pauseKey` 外输入被门控清零（`nextRoundKey` 在非 Running 阶段也无效）。
+
+---
+
+## 11. 会话：`SessionConfig.asset`
+
+| 字段 | 当前值 | 含义 |
+| --- | --- | --- |
+| `configId` | `session.core` | 配置标识 |
+| `allowPauseDuringReady` | **0（false）** | 是否允许在 Ready 阶段暂停；当前流程开始会话后直接进入 Running，Ready 阶段基本不出现，属于预留开关 |
+| `logPhaseTransitions` | **1（true）** | 阶段切换是否输出 `GameLog` 日志 |
+
+---
+
+## 12. 调试金币：`DebugConfig.asset`
+
+| 字段 | 当前值 | 含义 |
+| --- | --- | --- |
+| `configId` | `debug` | 配置标识 |
+| `startingGold` | **0**（金币） | 每局开局（Play / Ctrl+R）赠送给钱包的起始金币；0 表示不赠送 |
+
+口径：仅调试用。`Debug Panel` 在 Play 中还可通过 `Current Gold + Apply`、`+100/+500/+1000/+5000`、`Set To Starting Gold`、`Set To 0` 即时改当前金币；所有调试值钳制在 **0 ~ 9,999,999**，只改金币、**不改分数**。`Starting Gold` 修改在下次运行（重开/重新 Play）生效；Live Gold 立即生效。调试完建议把 `startingGold` 改回 0。
+
+---
+
+## 13. HUD 文案配置：`HudTextConfig.asset`（非数值）
+
+`configId = hud.text`，共 **55 条文本模板**，不含游戏数值，用于统一修改界面文字（详见第四批手册附录 B / HUD Text Panel）：
+
+| 分组 | 条数 | 内容 |
+| --- | --- | --- |
+| Round / Status | 7 | 回合（战斗/间歇）、顶部 Tab 提示、HP、Score、Gold、Revives |
+| Weapon / Buffs | 7 | 武器行格式、Reloading/DEV/MYST 后缀、双倍伤害/无限弹药、分隔符 |
+| Hints | 5 | 死亡、换弹中、无弹药、按 R 换弹、间歇提示 |
+| Interaction Prompts | 20 | 武器购买/补弹/强化、修木板、饮料（含次数后缀）、神秘箱等提示 |
+| Toasts | 13 | 复活、饮料、升级、神秘箱、掉落增益、弹药补满等浮动提示 |
+| Debug HUD | 3 | 左上角阶段文本与暂停/运行操作提示 |
+
+口径：`{0}`、`{1}`… 为实时值占位符（各字段 Tooltip 有说明）；字段留空=内置英文默认；非法模板也会安全回退默认；`Reset All To Defaults` 恢复全部默认；Play 中修改即时生效（Revision 触发 HUD 重建）。中文文案需给场景 Text 换中文字体（`LegacyRuntime.ttf` 不含中文字形）。
+
+---
+
+## 14. 生效时机速查
+
+| 资产 | 读取/重建时机 | Play 中修改何时生效 |
+| --- | --- | --- |
+| `PlayerConfig` | Start 校验 + 每次 `BeginRun` | 立即（面板回调 `ReloadPlayerConfig`；当前生命值仅调低上限时收束） |
+| `WeaponPistol` / `WeaponRifle` | `BeginRun` 创建武器与购买点 | 重开/新一局；新购买的武器使用当时配置 |
+| `ZombieNormal` / `ZombieMutant` | Start、`BeginRun`、僵尸面板修改 | 新生成的僵尸生效，已生成僵尸保持原数值 |
+| `RoundConfig` | `BeginRun` 创建 `RoundFlow` | 重开/新一局生效 |
+| `UpgradeStation` / `MysteryBox` / `Revive` / `Drop` | `BeginRun` | 重开/新一局生效 |
+| `Drink*` | `BeginRun` 绑定饮料机 | 面板修改后对之后购买生效（`ReloadDrinkConfigs`），已买层保留 |
+| `InputConfig` | 每帧采样 | 保存后即时生效 |
+| `SessionConfig` | 场景启动绑定会话时 | 重新进入 Play 生效 |
+| `DebugConfig` | `BeginRun` 读 `startingGold` | 起始金币重开生效；Live Gold 立即生效 |
+| `HudTextConfig` | HUD 每帧检测 Revision | 立即生效 |
+
+---
+
+## 15. 不在 `Assets/Configs` 的常用数值（避免找错位置）
+
+| 数值 | 当前位置 | 当前值 |
+| --- | --- | --- |
+| 门自动打开回合 | 场景门对象 `Door1` / `Door2` 的 Door Panel → `Open Round` | `door1`=**2**（解锁 `hatch_b_1/b_2`）；`door2`=**3**（解锁 `hatch_c_1`） |
+| 出怪口木板与修板参数 | 场景 `SpawnHatch_*` 的 `SpawnHatchView` | `maxBoards`=6、`repairSecondsPerPlank`=1.5s、`repairScore`=10、`interactionRadius`=1.7；`tearSecondsPerPlank`=2.5 仅旧重载回退（实际拆板用僵尸配置的 `tearSecondsPerPlank`） |
+| 僵尸/子弹/掉落/敌人弹体物理参数 | 预制体与场景对象（`Zombie.prefab` 等） | 僵尸碰撞半径 0.32、子弹触发半径 0.12 等 |
+| 玩家出生点 | 场景 `Player` 对象位置 | 场景摆放值 |
+| 相机跟随/缩放 | `Main Camera` 的 `CameraFollow2D` + 场景字段 | 默认正交尺寸 9（范围 5~16），滚轮每格 0.8 |
+
+---
+
+## 16. 常见配置联动与排错
+
+1. **回合没怪/清不了场**：检查该回合 `allowedHatchIds` 里的出怪口是否存在且已解锁；`hatch_b_*` 要等 `Door1` 第 2 回合开门，`hatch_c_1` 要等 `Door2` 第 3 回合开门；`allowedHatchIds` 留空表示全部已解锁出怪口。
+2. **改了波次没效果**：`RoundConfig` 只在 `BeginRun` 读取，需要重新 Play / 按 `Ctrl+R`；`Ctrl+R` 会回到第 1 回合并清零金币、分数、饮料与强化。
+3. **僵尸种类不生效**：`defaultZombieTypeId` / 覆盖项 `zombieTypeId` 必须与僵尸资产的 `configId` 完全一致（`zombie.normal` / `zombie.mutant`），且该僵尸配置需挂在 `CombatDirector.zombieConfigs` 列表中；找不到会回退首个僵尸配置。
+4. **击杀不给分/金币**：确认击杀奖励配置在僵尸面板的 `Kill Score` / `Kill Gold`（命中不结算，只有击杀结算，同一只只结算一次）。
+5. **改完出现红字/配置校验失败**：`CombatDirector.ValidateAndLoadConfigs` 会检查必填配置是否缺失、`configId` 是否为空或重复；按控制台 `[Config]` 日志修正。
+6. **调试金币残留**：调完把 `DebugConfig.startingGold` 改回 0，避免每局开局自带金币影响正常试玩与冒烟测试。
+
+---
+
+银橙AI出品，官网 https://yinchengai.cn/，反馈邮箱：yincheng@yinchengai.cn，微信公众号：银橙AI。
