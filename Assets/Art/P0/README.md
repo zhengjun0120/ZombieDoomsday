@@ -5,6 +5,27 @@
 依据：本轮 P0 素材清单（玩家 / 普通僵尸 / 子弹 / 地板与墙体 / HUD 占位 / 可选准星）。
 不在本批：玩家与僵尸逻辑、HUD 图片、P1 素材（枪口火光、受击闪白、死亡血迹、换弹提示）。
 
+## 2026-12-25 八方向角色改版（当前 Combat 场景使用）
+
+为了修正“角色整体按方向旋转导致像爬行”的问题，Combat 场景的角色已切换为方向帧表；
+旧的 `*_up` 文件继续保留，作为旧场景和 `CombatSceneBuilder` 的回退素材。
+
+- **玩家分层**：`Characters/chr_player_legs.png`（腿部，跟随移动方向）+
+  `Characters/chr_player_torso.png`（上身，跟随瞄准方向）；两层都为 24×32 单帧、
+  5 个唯一方向（N、NE、E、SE、S，西半侧运行时水平镜像）、每方向 6 帧、PPU16、Center pivot。
+- **武器覆盖层**：`Weapons/wpn_pistol.png`、`wpn_rifle.png`、`wpn_shotgun.png`，
+  16×16、PPU16、底部中心 pivot；运行时由 `PlayerView` 独立旋转，不旋转躯干。
+  握枪的双手也画在武器层内部，因此手枪、步枪、霰弹枪旋转时手始终和枪一起运动；
+  躯干只画从肩部收向胸前的袖子，袖口不再单独画手。
+- **僵尸**：`Characters/zmb_normal_walk.png`、`zmb_normal_attack.png`、
+  `zmb_mutant_walk.png`、`zmb_mutant_attack.png`；5 个唯一方向，行走 6 帧、攻击 3 帧，
+  24×32、PPU16、Center pivot；`ZombieView` 按 `zombie.normal` / `zombie.mutant` 选择。
+- **朝向规则**：不再把 3/4 角色贴图整体旋转 360°；`CharacterVisualMath` 负责 8 方向映射，
+  `PlayerView` 只旋转独立枪层，`ZombieView` 使用方向帧并对左半区做 `flipX`。
+- **动画节奏**：玩家 `walkFrameSeconds = 0.10`，僵尸 `frameSeconds = 0.11`。
+- 角色造型更新为战术幸存者（棕发、背包、夹克、耳机、枪套）和两种可区分的僵尸轮廓
+  （普通僵尸灰蓝工装、变异僵尸紫色变异臂）。
+
 ## 规格
 
 - 画布：单个角色帧 16×16，地块 16×16。

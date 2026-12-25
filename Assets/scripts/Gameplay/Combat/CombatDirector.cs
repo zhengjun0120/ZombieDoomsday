@@ -157,6 +157,7 @@ namespace ZombieDoomsday.Gameplay.Combat
         public float PlayerMaxHealth => player != null ? player.MaxHealth : 0f;
         public bool IsPlayerDead => player == null || player.IsDead;
         public string WeaponName => inventory != null && inventory.Current != null ? inventory.Current.Definition.DisplayName : "";
+        public string CurrentWeaponId => inventory != null && inventory.Current != null ? inventory.Current.Definition.WeaponId : string.Empty;
         public int AmmoInMagazine => inventory != null && inventory.Current != null ? inventory.Current.AmmoInMagazine : 0;
         public int ReserveAmmo => inventory != null && inventory.Current != null ? inventory.Current.ReserveAmmo : 0;
         public bool IsReloading => inventory != null && inventory.Current != null && inventory.Current.IsReloading;
@@ -501,6 +502,7 @@ namespace ZombieDoomsday.Gameplay.Combat
             if (playerView != null)
             {
                 float moveSpeed = playerStats.Evaluate(StatId.PlayerMoveSpeed, playerDef.MoveSpeed);
+                playerView.SetWeaponVisual(CurrentWeaponId);
                 playerView.Tick(dt, input, input.AimWorld, moveSpeed, !player.IsDead);
             }
 

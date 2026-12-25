@@ -7,14 +7,17 @@ namespace ZombieDoomsday.Gameplay.Combat
     /// <summary>
     /// Player presentation + physics body. Input is sampled in Tick (Update) into a desired
     /// velocity that FixedUpdate applies to the Rigidbody2D, so motion runs on the fixed
-    /// physics step; the aim rotation is written only to the visual child, never to the
-    /// interpolated body transform (writing the body transform breaks interpolation and
-    /// caused the stutter / release jump). Walls stop the body via its collider.
-    /// Rules (health/regen/death) live in PlayerSurvival and are driven by CombatDirector.
+    /// physics step; facing/animation never touches the interpolated body transform.
+    /// The preferred art path uses directional sheets: legs follow movement, torso follows
+    /// aim and the weapon is a separate rotating layer. Legacy single-sheet data still works
+    /// through the old visual-root rotation path.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class PlayerView : MonoBehaviour
     {
+        private const int DirectionCount = CharacterVisualMath.UniqueDirectionCount;
+        private const int WalkFramesPerDirection = 6;
+
         [SerializeField] private Rigidbody2D body;
         [SerializeField] private SpriteRenderer spriteRenderer;
         [SerializeField] private Transform visualRoot;
@@ -22,11 +25,29 @@ namespace ZombieDoomsday.Gameplay.Combat
         [SerializeField] private Sprite[] walkSprites;
         [SerializeField] private float walkFrameSeconds = 0.12f;
 
+        [Header("Directional character layers")]
+        [SerializeField] private SpriteRenderer legsRenderer;
+        [SerializeField] private SpriteRenderer weaponRenderer;
+        [SerializeField] private Sprite[] legWalkSprites;
+        [SerializeField] private Sprite[] torsoWalkSprites;
+        [SerializeField] private Sprite weaponPistol;
+        [SerializeField] private Sprite weaponRifle;
+        [SerializeField] private Sprite weaponShotgun;
+
         private float animTimer;
         private int animFrame;
         private bool visible = true;
         private Vector2 desiredVelocity;
         private Vector2 aimDirection = Vector2.up;
+        private string currentWeaponId = string.Empty;
+
+        private bool DirectionalReady =>
+            legsRenderer != null
+            && spriteRenderer != null
+            && legWalkSprites != null
+            && torsoWalkSprites != null
+            && legWalkSprites.Length >= DirectionCount * WalkFramesPerDirection
+            && torsoWalkSprites.Length >= DirectionCount * WalkFramesPerDirection;
 
         public Vector2 Position => body != null ? body.position : (Vector2)transform.position;
         public bool IsVisible => visible;
@@ -44,12 +65,55 @@ namespace ZombieDoomsday.Gameplay.Combat
             }
 
             transform.position = new Vector3(position.x, position.y, 0f);
-            if (spriteRenderer != null && idleSprite != null)
+            if (visualRoot != null)
+            {
+                visualRoot.localRotation = Quaternion.identity;
+            }
+
+            if (DirectionalReady)
+            {
+                SetDirectionalFrame(Vector2.zero, false);
+            }
+            else if (spriteRenderer != null && idleSprite != null)
             {
                 spriteRenderer.sprite = idleSprite;
             }
 
             SetVisible(true);
+        }
+
+        /// <summary>Selects the weapon overlay by the weapon config id (weapon.pistol etc.).</summary>
+        public void SetWeaponVisual(string weaponId)
+        {
+            if (weaponRenderer == null)
+            {
+                return;
+            }
+
+            string id = weaponId ?? string.Empty;
+            if (id == currentWeaponId && weaponRenderer.sprite != null)
+            {
+                return;
+            }
+
+            currentWeaponId = id;
+            Sprite sprite = weaponPistol;
+            if (id == "weapon.rifle")
+            {
+                sprite = weaponRifle;
+            }
+            else if (id == "weapon.shotgun")
+            {
+                sprite = weaponShotgun;
+            }
+
+            if (sprite == null)
+            {
+                sprite = weaponPistol;
+            }
+
+            weaponRenderer.sprite = sprite;
+            weaponRenderer.enabled = visible && sprite != null;
         }
 
         public void SetVisible(bool value)
@@ -68,6 +132,16 @@ namespace ZombieDoomsday.Gameplay.Combat
             {
                 spriteRenderer.enabled = value;
             }
+
+            if (legsRenderer != null)
+            {
+                legsRenderer.enabled = value;
+            }
+
+            if (weaponRenderer != null)
+            {
+                weaponRenderer.enabled = value && weaponRenderer.sprite != null;
+            }
         }
 
         /// <summary>Drops pending and active velocity immediately (pause, death, teardown).</summary>
@@ -81,7 +155,7 @@ namespace ZombieDoomsday.Gameplay.Combat
         }
 
         /// <summary>
-        /// Per-frame input pass: rotates the visual toward the aim point and buffers the
+        /// Per-frame input pass: updates direction/weapon orientation and buffers the
         /// velocity for the next physics step. Never writes the Rigidbody2D transform.
         /// </summary>
         public void Tick(float deltaTime, in InputSnapshot input, Vector2 aimWorld, float moveSpeed, bool alive)
@@ -114,8 +188,20 @@ namespace ZombieDoomsday.Gameplay.Combat
 
             Vector2 move = input.Move;
             bool moving = move.sqrMagnitude > 0.0001f;
+            if (moving && move.sqrMagnitude > 1f)
+            {
+                move.Normalize();
+            }
+
             desiredVelocity = moving ? move * moveSpeed : Vector2.zero;
-            UpdateAnimation(deltaTime, moving);
+            if (DirectionalReady)
+            {
+                UpdateDirectionalAnimation(deltaTime, moving, move);
+            }
+            else
+            {
+                UpdateAnimation(deltaTime, moving);
+            }
         }
 
         private void FixedUpdate()
@@ -130,6 +216,27 @@ namespace ZombieDoomsday.Gameplay.Combat
 
         private void ApplyAimRotation(Vector2 dir)
         {
+            if (DirectionalReady)
+            {
+                // The body is hand-drawn per compass direction; never rotate the whole
+                // character. Only the separate gun layer follows the aim continuously.
+                if (visualRoot != null)
+                {
+                    visualRoot.localRotation = Quaternion.identity;
+                }
+
+                if (weaponRenderer != null)
+                {
+                    weaponRenderer.transform.localRotation =
+                        Quaternion.FromToRotation(Vector3.up, new Vector3(dir.x, dir.y, 0f));
+                    // When facing away the gun is held in front of the body; drawing it
+                    // behind the torso avoids covering the head. Otherwise keep it on top.
+                    weaponRenderer.sortingOrder = dir.y > 0.35f ? 9 : 11;
+                }
+
+                return;
+            }
+
             var rotation = Quaternion.FromToRotation(Vector3.up, new Vector3(dir.x, dir.y, 0f));
             if (visualRoot != null)
             {
@@ -139,6 +246,52 @@ namespace ZombieDoomsday.Gameplay.Combat
             {
                 // Legacy scene without a visual child: keep the old behaviour.
                 transform.rotation = rotation;
+            }
+        }
+
+        private void UpdateDirectionalAnimation(float deltaTime, bool moving, Vector2 move)
+        {
+            if (moving)
+            {
+                animTimer += deltaTime;
+                while (animTimer >= walkFrameSeconds)
+                {
+                    animTimer -= walkFrameSeconds;
+                    animFrame = (animFrame + 1) % WalkFramesPerDirection;
+                }
+            }
+            else
+            {
+                animTimer = 0f;
+                animFrame = 0;
+            }
+
+            SetDirectionalFrame(move, moving);
+        }
+
+        private void SetDirectionalFrame(Vector2 move, bool moving)
+        {
+            if (!DirectionalReady)
+            {
+                return;
+            }
+
+            int torsoDir = CharacterVisualMath.UniqueDirection(aimDirection, out bool torsoFlip);
+            Vector2 legDir = moving ? move : aimDirection;
+            int legDirIndex = CharacterVisualMath.UniqueDirection(legDir, out bool legFlip);
+            int torsoIndex = torsoDir * WalkFramesPerDirection + animFrame;
+            int legIndex = legDirIndex * WalkFramesPerDirection + animFrame;
+
+            if (torsoIndex < torsoWalkSprites.Length)
+            {
+                spriteRenderer.sprite = torsoWalkSprites[torsoIndex];
+                spriteRenderer.flipX = torsoFlip;
+            }
+
+            if (legIndex < legWalkSprites.Length)
+            {
+                legsRenderer.sprite = legWalkSprites[legIndex];
+                legsRenderer.flipX = legFlip;
             }
         }
 
@@ -162,7 +315,7 @@ namespace ZombieDoomsday.Gameplay.Combat
             }
 
             animTimer += deltaTime;
-            if (animTimer >= walkFrameSeconds)
+            while (animTimer >= walkFrameSeconds)
             {
                 animTimer -= walkFrameSeconds;
                 animFrame = (animFrame + 1) % walkSprites.Length;
