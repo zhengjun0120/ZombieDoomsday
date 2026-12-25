@@ -52,7 +52,7 @@ MonoBehaviour:
     allowedHatchIds:
     - hatch_c_1
     overrides: []
-  - zombieCount: 12
+  - zombieCount: 16
     spawnInterval: 0.7
     firstSpawnDelay: 0
     maxAlive: 7
@@ -65,8 +65,10 @@ MonoBehaviour:
     - hatch_b_1
     - hatch_b_2
     - hatch_c_1
+    - hatch_d_1
+    - hatch_d_2
     overrides: []
-  - zombieCount: 14
+  - zombieCount: 22
     spawnInterval: 0.6
     firstSpawnDelay: 0
     maxAlive: 8

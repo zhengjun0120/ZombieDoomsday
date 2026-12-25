@@ -74,8 +74,8 @@ namespace ZombieDoomsday.Gameplay.Combat
 
         [Header("Growth scene wiring")]
         [SerializeField] private DrinkMachineView[] drinkMachineViews;
-        [SerializeField] private UpgradeStationView upgradeStationView;
-        [SerializeField] private MysteryBoxView mysteryBoxView;
+        [SerializeField] private UpgradeStationView[] upgradeStationViews;
+        [SerializeField] private MysteryBoxView[] mysteryBoxViews;
         [SerializeField] private DropView dropPrefab;
 
         [Header("HUD text (optional; built-in English defaults when empty)")]
@@ -131,7 +131,7 @@ namespace ZombieDoomsday.Gameplay.Combat
         private DrinkLoadout drinks;
         private ReviveService revives;
         private UpgradeStationLogic upgradeLogic;
-        private MysteryBoxLogic mysteryLogic;
+        private MysteryBoxLogic[] mysteryLogics = new MysteryBoxLogic[0];
         private TimedBuffsRuntime buffs;
         private DropService drops;
         private DropDefinition dropDef;
@@ -446,10 +446,16 @@ namespace ZombieDoomsday.Gameplay.Combat
             // 3. World drops: lifetime and auto pickup.
             TickDrops(dt);
 
-            // 4. Mystery box spin completion (fixed result applied here).
-            if (mysteryLogic != null && mysteryLogic.Tick(dt))
+            // 4. Mystery box spin completion (fixed result applied here). Each box has its
+            //    own state machine so two boxes can be opened independently.
+            for (int i = 0; i < mysteryLogics.Length; i++)
             {
-                HandleMysteryCompleted();
+                MysteryBoxLogic logic = mysteryLogics[i];
+                if (logic != null && logic.Tick(dt))
+                {
+                    MysteryBoxView view = mysteryBoxViews != null && i < mysteryBoxViews.Length ? mysteryBoxViews[i] : null;
+                    HandleMysteryCompleted(logic, view);
+                }
             }
 
             // 5. Toast timer.
@@ -714,19 +720,32 @@ namespace ZombieDoomsday.Gameplay.Combat
             BindDrinkMachines();
 
             upgradeLogic = new UpgradeStationLogic(upgradeStationConfig.ToDefinition(), inventory, upgrades, transactions, wallet);
-            if (upgradeStationView != null)
+            if (upgradeStationViews != null)
             {
-                upgradeStationView.Bind(upgradeLogic);
+                for (int i = 0; i < upgradeStationViews.Length; i++)
+                {
+                    if (upgradeStationViews[i] != null)
+                    {
+                        upgradeStationViews[i].Bind(upgradeLogic);
+                    }
+                }
             }
 
             random = new SystemRandomSource();
             buffs = new TimedBuffsRuntime();
             dropDef = dropConfig.ToDefinition();
             drops = new DropService(dropDef, random);
-            mysteryLogic = new MysteryBoxLogic(mysteryBoxConfig.ToDefinition(), inventory, upgrades, weaponStats, transactions, wallet, random);
-            if (mysteryBoxView != null)
+
+            int mysteryViewCount = mysteryBoxViews != null ? mysteryBoxViews.Length : 0;
+            mysteryLogics = new MysteryBoxLogic[mysteryViewCount];
+            for (int i = 0; i < mysteryViewCount; i++)
             {
-                mysteryBoxView.Bind(mysteryLogic);
+                MysteryBoxLogic logic = new MysteryBoxLogic(mysteryBoxConfig.ToDefinition(), inventory, upgrades, weaponStats, transactions, wallet, random);
+                mysteryLogics[i] = logic;
+                if (mysteryBoxViews[i] != null)
+                {
+                    mysteryBoxViews[i].Bind(logic);
+                }
             }
 
             activeDrops.Clear();
@@ -881,14 +900,26 @@ namespace ZombieDoomsday.Gameplay.Combat
                 }
             }
 
-            if (upgradeStationView != null)
+            if (upgradeStationViews != null)
             {
-                items.Add(upgradeStationView);
+                for (int i = 0; i < upgradeStationViews.Length; i++)
+                {
+                    if (upgradeStationViews[i] != null)
+                    {
+                        items.Add(upgradeStationViews[i]);
+                    }
+                }
             }
 
-            if (mysteryBoxView != null)
+            if (mysteryBoxViews != null)
             {
-                items.Add(mysteryBoxView);
+                for (int i = 0; i < mysteryBoxViews.Length; i++)
+                {
+                    if (mysteryBoxViews[i] != null)
+                    {
+                        items.Add(mysteryBoxViews[i]);
+                    }
+                }
             }
 
             interactionController.SetInteractables(items.ToArray());
@@ -992,14 +1023,26 @@ namespace ZombieDoomsday.Gameplay.Combat
                 }
             }
 
-            if (upgradeStationView != null)
+            if (upgradeStationViews != null)
             {
-                upgradeStationView.Bind(null);
+                for (int i = 0; i < upgradeStationViews.Length; i++)
+                {
+                    if (upgradeStationViews[i] != null)
+                    {
+                        upgradeStationViews[i].Bind(null);
+                    }
+                }
             }
 
-            if (mysteryBoxView != null)
+            if (mysteryBoxViews != null)
             {
-                mysteryBoxView.Bind(null);
+                for (int i = 0; i < mysteryBoxViews.Length; i++)
+                {
+                    if (mysteryBoxViews[i] != null)
+                    {
+                        mysteryBoxViews[i].Bind(null);
+                    }
+                }
             }
 
             if (mapObjects != null)
@@ -1029,7 +1072,7 @@ namespace ZombieDoomsday.Gameplay.Combat
             drinks = null;
             revives = null;
             upgradeLogic = null;
-            mysteryLogic = null;
+            mysteryLogics = new MysteryBoxLogic[0];
             buffs = null;
             drops = null;
             dropDef = default;
@@ -1122,28 +1165,25 @@ namespace ZombieDoomsday.Gameplay.Combat
                 return;
             }
 
-            if (target as MysteryBoxView != null)
+            var mysteryView = target as MysteryBoxView;
+            if (mysteryView != null)
             {
-                if (mysteryBoxView != null)
-                {
-                    mysteryBoxView.RefreshVisuals();
-                }
-
+                mysteryView.RefreshVisuals();
                 ShowToast(HudText.ToastMysteryOpening);
             }
         }
 
-        private void HandleMysteryCompleted()
+        private void HandleMysteryCompleted(MysteryBoxLogic completedLogic, MysteryBoxView view)
         {
-            if (mysteryLogic == null)
+            if (completedLogic == null)
             {
                 return;
             }
 
-            MysteryBoxResult result = mysteryLogic.LastResult;
-            if (mysteryBoxView != null)
+            MysteryBoxResult result = completedLogic.LastResult;
+            if (view != null)
             {
-                mysteryBoxView.RefreshVisuals();
+                view.RefreshVisuals();
             }
 
             if (result.Type == MysteryBoxResultType.None)
