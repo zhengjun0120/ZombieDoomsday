@@ -34,6 +34,7 @@
 | ART-02 | `docs/art/zombiedoomsday_zombie_colors_v0.2_preview.png`、`docs/art/zombiedoomsday_hit_feedback_v0.2_preview.png` | 角色配色与受击反馈预览图 | 美术规范 | 张宇恒 | 2026-12-22 | 自制；角色像素为效果示意，不代表最终游戏素材 |
 | ART-03 | `Assets/Art/P0/Props/` 下 12 个 PNG（门、出怪口、木板、区域瓦片、光效、VFX、武器购买点）、`PreviewTiles/` 28 个预览 Tile、`Assets/Scenes/MapDefenseArtPreview.unity` 预览场景及 `docs/art/map_defense_assets_v1_preview.png` | 地图防御素材、预览场景与总览预览图 | 第四批地图防御、购买点 | 张宇恒 | 2026-12-23 | 自制；按《第四批-地图防御开发手册》§2；P1/P2 为可选增强；含第三批遗留 `prop_weapon_buy.png` |
 | ART-04 | `Assets/Art/P0/Props/` 下 22 个 PNG（5 台饮料机、强化机、神秘箱 3 个文件、3 个掉落物、3 个增益 HUD 图标、5 个饮料 HUD 图标、2 个 VFX）及 `docs/art/growth_assets_v1_preview.png` | 成长内容设施、掉落物、HUD 图标与光效 | 第五批成长内容 | 张宇恒 | 2026-12-23 | 自制；按《第五批-成长内容开发手册》§2；P1/P2 为可选增强 |
+| ART-05 | `Assets/Art/P0/Characters/` 下 `chr_player_legs.png`、`chr_player_torso.png`、`zmb_normal_walk.png`、`zmb_normal_attack.png`、`zmb_mutant_walk.png`、`zmb_mutant_attack.png`，以及 `Assets/Art/P0/Weapons/` 下 `wpn_pistol.png`、`wpn_rifle.png`、`wpn_shotgun.png` | 八方向玩家分层、普通/变异僵尸行走与攻击、三把武器覆盖层 | Combat 场景角色表现 | 张宇恒 | 2026-12-25 | 自制；5 个唯一方向+水平镜像，详见 `Assets/Art/P0/README.md` 的八方向角色改版章节 |
 
 ## 3. 许可证文本存放
 
