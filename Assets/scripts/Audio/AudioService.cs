@@ -1,0 +1,168 @@
+namespace ZombieDoomsday.Audio
+{
+    using System;
+    using System.Collections.Generic;
+    using UnityEngine;
+    using ZombieDoomsday.Core.Events;
+    using ZombieDoomsday.Gameplay.Combat;
+    using ZombieDoomsday.Session;
+
+    /// <summary>
+    /// Subscribes to gameplay facts on the session event bus and plays the matching Wwise
+    /// events. Audio never changes gameplay state; all 2D one-shots are posted from the host
+    /// object supplied by the composition root.
+    /// </summary>
+    public sealed class AudioService : IDisposable
+    {
+        private const string SoundBankName = "Main";
+        private readonly IEventBus bus;
+        private readonly GameObject host;
+        private readonly List<EventSubscription> subscriptions = new List<EventSubscription>();
+        private bool bankRequested;
+        private uint reloadLoopPlayingId;
+        private uint reloadEndPlayingId;
+
+        public AudioService(IEventBus bus, GameObject host)
+        {
+            this.bus = bus ?? throw new ArgumentNullException(nameof(bus));
+            this.host = host != null ? host : throw new ArgumentNullException(nameof(host));
+            subscriptions.Add(bus.Subscribe<WeaponFired>(OnWeaponFired));
+            subscriptions.Add(bus.Subscribe<WeaponReloadStarted>(OnWeaponReloadStarted));
+            subscriptions.Add(bus.Subscribe<WeaponReloadEnding>(OnWeaponReloadEnding));
+            subscriptions.Add(bus.Subscribe<WeaponReloadEnded>(OnWeaponReloadEnded));
+            subscriptions.Add(bus.Subscribe<SessionCleanedUp>(_ => StopReloadAudio(60)));
+        }
+
+        private void OnWeaponFired(WeaponFired evt)
+        {
+            if (IsPistol(evt.WeaponId, evt.DisplayName))
+            {
+                Post("Play_Pistol_Fire");
+            }
+            else if (IsRifle(evt.WeaponId, evt.DisplayName))
+            {
+                Post("Play_Rifle_Fire");
+            }
+        }
+
+        private void OnWeaponReloadStarted(WeaponReloadStarted evt)
+        {
+            StopReloadAudio(40);
+            if (IsPistol(evt.WeaponId, evt.DisplayName))
+            {
+                Post("Play_Pistol_Reload_Start");
+                reloadLoopPlayingId = Post("Play_Pistol_Reload_Loop");
+            }
+            else if (IsRifle(evt.WeaponId, evt.DisplayName))
+            {
+                Post("Play_Rifle_Reload_Start");
+                reloadLoopPlayingId = Post("Play_Rifle_Reload_Loop");
+            }
+        }
+
+        private void OnWeaponReloadEnding(WeaponReloadEnding evt)
+        {
+            StopReloadLoop(60);
+            StopReloadEnd(0);
+            if (IsPistol(evt.WeaponId, evt.DisplayName))
+            {
+                reloadEndPlayingId = Post("Play_Pistol_Reload_End");
+            }
+            else if (IsRifle(evt.WeaponId, evt.DisplayName))
+            {
+                reloadEndPlayingId = Post("Play_Rifle_Reload_End");
+            }
+        }
+
+        private void OnWeaponReloadEnded(WeaponReloadEnded evt)
+        {
+            StopReloadLoop(60);
+            if (!evt.Completed)
+            {
+                StopReloadEnd(60);
+            }
+        }
+
+        private void StopReloadAudio(int fadeMs)
+        {
+            StopReloadLoop(fadeMs);
+            StopReloadEnd(fadeMs);
+        }
+
+        private void StopReloadEnd(int fadeMs)
+        {
+            if (reloadEndPlayingId != 0 && AkSoundEngine.IsInitialized())
+            {
+                if (fadeMs > 0)
+                {
+                    AkSoundEngine.StopPlayingID(reloadEndPlayingId, fadeMs);
+                }
+                else
+                {
+                    AkSoundEngine.StopPlayingID(reloadEndPlayingId);
+                }
+            }
+
+            reloadEndPlayingId = 0;
+        }
+
+        private void StopReloadLoop(int fadeMs)
+        {
+            if (reloadLoopPlayingId != 0 && AkSoundEngine.IsInitialized())
+            {
+                if (fadeMs > 0)
+                {
+                    AkSoundEngine.StopPlayingID(reloadLoopPlayingId, fadeMs);
+                }
+                else
+                {
+                    AkSoundEngine.StopPlayingID(reloadLoopPlayingId);
+                }
+            }
+
+            reloadLoopPlayingId = 0;
+        }
+
+        private static bool IsPistol(string weaponId, string displayName)
+        {
+            return Contains(weaponId, "pistol") || Contains(displayName, "pistol") || Contains(displayName, "手枪");
+        }
+
+        private static bool IsRifle(string weaponId, string displayName)
+        {
+            return Contains(weaponId, "rifle") || Contains(displayName, "rifle") || Contains(displayName, "步枪");
+        }
+
+        private static bool Contains(string value, string token)
+        {
+            return !string.IsNullOrEmpty(value) && value.IndexOf(token, StringComparison.OrdinalIgnoreCase) >= 0;
+        }
+
+        private uint Post(string wwiseEvent)
+        {
+            if (!AkSoundEngine.IsInitialized())
+            {
+                return 0;
+            }
+
+            if (!bankRequested)
+            {
+                bankRequested = true;
+                AkBankManager.LoadBank(SoundBankName, false, false);
+            }
+
+            return AkSoundEngine.PostEvent(wwiseEvent, host);
+        }
+
+        public void Dispose()
+        {
+            StopReloadAudio(0);
+            for (int i = 0; i < subscriptions.Count; i++)
+            {
+                subscriptions[i].Dispose();
+            }
+
+            subscriptions.Clear();
+        }
+    }
+}

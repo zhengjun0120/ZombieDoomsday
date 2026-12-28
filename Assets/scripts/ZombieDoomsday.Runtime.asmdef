@@ -1,14 +1,17 @@
 {
-  "name": "ZombieDoomsday.Runtime",
-  "rootNamespace": "",
-  "references": [],
-  "includePlatforms": [],
-  "excludePlatforms": [],
-  "allowUnsafeCode": false,
-  "overrideReferences": false,
-  "precompiledReferences": [],
-  "autoReferenced": true,
-  "defineConstraints": [],
-  "versionDefines": [],
-  "noEngineReferences": false
+    "name": "ZombieDoomsday.Runtime",
+    "rootNamespace": "",
+    "references": [
+        "GUID:c60b6136f6a6a91439803fc28b383816",
+        "GUID:6c128643a1e193b4c95bbeec7dae07b7"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
 }
