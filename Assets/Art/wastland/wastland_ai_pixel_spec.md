@@ -5,7 +5,7 @@
 | 规范名称 | Wastland AI 像素生图规范 |
 | 适用目录 | `Assets/Art/wastland/` |
 | 主题关键词 | **斜俯视（3/4 视角）· 八方向图 · 夜间 · 城市 · 末日 · 高像素密度** |
-| 版本 | v1.4（v1.3 瓦片集落地 + 地面色阶统一与反向/转角路缘；取代 v1.0 正俯视方案） |
+| 版本 | v2.1（v2.0 四向墙 + 四向木板渐进破坏序列；取代 v1.0 正俯视方案） |
 | 日期 | 2026-12-25 |
 | 适用工具 | Midjourney、Stable Diffusion（SDXL / Flux）、GPT-Image、即梦等文生图模型 + Aseprite 后处理 |
 | 上游依据 | `docs/第14组-美术资源清单与制作规范.md`（v0.2）、`docs/第14组-软件需求说明书.md`（FR-02-01 八方向移动）、`Assets/Art/P0/README.md`、`docs/art/zombiedoomsday_palette_v0.2.gpl` |
@@ -459,6 +459,13 @@ Assets/Art/wastland/
   props/
     prop_wastland_*.png          道具、建筑、单方向车辆（16 的倍数尺寸）
     prop_wastland_*_8dir.png     八向静态对象表（Multiple，横向 8 列）
+  doors/
+    door_wastland_<down|up|left|right>_closed.png  关闭态单帧（64×64）
+    door_wastland_<down|up|left|right>_open.png    开启态单帧（64×64）
+    door_wastland_<down|up|left|right>_8frame.png  开合动画表（512×64，8 帧横向 64×64）
+  boards/
+    board_wastland_<down|up|left|right>_s<0..5>.png  六态独立单帧（64×64）
+    board_wastland_<down|up|left|right>_6state.png   渐进破坏状态表（384×64，6 帧横向 64×64）
   decals/
     decal_wastland_*.png         光池、裂缝、血迹、纸张、积水贴花
 
@@ -575,7 +582,7 @@ docs/art/wastland/
 
 > **地面色阶统一约定（v1.4）**：`tile_wastland_asphalt` 基色 `#4C566A`、`tile_wastland_sidewalk` 基色 `#6D7378`、`tile_wastland_curb` 月光顶盖 `#8892A6` / 立面 `#2E3440` / 暗缝 `#1B1F2A` / 描边 `#0B0D12`。五套地面瓦片共用这一 6 级冷调色阶，可无缝混铺；新增地面瓦片必须先对齐此色阶再验收。
 | **WT-D01** | **`decal_wastland_lightpool_warm.png`** | **暖色路灯/窗光光池（3 色硬边阶梯 + 2×2 抖动外缘）** | **96×96** | **P1（已完成）** | 模板 E 光池变体；3 色 + 透明、无描边/羽化，PPU 32、Sorting -5；需要 5–9 格大光池时按整数倍 scale 2 摆放（192×192 = 6×6 格） |
-| WT-D02 | `decal_wastland_lightpool_cyan.png` | 青色霓虹/屏幕光池 | 96×96 | P2 | 模板 E；只作点缀，覆盖率 ≤5% |
+| WT-D02 | `decal_wastland_lightpool_cyan.png` | 青色霓虹/屏幕光池 | 96×96 | P2（已完成，见 §10.1） | 模板 E；只作点缀，覆盖率 ≤5% |
 | **WT-P01** | **`prop_wastland_streetlamp.png`** | **路灯（灯头 `#F2B441` 自发光，不含地面光池）** | **32×64** | **P1（已完成）** | 模板 C；`amber emissive lamp head`，7 色、`--darken 0.86`，PPU 32、Bottom Center Pivot |
 | **WT-P02a** | **`prop_wastland_wreck_car_up_left.png`** | **报废轿车左上 3/4（索引 3，车头朝左上）单方向高精图** | **96×64** | **P1（已完成）** | 模板 D 索引 3；2048 raw 块主色降采样到 94×60，12 色内（实得 9 色）人工清像素 |
 | WT-P02b | `prop_wastland_wreck_car_8dir.png` | 报废轿车其余方向，凑齐 8 向后拼表 | 768×64（8×96×64） | P1 | 模板 D 逐方向生成；统一车轮基线、车顶警示条与锈斑位置 |
@@ -594,6 +601,92 @@ docs/art/wastland/
 
 > 角色/僵尸、门、出怪口、可交互设施如用于 Wastland，须按本规范 §6.4 模板 G 出**八向图**（32×32/帧），帧数与动作状态沿用主规范；P0 现有正俯视占位资产作为回退，不在本主题内混用。
 
+### 10.1 便利店室内场景（已完成）
+
+主色褪色红 `#B82332` + 冷灰 `#4C566A` + 骨白 `#D8DEE9`；室内地板基色 `#6D7378` 比室外柏油亮半级，门口用门槛过渡；光色为售货机青屏 `#6AD6D8` + 荧光管暖光 `#F2B441` + 破窗左上月光，一屏 3–5 个光池。可复用已完成的红色售货机、垃圾桶、暖光池、地面杂物与血迹贴花。
+
+| 编号 | 成品文件 | 内容 | 尺寸 | 状态 | 说明 |
+| --- | --- | --- | --- | --- | --- |
+| WT-IN01 | `tiles/tile_wastland_store_floor.png` | 棋盘瓷砖地板 4×4 共 16 格（冷灰交替 + 褪色红点缀、裂纹、缺砖、污渍） | 128×128 | 已完成 | 5 色、PPU 32、Multiple 切片；程序化像素绘制 |
+| WT-IN02 | `tiles/tile_wastland_store_wall.png` | 骨白瓷砖 + 褪色红横条墙面 4×4 共 16 格（破损、缺砖、水渍） | 128×128 | 已完成 | 6 色、PPU 32、Multiple 切片；与 WT-T08 四向墙壁边缘配套 |
+| WT-IN03 | `props/prop_wastland_storefront.png` | 破碎便利店门面（碎玻璃、歪门框、褪色红雨棚、空白招牌框） | 96×64 | 已完成 | 7 色、PPU 32、Bottom Center Pivot |
+| WT-IN04 | `props/prop_wastland_shelf.png` | 倾倒金属货架（弯框、空层、散落罐头与纸屑） | 64×64 | 已完成 | 8 色、PPU 32、Bottom Center Pivot |
+| WT-IN05 | `props/prop_wastland_counter.png` | 收银台（损坏收银机、金属支架、散纸屑） | 64×32 | 已完成 | 7 色、PPU 32、Bottom Center Pivot |
+| WT-IN06 | `props/prop_wastland_fridge.png` | 玻璃门冷柜（微亮青色内光、裂玻璃、空货架） | 32×64 | 已完成 | 7 色、PPU 32、Bottom Center Pivot |
+| WT-IN07 | `props/prop_wastland_ceiling_lamp.png` | 吊装双管荧光灯（一管亮暖琥珀、一管损坏、垂落吊线） | 32×32 | 已完成 | 5 色、PPU 32、Center Pivot |
+| **WT-D02** | **`decals/decal_wastland_lightpool_cyan.png`** | **青色霓虹/屏幕光池（3 色硬边阶梯 + 2×2 抖动外缘）** | **96×96** | **已完成** | 3 色 + 透明、PPU 32、Sorting -5、Center Pivot；与 WT-IN06 冷柜、红色售货机青屏配套 |
+
+### 10.2 A 门厅室内场景（已完成）
+
+对应主规范 §1.1 A 门厅：冷灰 `#2E3440`/`#4C566A`/`#6D7378` + 暖黄灯 `#F2B441` + 深木护墙 `#8A5A35` + 毒绿残叶 `#84B94A`。地板基色 `#6D7378` 与室外人行道齐平，通过 `prop_wastland_lobby_door.png` 的石门槛过渡；光色为接待台暖灯＋告示牌应急灯＋破窗左上月光，复用 `decal_wastland_lightpool_warm.png` 与 `prop_wastland_ceiling_lamp.png`。A 区出怪口仍按主规范木板 0–6 块与毒绿 `#84B94A` 提示实现。
+
+| 编号 | 成品文件 | 内容 | 尺寸 | 状态 | 说明 |
+| --- | --- | --- | --- | --- | --- |
+| WT-L01 | `tiles/tile_wastland_lobby_floor.png` | 冷灰大理石棋盘地砖 4×4 共 16 格（琥珀金纹、裂纹、缺角、污渍） | 128×128 | 已完成 | 5 色、PPU 32、Multiple 切片；程序化像素绘制 |
+| WT-L02 | `tiles/tile_wastland_lobby_wall.png` | 冷灰石墙板＋黄铜条＋深木护墙板 4×4 共 16 格 | 128×128 | 已完成 | 7 色、PPU 32、Multiple 切片；与 WT-T08 四向墙壁配套 |
+| WT-L03 | `props/prop_wastland_reception_desk.png` | 接待台（深木台面、冷白石材前板、暖黄台灯、散纸屑） | 64×32 | 已完成 | 7 色、PPU 32、Bottom Center Pivot |
+| WT-L04 | `props/prop_wastland_bench.png` | 等候长椅（锈蚀金属腿、破损木条、一端塌陷） | 64×32 | 已完成 | 6 色、PPU 32、Bottom Center Pivot |
+| WT-L05 | `props/prop_wastland_plant.png` | 枯萎盆栽（裂陶盆、毒绿残叶、洒出泥土） | 32×32 | 已完成 | 4 色、PPU 32、Bottom Center Pivot |
+| WT-L06 | `props/prop_wastland_signboard.png` | 告示立牌（弯金属框、空白破损告示纸、暖黄应急灯） | 32×64 | 已完成 | 7 色、PPU 32、Bottom Center Pivot |
+| WT-L07 | `props/prop_wastland_lobby_door.png` | 破损双开玻璃入口大门（碎玻璃、歪门框、空白红招牌框、石门槛） | 96×64 | 已完成 | 7 色、PPU 32、Bottom Center Pivot |
+
+### 10.3 B 储藏室室内场景（已完成）
+
+对应主规范 §1.1 B 储藏室：木色 `#8A5A35`/`#B98A55` + 橙黄 `#F2B441` + 冷灰水泥 `#4C566A`，与门厅的冷灰＋暖黄、便利店的褪色红形成区域区分。地板基色 `#4C566A` 与室外柏油齐平，用琥珀安全线做通道引导；光源为暖橙吊灯＋步枪购买点暖黄指示灯，复用 `decal_wastland_lightpool_warm.png`、`prop_wastland_ceiling_lamp.png`、`decal_wastland_ground.png` 与 `decal_wastland_blood.png`。强健饮料机可复用红色售货机换色，或另出独立资产。
+
+| 编号 | 成品文件 | 内容 | 尺寸 | 状态 | 说明 |
+| --- | --- | --- | --- | --- | --- |
+| WT-S01 | `tiles/tile_wastland_storage_floor.png` | 仓库水泥地 4×4 共 16 格（膨胀缝、琥珀安全线、油渍、木屑） | 128×128 | 已完成 | 6 色、PPU 32、Multiple 切片；程序化像素绘制 |
+| WT-S02 | `tiles/tile_wastland_storage_wall.png` | 水泥砖墙＋深木立柱＋琥珀黄黑警示条 4×4 共 16 格 | 128×128 | 已完成 | 8 色、PPU 32、Multiple 切片；与 WT-T08 四向墙壁配套 |
+| WT-S03 | `props/prop_wastland_crate.png` | 木板条箱（金属角码、空白标签区、断板） | 32×32 | 已完成 | 6 色、PPU 32、Bottom Center Pivot |
+| WT-S04 | `props/prop_wastland_barrel.png` | 锈蚀铁桶（凹陷桶身、琥珀色带、桶盖） | 32×32 | 已完成 | 6 色、PPU 32、Bottom Center Pivot |
+| WT-S05 | `props/prop_wastland_pallet.png` | 木托盘（间隔板条、三底梁、断板，镂空处透明） | 64×32 | 已完成 | 5 色、PPU 32、Bottom Center Pivot |
+| WT-S06 | `props/prop_wastland_storage_shelf.png` | 三层重型金属仓储货架（木箱、弯曲立柱、锈迹） | 64×64 | 已完成 | 7 色、PPU 32、Bottom Center Pivot |
+| WT-S07 | `props/prop_wastland_weapon_buy.png` | 壁挂步枪购买点（空挂钩、暖黄指示灯、空白价格区） | 32×64 | 已完成 | 7 色、PPU 32、Bottom Center Pivot；价格文字由 TMP 显示 |
+
+### 10.4 上下左右四向门（已完成，v1.9 取代 v1.8 三道区域门）
+
+按门面朝向提供 `down / up / left / right` 四套通用门，每套交付 3 个文件：`door_wastland_<方向>_closed.png`（关闭态）、`_open.png`（开启态）、`_8frame.png`（512×64 横向 8 帧动画表，Multiple 按 64×64 切片），均 PPU 32、7~8 色、1px `#0B0D12` 描边、月光左上，可与 `tile_wastland_wall.png` 四向墙壁直接衔接。
+
+**帧序与播放**：`0` 关闭 → `1` 开 1/4 → `2` 半开 → `3` 开 3/4 → `4` 全开 → `5` 关至 3/4 → `6` 半关 → `7` 将关。开门播 `0→4`，关门播 `4→7→0`，整表循环即往复开合；`down/up` 为门板左右滑开、`left/right` 为门板上下滑开，门框固定不漂移，门洞内透出暖琥珀通道微光。价格与提示文字由 TMP 显示，不烘焙进 PNG。
+
+| 方向后缀 | 门的位置与视角 | 滑开轴 | 状态灯 |
+| --- | --- | --- | --- |
+| `down` | 上墙段，门面朝下（正面可见） | 左右（x） | 琥珀 `#F2B441` |
+| `up` | 下墙段，门面朝上（墙顶盖＋门背面可见） | 左右（x） | 琥珀 `#F2B441` |
+| `left` | 右墙段，门面朝左（窄侧面可见） | 上下（y） | 琥珀 `#F2B441` |
+| `right` | 左墙段，门面朝右（窄侧面可见） | 上下（y） | 琥珀 `#F2B441` |
+
+### 10.5 户外与室内各区域四向墙瓦片集（已完成，v2.0）
+
+按 §10.4 四向门同一套遮挡规则与左上月光，为户外及全部室内区域各交付一套**四向墙壁边缘瓦片集**：每套 4×4 共 16 格（128×128，32×32/格，PPU 32、Multiple 切片、6~8 色），行 1 北墙（月光顶盖＋可见正面＋地面）、行 2 南墙（地面＋投影＋窄顶盖＋暗背面）、行 3 西墙（顶盖＋5px 东向侧面＋地面）、行 4 东墙（地面＋5px 西向侧面＋顶盖），每向 4 变体（裂纹、缺砖、破损/管线）。由 `docs/art/wastland/process_wall_4dir.py` 统一程序化绘制，色阶与对应地面瓦片、四向门一致。
+
+| 区域 | 文件 | 墙面特征 / 强调色 | 地面色 |
+| --- | --- | --- | --- |
+| 户外（WT-T08 升级） | `tiles/tile_wastland_wall.png` | 冷灰砖墙＋月光顶盖 / 锈 `#8A5A35` | 柏油 `#4C566A` |
+| 便利店 | `tiles/tile_wastland_store_wall_4dir.png` | 骨白瓷砖＋褪色红横条 / `#B82332` | 棋盘 `#6D7378` |
+| A 门厅 | `tiles/tile_wastland_lobby_wall_4dir.png` | 冷灰石墙＋黄铜条＋深木护墙 / `#F2B441` | 大理石 `#6D7378` |
+| B 储藏室 | `tiles/tile_wastland_storage_wall_4dir.png` | 水泥砖＋木立柱＋黄黑警示条 / `#F2B441` | 水泥 `#4C566A` |
+| C 实验区 | `tiles/tile_wastland_lab_wall_4dir.png` | 蓝灰金属板＋青灯带＋毒绿管线 / `#6AD6D8` | 蓝灰 `#4C566A` |
+| D 军械库 | `tiles/tile_wastland_armory_wall_4dir.png` | 钢灰装甲板＋铆钉＋警示红条 / `#E8473F` | 钢灰 `#4C566A` |
+
+> 与既有「墙面纹理」瓦片的区别：`tile_wastland_store_wall.png` / `tile_wastland_lobby_wall.png` / `tile_wastland_storage_wall.png` 为纯平面墙贴图，用于大块墙面填充；本表 `_wall_4dir` 为**带顶面/侧面/地面衔接的四向边缘瓦片**，用于房间边界与四向门拼接。
+
+### 10.6 四向封板木板与渐进破坏序列（已完成，v2.1）
+
+对应主规范 FR-17「出怪口木板 0–6 块视觉」，按 §10.4 同一套四向遮挡与左上月光，交付 `down / up / left / right` 四向封窗/封门木板，每向 6 级渐进破坏。每向交付 7 个文件：`board_wastland_<方向>_s0.png` ~ `_s5.png`（64×64 独立单帧）与 `board_wastland_<方向>_6state.png`（384×64 横向 6 帧状态表，Multiple 按 64×64 切片）。均透明底、PPU 32、Center Pivot、5~8 色，1px `#0B0D12` 描边，月光统一左上。
+
+| 状态 | 木板形态（6 块板） | 出怪口进度 |
+| --- | --- | --- |
+| `s0` | 6 块完整，钉子齐全 | 完全封死 |
+| `s1` | 1 块裂纹、1 块缺角 | 轻微受损 |
+| `s2` | 1 块断裂、2 块裂纹、1 块缺角，露出窄缝 | 中度受损 |
+| `s3` | 2 块整块脱落、1 块断裂，洞口露出约半幅，深处透出毒绿 `#84B94A` 微光 | 半开 |
+| `s4` | 仅 2 块残板悬空、1 块断裂，洞口大开 | 即将破坏 |
+| `s5` | 全部木板脱落，仅留残钉与地面木屑，洞口全开、毒绿微光最亮 | 完全破坏 |
+
+四向区别：`down` 上墙段正面可见（月光顶盖＋下沿投影）、`up` 下墙段背面可见（窄顶盖＋暗面横撑）、`left/right` 竖直洞口（木板竖排 6 块＋侧向月光顶盖）。由 `docs/art/wastland/process_boards.py` 确定性像素绘制，无需额外 AI 生图；可直接叠放或替换四向门／窗位置，价格与提示文字由 TMP 显示。
+
 ---
 
 ## 11. 变更记录与相关文档
@@ -605,6 +698,13 @@ docs/art/wastland/
 | v1.2 | 2026-12-25 | **像素精度提升**：基础格 16×16 → **32×32，PPU 16 → 32**（1 格仍 = 1 Unity 单位）；车辆单方向 32×32 → **96×64**（斜 3/4 车体横向更宽，比 64×64 多约 50% 有效像素），八向车辆表 → 768×64，角色单帧 → 32×32，建筑 → 128×128；限色上限调整为 32×32 ≤6、64×64 ≤8、96×64 – 128×128 ≤12；降采样加入块主色去噪，提示词核心块加入 `high pixel density, fine crisp 1-pixel details`；明确禁止低清图最近邻放大充数；新增单方向文件命名 `_<方向>` 与 WT-P02a；修正八向表中 `up_left`/`up_right` 的可见侧面描述 |
 | v1.3 | 2026-12-25 | **瓦片集落地细化**：瓦片集定为 4×4 共 16 格（128×128，32×32/格，每格 ≤6 色），WT-T02 并入 WT-T01；新增「模型出连续街景而非分格图时按 `process_tileset.py` 逐格裁切修成瓦片」的做法；补充纯洋红底强制要求与深色纹理背景重生成规则（§9） |
 | v1.4 | 2026-12-25 | **地面色阶统一与路缘补全**：独立柏油/人行道瓦片各提亮 1 级，统一为「人行道 `#6D7378`、柏油 `#4C566A`、月光顶盖 `#8892A6`、立面 `#2E3440`」6 级色阶；新增反向路缘 WT-T06 与 L 型转角 WT-T07（按斜俯视遮挡关系与左上月光合成，不整图旋转） |
+| v1.5 | 2026-12-28 | **便利店室内场景落地**：新增 §10.1 室内场景约定与 8 件资产（WT-IN01~07 + WT-D02 青色光池），室内地板基色比室外柏油亮半级、门口用门槛过渡，月光只从破窗按左上射入、其余靠人工光源；补充高密度小瓷砖降采样易混叠时改用程序化像素绘制的处理经验 |
+| v1.6 | 2026-12-28 | **A 门厅室内场景落地**：新增 §10.2 门厅约定与 7 件资产（WT-L01~07：冷灰大理石地砖、石墙＋木护墙板、接待台、长椅、盆栽、告示牌、破损玻璃入口大门）；补充近黑纯色背景的边缘 flood-fill 抠图做法（接待台） |
+| v1.7 | 2026-12-28 | **B 储藏室室内场景落地**：新增 §10.3 储藏室约定与 7 件资产（WT-S01~07：水泥地板、水泥砖墙＋木立柱＋警示条、板条箱、铁桶、木托盘、重型仓储货架、步枪购买点）；明确 32×32 道具 6 色上限须在限色阶段严格执行 |
+| v1.8 | 2026-12-28 | （已作废）三道区域门与开合动画；按用户要求废弃并清理 |
+| v1.9 | 2026-12-28 | **四向门与开合动画**：废弃 v1.8 三道区域门，改为门面朝 `down/up/left/right` 四向通用门，每向含 closed/open 单帧与 512×64 八帧动画表；`down/up` 左右滑开、`left/right` 上下滑开，与四向墙壁瓦片衔接 |
+| v2.0 | 2026-12-28 | **户外与室内全区域四向墙瓦片集**：新增 §10.5，交付户外（升级 WT-T08）＋便利店、A 门厅、B 储藏室、C 实验区、D 军械库共 6 套四向墙，每套 4×4 16 格、128×128、PPU 32；与四向门共用遮挡规则与左上月光，由 `process_wall_4dir.py` 统一生成 |
+| v2.1 | 2026-12-28 | **四向封板木板与渐进破坏序列**：新增 `boards/` 目录与 §10.6，对应主规范 FR-17 出怪口木板 0–6 块视觉；每向 `s0` 完整 → `s5` 完全破坏共 6 级，交付 64×64 单帧与 384×64 六帧状态表，共 28 个 PNG，由 `process_boards.py` 确定性绘制 |
 
 相关文档：
 

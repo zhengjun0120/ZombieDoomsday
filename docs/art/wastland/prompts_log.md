@@ -205,3 +205,110 @@ oblique 3/4 top-down pixel art game asset, camera pitched about 45 to 55 degrees
 - 自动降采样试稿脚本：`docs/art/wastland/process_wreck_car.py`（降采样后细节糊成色块，未采用）
 - 人工像素修正脚本：`docs/art/wastland/paint_wreck_car.py`（成品采用）
 - 预检结果：`check_asset.py` 通过，32×32、6 色、无半透明像素、全部在 23 色板内
+
+## v1.5 便利店室内场景批次（2026-12-28）
+
+共用风格块：v1.4 `{STYLE_CORE}` 中的斜 3/4 俯视、正交方格、高像素密度、23 色板、左上月光；道具类均强制 `entire background completely flat uniform solid bright magenta #FF00FF`。工具：ImageGen 默认模型（未返回模型号与 seed），生成尺寸 2048×2048（2K，1:1）。
+
+| 成品文件 | 主体提示词要点 | 后处理 | 状态 |
+| --- | --- | --- | --- |
+| `Assets/Art/wastland/tiles/tile_wastland_store_floor.png` | `4x4 square grid of 16 seamless 32x32 interior floor tiles, worn checkered ceramic tiles, cracked tiles, missing tile, faded red checker pattern, dirt stains` | AI 原图小砖格密度过高，降采样混叠；按红白棋盘配色由 `process_store_tiles.py` 在 32×32 网格精确绘制 16 格 | 已验收，128×128、5 色 |
+| `Assets/Art/wastland/tiles/tile_wastland_store_wall.png` | `4x4 square grid of 16 seamless 32x32 interior wall tiles, white ceramic wall tiles with faded red stripe, cracked tiles, missing tiles showing concrete, water damage` | 同上，由 `process_store_tiles.py` 精确绘制骨白瓷砖 + 红条 16 格 | 已验收，128×128、6 色 |
+| `Assets/Art/wastland/props/prop_wastland_storefront.png` | `broken convenience store storefront facade with shattered glass window panels, crooked metal door frame, faded red awning strip, blank signboard frame` | `process_asset.py --size 96x64 --darken 0.86`，7 色 | 已验收，96×64、7 色 |
+| `Assets/Art/wastland/props/prop_wastland_shelf.png` | `toppled metal store shelf knocked over at an angle, bent frame, empty shelves with scattered cans and cardboard debris` | 抠底后连通域仅保留最大主体、剔除洋红底散点，再 64×64 限色 8 色 | 已验收，64×64、8/8 色 |
+| `Assets/Art/wastland/props/prop_wastland_counter.png` | `abandoned convenience store checkout counter with broken cash register, bent metal frame, empty display rack, scattered paper scraps` | `process_asset.py --size 64x32 --darken 0.86`，7 色 | 已验收，64×32、7 色 |
+| `Assets/Art/wastland/props/prop_wastland_fridge.png` | `tall abandoned glass-door beverage refrigerator with dim flickering cyan #6AD6D8 interior light, cracked glass door, empty shelves, rusted frame` | `process_asset.py --size 32x64 --darken 0.86`，7 色（含青光） | 已验收，32×64、7 色 |
+| `Assets/Art/wastland/props/prop_wastland_ceiling_lamp.png` | `hanging ceiling fluorescent tube lamp fixture, one tube still glowing warm amber #F2B441, the other broken, dangling crooked from short wires` | `process_asset.py --size 32x32 --darken 0.86`，5 色（原 32×16 过窄改 32×32） | 已验收，32×32、5 色 |
+| `Assets/Art/wastland/decals/decal_wastland_lightpool_cyan.png` | `cyan neon light pool made of 3 hard stepped color bands #3D6FB6 -> #6AD6D8 -> #D8DEE9, 2x2 ordered dither outer edge` | `process_lightpool_cyan.py` 提取青蓝区域、剔除外围碎石与散点、亮度分 3 档 | 已验收，96×96、3 色 + 透明 |
+
+- 8 张原始输出：`docs/art/wastland/raw/{tile_wastland_store_floor,tile_wastland_store_wall,prop_wastland_storefront,prop_wastland_shelf,prop_wastland_counter,prop_wastland_fridge,prop_wastland_ceiling_lamp,decal_wastland_lightpool_cyan}_raw_01.png`
+- 原图总览：`docs/art/wastland/refs/store_raw_contact.png`；道具预览总览：`refs/store_props_contact.png`
+- 预检：8 件均通过 `check_asset.py`，PPU 32，色板、尺寸与 Alpha 合规；复用已完成的红色售货机、垃圾桶、暖光池、地面杂物与血迹贴花即可拼装整间便利店
+
+## v1.6 A 门厅室内场景批次（2026-12-28）
+
+共用风格块：v1.4 `{STYLE_CORE}` 中的斜 3/4 俯视、正交方格、高像素密度、23 色板、左上月光；单体道具强制 `entire background completely flat uniform solid bright magenta #FF00FF`。工具：ImageGen 默认模型（未返回模型号与 seed），2048×2048（2K，1:1）。
+
+| 成品文件 | 主体提示词要点 | 后处理 | 状态 |
+| --- | --- | --- | --- |
+| `Assets/Art/wastland/tiles/tile_wastland_lobby_floor.png` | `4x4 grid of 16 seamless 32x32 interior lobby floor tiles, worn cold gray marble and terrazzo square tiles with warm amber veining, cracked tiles, chipped corners` | AI 小裂纹密度过高，按冷灰大理石＋琥珀金纹配色由 `process_lobby_tiles.py` 精确绘制 16 格 | 已验收，128×128、5 色 |
+| `Assets/Art/wastland/tiles/tile_wastland_lobby_wall.png` | `4x4 grid of 16 seamless 32x32 interior lobby wall tiles, cold gray stone wall panels with dark wood wainscoting, thin warm amber brass trim line` | 同上，精确绘制石墙＋黄铜条＋深木护墙 16 格 | 已验收，128×128、7 色 |
+| `Assets/Art/wastland/props/prop_wastland_reception_desk.png` | `abandoned reception desk with dark wood top, cold stone front panel, broken small desk lamp still glowing warm amber #F2B441, scattered paper scraps` | 模型出**纯黑背景**，改用四边 flood-fill 抠近黑像素（`max(rgb)<42`），再 64×32 限色 7 色 | 已验收，64×32、7 色 |
+| `Assets/Art/wastland/props/prop_wastland_bench.png` | `old lobby waiting bench with rusted metal legs and broken wooden slats, one end slightly collapsed` | `process_asset.py --size 64x32 --darken 0.86` | 已验收，64×32、6 色 |
+| `Assets/Art/wastland/props/prop_wastland_plant.png` | `dead potted lobby plant in a cracked terracotta pot, withered toxic-green leaves and dry branches, spilled soil` | `process_asset.py --size 32x32 --darken 0.86` | 已验收，32×32、4 色 |
+| `Assets/Art/wastland/props/prop_wastland_signboard.png` | `freestanding lobby notice board with bent metal frame, blank torn notice panels, small warm amber emergency light clipped to the top` | `process_asset.py --size 32x64 --darken 0.86` | 已验收，32×64、7 色 |
+| `Assets/Art/wastland/props/prop_wastland_lobby_door.png` | `broken double glass entrance door, one glass panel shattered with jagged shards, crooked metal frame, faded red blank sign header, stone threshold step` | `process_asset.py --size 96x64 --darken 0.86` | 已验收，96×64、7 色 |
+
+- 7 张原始输出：`docs/art/wastland/raw/{tile_wastland_lobby_floor,tile_wastland_lobby_wall,prop_wastland_reception_desk,prop_wastland_bench,prop_wastland_plant,prop_wastland_signboard,prop_wastland_lobby_door}_raw_01.png`
+- 原图总览：`docs/art/wastland/refs/lobby_raw_contact.png`；道具预览总览：`refs/lobby_props_contact.png`
+- 预检：7 件均通过 `check_asset.py`，PPU 32，色板、尺寸与 Alpha 合规；复用暖光池、荧光灯、地面杂物与血迹贴花即可拼装整间门厅
+
+## v1.7 B 储藏室室内场景批次（2026-12-28）
+
+共用风格块：v1.4 `{STYLE_CORE}` 中的斜 3/4 俯视、正交方格、高像素密度、23 色板、左上月光；单体道具强制 `entire background completely flat uniform solid bright magenta #FF00FF`。工具：ImageGen 默认模型（未返回模型号与 seed），2048×2048（2K，1:1）。
+
+| 成品文件 | 主体提示词要点 | 后处理 | 状态 |
+| --- | --- | --- | --- |
+| `Assets/Art/wastland/tiles/tile_wastland_storage_floor.png` | `4x4 grid of 16 seamless 32x32 warehouse floor tiles, worn concrete with expansion joints, faded amber safety lane markings, oil stains, tire scuffs, wood splinters` | AI 细节密度过高，按水泥＋琥珀安全线配色由 `process_storage_tiles.py` 精确绘制 16 格 | 已验收，128×128、6 色 |
+| `Assets/Art/wastland/tiles/tile_wastland_storage_wall.png` | `4x4 grid of 16 seamless 32x32 warehouse wall tiles, concrete block wall with dark wood support beams, faded amber safety stripe, cracks, water damage` | 同上，精确绘制水泥砖＋木立柱＋黄黑警示条 16 格 | 已验收，128×128、8 色 |
+| `Assets/Art/wastland/props/prop_wastland_crate.png` | `weathered wooden shipping crate with plank slats, metal corner brackets, blank label area, a broken plank` | `process_asset.py --size 32x32 --darken 0.86`，限色 6 色（首次 7 色超限，剔除 `#6D7378` 重做） | 已验收，32×32、6/6 色 |
+| `Assets/Art/wastland/props/prop_wastland_barrel.png` | `dented rusted metal oil drum barrel with a faded amber paint band, lid with bung cap, dents and rust patches` | `process_asset.py --size 32x32 --darken 0.86`，限色 6 色（首次 7 色超限，剔除 `#6D7378` 重做） | 已验收，32×32、6/6 色 |
+| `Assets/Art/wastland/props/prop_wastland_pallet.png` | `flat wooden shipping pallet with spaced top slats and three bottom runners, one broken slat, dust` | `process_asset.py --size 64x32 --darken 0.86`，板条间镂空透明 | 已验收，64×32、5 色 |
+| `Assets/Art/wastland/props/prop_wastland_storage_shelf.png` | `tall heavy-duty industrial warehouse metal shelving rack with three tiers, a few wooden crates, bent upright post, dust and rust` | `process_asset.py --size 64x64 --darken 0.86` | 已验收，64×64、7 色 |
+| `Assets/Art/wastland/props/prop_wastland_weapon_buy.png` | `wall-mounted weapon purchase rack for a rifle with a glowing warm amber indicator lamp, empty metal hooks, blank price display area` | `process_asset.py --size 32x64 --darken 0.86`；价格文字留空由 TMP 显示 | 已验收，32×64、7 色 |
+
+- 7 张原始输出：`docs/art/wastland/raw/{tile_wastland_storage_floor,tile_wastland_storage_wall,prop_wastland_crate,prop_wastland_barrel,prop_wastland_pallet,prop_wastland_storage_shelf,prop_wastland_weapon_buy}_raw_01.png`
+- 原图总览：`docs/art/wastland/refs/storage_raw_contact.png`；道具预览总览：`refs/storage_props_contact.png`
+- 预检：7 件均通过 `check_asset.py`，PPU 32，色板、尺寸与 Alpha 合规
+
+## v1.9 上下左右四向门与开合动画（2026-12-28）
+
+> v1.8 三道区域门（a_b/b_c/c_d）已按用户要求整体作废并删除，以下为替代方案。
+
+共用风格块：v1.4 `{STYLE_CORE}` 中的斜 3/4 俯视、正交方格、高像素密度、23 色板、左上月光；强制纯洋红底。工具：ImageGen 默认模型（未返回模型号与 seed），2048×2048（2K，1:1）。每向只生成 1 张关闭态 raw，再由 `process_doors.py` 合成 8 帧开合动画与开启态单帧，避免多次生成导致门框漂移。
+
+| 方向 | 主体提示词要点 | 后处理 | 状态 |
+| --- | --- | --- | --- |
+| `down` | `closed double sliding door in a horizontal wall across the UPPER part, door FRONT face pointing DOWN, metal doorframe, two wooden panels, warm amber status lamp` | `process_asset.py --size 64x64` → 8 色 → `process_doors.py` 左右滑开 8 帧 | 已验收，64×64 / 512×64、8 色 |
+| `up` | `BACK SIDE VIEW of a closed double door set in a horizontal wall across the LOWER part, pointing UP away from viewer, moonlit wall top cap, dark rear side of two wooden panels` | `raw_01` 出成正面视角作废，重生成 `raw_02` 为背向矮墙门；8 色 → 左右滑开 8 帧 | 已验收，64×64 / 512×64、8 色 |
+| `left` | `closed double sliding door in a VERTICAL wall along the RIGHT side, door face pointing LEFT, narrow side face, thick moonlit top cap` | `process_asset.py --size 64x64` → 7 色 → 上下滑开 8 帧 | 已验收，64×64 / 512×64、7~8 色 |
+| `right` | `closed double sliding door in a VERTICAL wall along the LEFT side, door face pointing RIGHT, narrow side face, thick moonlit top cap` | `process_asset.py --size 64x64` → 8 色 → 上下滑开 8 帧 | 已验收，64×64 / 512×64、8 色 |
+
+- 关闭态原始输出：`docs/art/wastland/raw/door_wastland_{down,left,right}_closed_raw_01.png`、`door_wastland_up_closed_raw_02.png`（`up_raw_01` 正面视角作废）
+- 原图总览 `refs/doors_4dir_raw_contact.png`；四向 8 帧动画总览 `refs/doors_4dir_animation_contact.png`
+- 帧序：`0` 关闭 → `1` 开 1/4 → `2` 半开 → `3` 开 3/4 → `4` 全开 → `5` 关至 3/4 → `6` 半关 → `7` 将关；开门播 `0→4`，关门播 `4→7→0`
+- 预检：12 个 PNG 全部通过 `check_asset.py`，PPU 32，色板、尺寸与 Alpha 合规
+
+## v2.0 户外与室内全区域四向墙瓦片集（2026-12-28）
+
+无新 AI 生图：以四向门同一套斜 3/4 遮挡规则与左上月光，由 `docs/art/wastland/process_wall_4dir.py` 统一程序化绘制 6 套四向墙壁边缘瓦片集（4×4 共 16 格，128×128，32×32/格，PPU 32，Multiple 切片，6~8 色）。行 1 北墙 / 行 2 南墙 / 行 3 西墙 / 行 4 东墙，每向 4 变体。
+
+| 成品文件 | 区域 | 墙面特征 / 强调色 | 颜色数 |
+| --- | --- | --- | --- |
+| `Assets/Art/wastland/tiles/tile_wastland_wall.png` | 户外（WT-T08 升级） | 冷灰砖墙＋月光顶盖 / `#8A5A35` | 6 |
+| `Assets/Art/wastland/tiles/tile_wastland_store_wall_4dir.png` | 便利店 | 骨白瓷砖＋褪色红横条 / `#B82332` | 7 |
+| `Assets/Art/wastland/tiles/tile_wastland_lobby_wall_4dir.png` | A 门厅 | 冷灰石墙＋黄铜条＋深木护墙 / `#F2B441` | 6 |
+| `Assets/Art/wastland/tiles/tile_wastland_storage_wall_4dir.png` | B 储藏室 | 水泥砖＋木立柱＋黄黑警示条 / `#F2B441` | 8 |
+| `Assets/Art/wastland/tiles/tile_wastland_lab_wall_4dir.png` | C 实验区 | 蓝灰金属板＋青灯带＋毒绿管线 / `#6AD6D8` | 7 |
+| `Assets/Art/wastland/tiles/tile_wastland_armory_wall_4dir.png` | D 军械库 | 钢灰装甲板＋铆钉＋警示红条 / `#E8473F` | 7 |
+
+- 6 套总览：`docs/art/wastland/refs/walls_4dir_contact.png`；各套 4× 预览 `refs/tile_wastland_*_wall*_preview_4x.png`
+- 预检：6 套均通过 `check_asset.py`，PPU 32，色板、尺寸与 Alpha 合规
+
+## v2.1 四向封板木板与渐进破坏序列（2026-12-28）
+
+无新 AI 生图：按 §10.4 四向门同一套斜 3/4 遮挡规则与左上月光，由 `docs/art/wastland/process_boards.py` 确定性绘制 `down/up/left/right` 四向封窗/封门木板，每向 6 级渐进破坏（`s0` 完整 → `s5` 完全破坏），对应主规范 FR-17「出怪口木板 0–6 块视觉」。
+
+| 状态 | 木板形态 | 洞内效果 |
+| --- | --- | --- |
+| `s0` | 6 块完整、钉子齐全 | 暗洞封闭 |
+| `s1` | 1 块裂纹、1 块缺角 | 暗洞 |
+| `s2` | 1 块断裂、2 块裂纹、1 块缺角 | 露出窄缝 |
+| `s3` | 2 块脱落、1 块断裂 | 洞口半开，中心毒绿 `#84B94A` 2×2 抖动微光 |
+| `s4` | 仅 2 块残板悬空、1 块断裂 | 洞口大开，微光增强 |
+| `s5` | 全数脱落，仅残钉与地面木屑 | 洞口全开，微光最亮 |
+
+- 色彩：8 色子集 `#0B0D12` / `#1B1F2A` / `#8892A6` / `#4A3324` / `#8A5A35` / `#B98A55` / `#C98B62` / `#84B94A`（全部取自 v0.2 23 色板），1px 外描边、透明底、PPU 32、Center Pivot
+- 成品：`Assets/Art/wastland/boards/board_wastland_<down|up|left|right>_{s0..s5,6state}.png`（共 28 个 PNG：24 张 64×64 单帧 + 4 张 384×64 横向 6 帧状态表，Multiple 切片）
+- 4×6 总览：`docs/art/wastland/refs/boards_4dir_damage_contact.png`
+- 预检：28 个 PNG 全部通过 `check_asset.py`，单帧 5~8 色（上限 8），状态表 7~8 色（上限 12）
