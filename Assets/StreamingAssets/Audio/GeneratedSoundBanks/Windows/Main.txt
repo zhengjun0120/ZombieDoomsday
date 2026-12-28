@@ -1,0 +1,20 @@
+Event	ID	Name			Wwise Object Path	Notes
+	88021314	Play_Rifle_Reload_End			\Default Work Unit\Play_Rifle_Reload_End	
+	1046869819	Play_Rifle_Fire			\Default Work Unit\Play_Rifle_Fire	
+	1634164085	Play_Rifle_Reload_Loop			\Default Work Unit\Play_Rifle_Reload_Loop	
+	1739984046	Play_Pistol_Reload_Loop			\Default Work Unit\Play_Pistol_Reload_Loop	
+	2108151464	Play_Pistol_Reload_Start			\Default Work Unit\Play_Pistol_Reload_Start	
+	3571683425	Play_Rifle_Reload_Start			\Default Work Unit\Play_Rifle_Reload_Start	
+	4108024339	Play_Pistol_Reload_End			\Default Work Unit\Play_Pistol_Reload_End	
+	4217296486	Play_Pistol_Fire			\Default Work Unit\Play_Pistol_Fire	
+
+In Memory Audio	ID	Name	Audio source file		Wwise Object Path	Notes	Data Size
+	238735749	rifle_reload_start	D:\unity\audiokinetic\ZombieDoomsdayWwise\.cache\Windows\SFX\rifle_reload_start_0598C81C.wem		\Actor-Mixer Hierarchy\Default Work Unit\Rifle_Reload_Start\rifle_reload_start		101584
+	243068329	pistol_fire_05	D:\unity\audiokinetic\ZombieDoomsdayWwise\.cache\Windows\SFX\pistol_fire_05_ED407C72.wem		\Actor-Mixer Hierarchy\Default Work Unit\Pistol_Fire\pistol_fire_05		173108
+	404932537	pistol_reload_end	D:\unity\audiokinetic\ZombieDoomsdayWwise\.cache\Windows\SFX\pistol_reload_end_4086D0DA.wem		\Actor-Mixer Hierarchy\Default Work Unit\Pistol_Reload_End\pistol_reload_end		31624
+	408292553	pistol_reload_loop	D:\unity\audiokinetic\ZombieDoomsdayWwise\.cache\Windows\SFX\pistol_reload_loop_818F3B66.wem		\Actor-Mixer Hierarchy\Default Work Unit\Pistol_Reload_Loop\pistol_reload_loop		171768
+	703469489	rifle_reload_end	D:\unity\audiokinetic\ZombieDoomsdayWwise\.cache\Windows\SFX\rifle_reload_end_AC9C58FB.wem		\Actor-Mixer Hierarchy\Default Work Unit\Rifle_Reload_End\rifle_reload_end		58036
+	749296175	rifle_reload_loop	D:\unity\audiokinetic\ZombieDoomsdayWwise\.cache\Windows\SFX\rifle_reload_loop_818F3B66.wem		\Actor-Mixer Hierarchy\Default Work Unit\Rifle_Reload_Loop\rifle_reload_loop		157692
+	822239096	rifle_fire_06	D:\unity\audiokinetic\ZombieDoomsdayWwise\.cache\Windows\SFX\rifle_fire_06_E1E1C7F3.wem		\Actor-Mixer Hierarchy\Default Work Unit\Rifle_Fire\rifle_fire_06		151452
+	1047473308	pistol_reload_start	D:\unity\audiokinetic\ZombieDoomsdayWwise\.cache\Windows\SFX\pistol_reload_start_818F3B66.wem		\Actor-Mixer Hierarchy\Default Work Unit\Pistol_Reload_Start\pistol_reload_start		77392
+

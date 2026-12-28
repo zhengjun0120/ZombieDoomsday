@@ -42,6 +42,8 @@ namespace ZombieDoomsday.Gameplay.Combat
         private const string DoubleDamageSourceId = "drop:double_damage";
         private const float ToastSeconds = 2.5f;
         private const int DebugGoldMax = 9999999;
+        // Start the reload-end cue a little before the reload completes so its transient lands on the finish moment.
+        private const float ReloadEndLeadSeconds = 0.22f;
 
         public static CombatDirector Instance { get; private set; }
 
@@ -139,6 +141,10 @@ namespace ZombieDoomsday.Gameplay.Combat
         private string toastText = string.Empty;
         private float toastRemaining;
         private bool reviveJustTriggered;
+        private bool reloadActive;
+        private bool reloadEndCuePublished;
+        private string reloadWeaponId = string.Empty;
+        private string reloadWeaponName = string.Empty;
 
         private Vector2 playerSpawnPosition;
         private long nextZombieUid;
@@ -474,7 +480,18 @@ namespace ZombieDoomsday.Gameplay.Combat
             WeaponRuntime weapon = inventory.Current;
             if (weapon != null)
             {
+                bool wasReloading = weapon.IsReloading;
                 weapon.Tick(dt);
+                if (wasReloading && !weapon.IsReloading && reloadActive)
+                {
+                    FinishReload(true);
+                }
+                else if (reloadActive && weapon.IsReloading && !reloadEndCuePublished
+                    && weapon.ReloadRemaining <= ReloadEndLeadSeconds)
+                {
+                    reloadEndCuePublished = true;
+                    bus.Publish(new WeaponReloadEnding(reloadWeaponId, reloadWeaponName, weapon.ReloadRemaining));
+                }
 
                 if (input.SwapPressed)
                 {
@@ -484,7 +501,10 @@ namespace ZombieDoomsday.Gameplay.Combat
 
                 if (input.ReloadPressed)
                 {
-                    weapon.TryReload();
+                    if (weapon.TryReload() == ReloadOutcome.Started)
+                    {
+                        BeginReload(weapon);
+                    }
                 }
 
                 if (input.FireHeld)
@@ -494,6 +514,7 @@ namespace ZombieDoomsday.Gameplay.Combat
                     if (outcome == FireOutcome.Fired)
                     {
                         FireWeapon(weapon, input.AimWorld);
+                        bus.Publish(new WeaponFired(weapon.Definition.WeaponId, weapon.Definition.DisplayName));
                     }
                 }
             }
@@ -530,6 +551,52 @@ namespace ZombieDoomsday.Gameplay.Combat
             {
                 SpawnZombie(roundFlow.CurrentDefinition, spawnRequests[i]);
             }
+
+            // 10. Reload lifecycle: catch every cancellation path (weapon swap, weapon
+            //     replacement, ammo refill, pickup) and publish the end fact exactly once.
+            WeaponRuntime currentWeapon = inventory != null ? inventory.Current : null;
+            bool reloadStillRunning = currentWeapon != null
+                && currentWeapon.IsReloading
+                && currentWeapon.Definition.WeaponId == reloadWeaponId;
+            if (reloadActive && !reloadStillRunning)
+            {
+                FinishReload(false);
+            }
+        }
+
+        private void BeginReload(WeaponRuntime weapon)
+        {
+            if (reloadActive)
+            {
+                FinishReload(false);
+            }
+
+            reloadActive = true;
+            reloadEndCuePublished = false;
+            reloadWeaponId = weapon.Definition.WeaponId;
+            reloadWeaponName = weapon.Definition.DisplayName;
+            bus.Publish(new WeaponReloadStarted(reloadWeaponId, reloadWeaponName));
+        }
+
+        private void FinishReload(bool completed)
+        {
+            if (!reloadActive)
+            {
+                return;
+            }
+
+            reloadActive = false;
+            string weaponId = reloadWeaponId;
+            string weaponName = reloadWeaponName;
+            reloadWeaponId = string.Empty;
+            reloadWeaponName = string.Empty;
+            if (completed && !reloadEndCuePublished)
+            {
+                bus.Publish(new WeaponReloadEnding(weaponId, weaponName, 0f));
+            }
+
+            reloadEndCuePublished = false;
+            bus.Publish(new WeaponReloadEnded(weaponId, weaponName, completed));
         }
 
         private void OnDestroy()
@@ -684,6 +751,10 @@ namespace ZombieDoomsday.Gameplay.Combat
             // always use the latest values.
             playerDef = playerConfig.ToDefinition();
             ReloadZombieConfigs();
+            reloadActive = false;
+            reloadEndCuePublished = false;
+            reloadWeaponId = string.Empty;
+            reloadWeaponName = string.Empty;
             playerStats = new StatBlock();
             inventory = new WeaponInventory(2);
             weaponStats = new WeaponStatService(inventory, playerStats);
@@ -950,6 +1021,7 @@ namespace ZombieDoomsday.Gameplay.Combat
             }
 
             runActive = false;
+            FinishReload(false);
 
             if (roundFlow != null)
             {

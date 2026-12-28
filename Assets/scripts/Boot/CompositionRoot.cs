@@ -2,6 +2,7 @@
 namespace ZombieDoomsday.Boot
 {
     using UnityEngine;
+    using ZombieDoomsday.Audio;
     using ZombieDoomsday.Config;
     using ZombieDoomsday.Core.Clock;
     using ZombieDoomsday.Core.Diagnostics;
@@ -28,6 +29,7 @@ namespace ZombieDoomsday.Boot
         private GameClock clock;
         private LegacyInputSource input;
         private GameSession session;
+        private AudioService audio;
 
         public GameSession Session => session;
         public IGameClock Clock => clock;
@@ -64,6 +66,7 @@ namespace ZombieDoomsday.Boot
 
             input = new LegacyInputSource(inputConfig, mainCamera, IsPointerOverUi);
             session = new GameSession(bus, clock, sessionConfig);
+            audio = new AudioService(bus, gameObject);
 
             if (debugHud != null)
             {
@@ -115,6 +118,8 @@ namespace ZombieDoomsday.Boot
 
             GameLog.Info(GameLog.Cleanup, "composition root releasing systems in reverse order");
             session.Shutdown("exit");
+            audio?.Dispose();
+            audio = null;
             bus.Dispose();
             clock.SetRunning(true);
             GameLog.Info(GameLog.Cleanup, "composition root disposed");
