@@ -5,7 +5,7 @@
 | 规范名称 | Wastland AI 像素生图规范 |
 | 适用目录 | `Assets/Art/wastland/` |
 | 主题关键词 | **斜俯视（3/4 视角）· 八方向图 · 夜间 · 城市 · 末日 · 高像素密度** |
-| 版本 | v1.2（v1.1 斜俯视八向 + 像素密度翻倍；取代 v1.0 正俯视方案） |
+| 版本 | v1.4（v1.3 瓦片集落地 + 地面色阶统一与反向/转角路缘；取代 v1.0 正俯视方案） |
 | 日期 | 2026-12-25 |
 | 适用工具 | Midjourney、Stable Diffusion（SDXL / Flux）、GPT-Image、即梦等文生图模型 + Aseprite 后处理 |
 | 上游依据 | `docs/第14组-美术资源清单与制作规范.md`（v0.2）、`docs/第14组-软件需求说明书.md`（FR-02-01 八方向移动）、`Assets/Art/P0/README.md`、`docs/art/zombiedoomsday_palette_v0.2.gpl` |
@@ -151,7 +151,7 @@ pure top-down 90-degree bird's-eye view, flat overhead view, isometric diamond g
 
 | 类别 | 成品尺寸 | 建议生成尺寸（raw） | 最近邻降采样 | 命名示例 | 说明 |
 | --- | --- | --- | --- | --- | --- |
-| 地面/墙体瓦片 | **32×32 / 格** | 1024×1024（8×8 图集） | ÷4 → 256×256 后切 32×32 | `tile_wastland.png` | 墙体 tile 画「墙顶 + 墙面」两段 |
+| 地面/墙体瓦片 | **32×32 / 格** | 2048×2048（连续街景或 4×4 分格图） | 裁切/块主色降采样 → 128×128（4×4，16 格） | `tile_wastland.png` | 墙体 tile 画「墙顶 + 墙面」两段；每格 ≤6 色；Multiple 按 32×32 切片 |
 | 小道具 | **32×32 / 帧** | 1024×1024 | ÷32 | `prop_wastland_trashcan.png` | 顶面 + 正面 + 侧面 |
 | 高道具 | **32×64 / 帧** | 512×1024 或 1024×2048 | ÷16 | `prop_wastland_streetlamp.png` | 路灯、红绿灯、售货机、电话亭 |
 | 中型道具/建筑构件 | **64×64 / 帧** | 1024×1024 或 2048×2048 | ÷16 或 ÷32 | `prop_wastland_rubble_pile.png` | 瓦砾堆、掩体 |
@@ -242,9 +242,11 @@ pure top-down 90-degree bird's-eye view, flat overhead view, isometric diamond g
 1. **抠底**：按 `#FF00FF` 容差（≤8%）抠成透明，先清掉洋红溢色和残留投影，Alpha 二值化为 0/255。
 2. **降采样**：优先最近邻（Nearest Neighbor）整数倍；当 raw 的像素块边界与目标格不对齐、出现椒盐噪点时，在清像素阶段用「目标像素块取主色（block-mode）」重采样去噪（见 `docs/art/wastland/process_wreck_car_up_left.py`），仍保持硬边与 1px 像素，不做模糊插值：
    - 车辆单方向 96×64：`2048 raw` 抠底后按 94×60 块主色降采样并居中于 96×64；
+   - 中型地面道具 64×64：如井盖，`2048 raw` 抠底后按 62×45（保持原比例）块主色降采样并居中；
    - 角色单帧 32×32：`1024 → 32` 为 ÷32；
-   - 瓦片集 8×8：`1024 → 256` 为 ÷4，再切 64 个 32×32；
+   - 瓦片集 4×4（16 格）：若模型出 4×4 分格图则 `2048 → 128` 为 ÷16 后切 16 格；若模型按连续街景出图（常见），按 `docs/art/wastland/process_tileset.py` 从 raw 逐格裁切、按 6 色子集块主色降采样到 32×32 并拼成 128×128；
    - 建筑 128×128：`2048 → 128` 为 ÷16。
+   - 通用批处理脚本：`docs/art/wastland/process_asset.py`（参数 `--size`、`--palette`、`--darken`，默认夜景压暗系数 0.86，饱和色自动豁免）。
 3. 禁止 Bilinear / Bicubic / Lanczos；禁止先缩小再让模型补细节；**禁止把 32×32 旧成品最近邻放大到 96×64 冒充高精度**。
 
 ```text
@@ -324,10 +326,10 @@ ImageMagick：magick raw.png -filter point -resize 64x64 out.png
 
 ```text
 {STYLE_CORE}
-oblique 3/4 top-down street tile sheet, 8 columns by 8 rows on a strict orthogonal square grid, not isometric diamond, each cell is a separate seamless 32x32 ground tile filling its cell edge to edge: cracked asphalt, faded crosswalk stripes, broken sidewalk slabs, concrete curb, shallow puddle reflecting amber streetlight, metal manhole cover, scattered rubble, dead weeds in cracks; flat even ambient light, no perspective, tiles repeat cleanly side by side, no gaps, no grid lines, no props, no characters, no text
+oblique 3/4 top-down street tile sheet, 4 columns by 4 rows on a strict orthogonal square grid, not isometric diamond, each cell is a separate seamless 32x32 ground or wall tile filling its square cell completely edge to edge with no gap and no grid line: cracked asphalt, faded crosswalk stripes, broken sidewalk slabs, concrete curb, shallow puddle reflecting amber streetlight, metal manhole cover, scattered rubble, dead weeds in cracks, wall top cap, wall front face, wall corner, doorway threshold; flat even ambient light, no perspective, tiles repeat cleanly side by side, no props, no characters, no text
 ```
 
-要点：生成 1024×1024 → 最近邻 ÷4 到 256×256 → 切成 64 格挑 12–24 格可用；每格 ≤6 色；相邻格拼接不出现明显接缝。墙体 tile 单独补一句 `wall tile showing top cap on the upper third and vertical wall face on the lower two thirds, cold moonlight on the cap`。
+要点：优先 4×4 分格图（2048 → ÷16 → 128×128 切 16 格）；若模型默认出连续街景，不必强求重生成，可直接按 `docs/art/wastland/process_tileset.py` 从 raw 逐格裁切并修成 32×32 瓦片（每格 ≤6 色）。墙体 tile 单独补一句 `wall tile showing top cap on the upper third and vertical wall face on the lower two thirds, cold moonlight on the cap`。
 
 **B. 建筑（屋顶 + 正面立面 + 侧面，128×128 / 128×96）**
 
@@ -547,7 +549,7 @@ docs/art/wastland/
 | 像素精度低、细节糊成色块 | 成品画布太小，或 2K raw 降采样后细节不足 | 采用 v1.2 规格（车辆单方向 96×64、PPU 32），raw 用 2048×2048 → 块主色降采样到 94×60；补画 1px 裂纹/车灯/车门缝；**不得把 32×32 放大充数** |
 | 像高清插画或矢量画 | 像素密度不统一、没走降采样 | 必须最近邻降采样 + Indexed 限色；追加 `chunky readable pixel clusters, 16-bit, limited color palette` |
 | 边缘发灰、半透明 | 抗锯齿像素残留 | Alpha 二值化，删半透明像素，用 `#0B0D12` 1px 描边覆盖边缘 |
-| 底色抠不干净 | 背景有渐变、投影或洋红溢色 | 重生成时强调 `flat solid magenta background #FF00FF, no gradient, no shadow`；抠底容差 ≤8%，边缘手清 |
+| 底色抠不干净，或模型出深色纹理背景 | 背景有渐变、投影、暗角/深蓝纹理，或洋红溢色 | 重生成时要求 `entire background completely flat uniform solid magenta #FF00FF filling the whole canvas edge to edge, no vignette, no dark blue background`；抠底容差 ≤8%，边缘手清；**深色纹理背景不要硬抠，直接重生成** |
 | 画面里出现文字/招牌/品牌 | 模型默认加细节 | 负面加 `text, letters, logo, brand`；招牌留空或只画抽象色块 |
 | 夜景发白像黄昏/白天 | 光比不够、暖光过多 | 暗部压到 `#1B1F2A`/`#2E3440`，暖光控制在 10%，加 `low-key lighting, night, deep navy shadows` |
 | 颜色像但不在色板 | 模型自创中间色 | Indexed 模式强制吸附；并色过度处手工补色；不得新增色 |
@@ -562,24 +564,33 @@ docs/art/wastland/
 
 | 编号 | 成品文件 | 内容 | 成品尺寸 | 优先级 | 提示词要点 |
 | --- | --- | --- | --- | --- | --- |
-| WT-T01 | `tile_wastland.png` | 柏油路 ×2（干净/裂纹）、斑马线/停止线、人行道 ×2、路缘过渡、墙顶/墙侧/转角 | 32×32/格 | P1 | 模板 A；正交方格，每格 ≤6 色，对比压低 |
-| WT-T02 | `tile_wastland.png` | 井盖、瓦砾、裂缝杂草、积水反光 | 32×32/格 | P2 | 模板 A；积水只用 1–2px 青/金反光 |
-| WT-D01 | `decal_wastland_lightpool_warm.png` | 暖色路灯/窗光光池（3 色硬边阶梯） | 96×96 / 128×128 | P1 | 模板 E 光池变体；平贴地面，边缘阶梯/2×2 抖动 |
+| **WT-T01** | **`tile_wastland.png`** | **4×4 共 16 格：柏油路 ×2、斑马线、停止线、人行道、路缘、积水反光、井盖、瓦砾、裂缝杂草、墙顶/墙面/转角/侧面、门槛、纸屑尘土** | **128×128（16×32×32）** | **P1（已完成）** | 模板 A；正交方格，每格 ≤6 色，PPU 32，Multiple 按 32×32 切片；由街景 raw 逐格裁切修成 |
+| WT-T02 | — | 井盖、瓦砾、裂缝杂草、积水反光 | — | 已并入 WT-T01 | 独立井盖道具另见 WT-P11 |
+| **WT-T03** | **`tile_wastland_asphalt.png`** | **专用柏油马路瓦片集：4×4 共 16 格低对比夜景沥青（裂纹、坑洼、骨料颗粒、油渍、潮斑变化）** | **128×128（16×32×32）** | **P2（已完成）** | 6 色冷调子集、基色 `#4C566A`、无高饱和亮点，PPU 32、Multiple 切片；与 WT-T01 的路面格可混铺 |
+| **WT-T04** | **`tile_wastland_sidewalk.png`** | **专用人行道瓦片集：4×4 共 16 格混凝土板（板缝、缺角、裂纹、污渍、枯草变化）** | **128×128（16×32×32）** | **P2（已完成）** | 6 色冷调子集、基色 `#6D7378` 比沥青亮 1 级，PPU 32、Multiple 切片；与 WT-T05 路缘格衔接 |
+| **WT-T05** | **`tile_wastland_curb.png`** | **人行道↔马路路缘交接瓦片集：4×4 共 16 格（月光路缘顶盖 + 阴影立面 + 排水口、坡道、裂纹、枯草、积水、瓦砾、褪色黄漆）** | **128×128（16×32×32）** | **P2（已完成）** | 6 色冷调子集，固定「上人行道 / 下马路」朝向；PPU 32、Multiple 切片 |
+| **WT-T06** | **`tile_wastland_curb_reverse.png`** | **反向路缘：4×4 共 16 格（上马路 / 下人行道，1px 路面投影 + 3px 月光顶盖 + 暗缝，立面朝北不可见）** | **128×128（16×32×32）** | **P2（已完成）** | 由 WT-T05 合成（`process_curb_variants.py`），月光仍来自左上，不整图旋转；PPU 32、Multiple 切片 |
+| **WT-T07** | **`tile_wastland_curb_corner.png`** | **L 型转角：4×4 共 16 格（左上 NW / 右上 NE / 左下 SW / 右下 SE 四个象限各 4 变体，人行道占 1/4 象限）** | **128×128（16×32×32）** | **P2（已完成）** | 由 WT-T03/T04/T05 合成，水平边按南向/北向遮挡、垂直边 2px 顶盖 + 1px 侧面，月光统一左上；PPU 32、Multiple 切片 |
+| **WT-T08** | **`tile_wastland_wall.png`** | **四向墙壁瓦片集：4×4 共 16 格（行 1 北墙 / 行 2 南墙 / 行 3 西墙 / 行 4 东墙，各 4 变体：完整砖墙、裂纹、缺角、破窗/外露钢筋）** | **128×128（16×32×32）** | **P2（已完成）** | 6 色地面色阶、月光顶盖 `#8892A6` 统一左上；北墙可见正面、南墙仅顶盖+投影+暗背面、东西墙 5px 窄侧面；PPU 32、Multiple 切片 |
+
+> **地面色阶统一约定（v1.4）**：`tile_wastland_asphalt` 基色 `#4C566A`、`tile_wastland_sidewalk` 基色 `#6D7378`、`tile_wastland_curb` 月光顶盖 `#8892A6` / 立面 `#2E3440` / 暗缝 `#1B1F2A` / 描边 `#0B0D12`。五套地面瓦片共用这一 6 级冷调色阶，可无缝混铺；新增地面瓦片必须先对齐此色阶再验收。
+| **WT-D01** | **`decal_wastland_lightpool_warm.png`** | **暖色路灯/窗光光池（3 色硬边阶梯 + 2×2 抖动外缘）** | **96×96** | **P1（已完成）** | 模板 E 光池变体；3 色 + 透明、无描边/羽化，PPU 32、Sorting -5；需要 5–9 格大光池时按整数倍 scale 2 摆放（192×192 = 6×6 格） |
 | WT-D02 | `decal_wastland_lightpool_cyan.png` | 青色霓虹/屏幕光池 | 96×96 | P2 | 模板 E；只作点缀，覆盖率 ≤5% |
-| WT-P01 | `prop_wastland_streetlamp.png` | 路灯（灯头 `#F2B441` 自发光，不含地面光池） | 32×64 | P1 | 模板 C；`amber emissive lamp head` |
+| **WT-P01** | **`prop_wastland_streetlamp.png`** | **路灯（灯头 `#F2B441` 自发光，不含地面光池）** | **32×64** | **P1（已完成）** | 模板 C；`amber emissive lamp head`，7 色、`--darken 0.86`，PPU 32、Bottom Center Pivot |
 | **WT-P02a** | **`prop_wastland_wreck_car_up_left.png`** | **报废轿车左上 3/4（索引 3，车头朝左上）单方向高精图** | **96×64** | **P1（已完成）** | 模板 D 索引 3；2048 raw 块主色降采样到 94×60，12 色内（实得 9 色）人工清像素 |
 | WT-P02b | `prop_wastland_wreck_car_8dir.png` | 报废轿车其余方向，凑齐 8 向后拼表 | 768×64（8×96×64） | P1 | 模板 D 逐方向生成；统一车轮基线、车顶警示条与锈斑位置 |
-| WT-P03 | `prop_wastland_barricade.png` | 路障/封锁栏（褪色警示条，可见顶面和正面） | 64×32 | P1 | 模板 C；`faded hazard stripes` |
-| WT-P04 | `prop_wastland_trashcan.png` | 溢出的垃圾桶 + 垃圾袋 | 32×32 | P2 | 模板 C；剪影优先 |
-| WT-P05 | `prop_wastland_hydrant.png` | 锈蚀消防栓 | 32×32 | P2 | 模板 C；`rusted`，少量暗红 |
-| WT-P06 | `prop_wastland_vending.png` | 封板售货机（微亮青色正面屏幕） | 32×64 | P2 | 模板 C；`dim cyan screen on the front face` |
-| WT-P07 | `prop_wastland_traffic_light.png` | 熄灭的红绿灯（单颗红灯仍亮） | 32×64 | P2 | 模板 C；`one red light still on` |
+| **WT-P03** | **`prop_wastland_barricade.png`** | **路障/封锁栏（褪色警示条、A 字支架、破损警示灯，可见顶面和正面）** | **64×64** | **P1（已完成）** | 模板 C；`faded hazard stripes`，7 色、`--darken 0.86`，PPU 32、Bottom Center Pivot；raw 须为纯洋红底，暗蓝纹理背景需重生成 |
+| **WT-P04** | **`prop_wastland_trashcan.png`** | **锈蚀金属垃圾桶（歪盖、溢出的垃圾袋与纸屑、锈斑、月光高光）** | **32×32** | **P2（已完成）** | 模板 C；`dented rusted metal trash can overflowing with dark garbage bags`，6 色、`--darken 0.86` + 手工锈斑/高光，PPU 32、Bottom Center Pivot |
+| **WT-P05** | **`prop_wastland_hydrant.png`** | **褪色红色消防栓（圆顶、两侧喷嘴、剥落红漆、底座）** | **32×32** | **P2（已完成）** | 模板 C；`old city fire hydrant with chipped faded red paint`，6 色、`--darken 0.86`，PPU 32、Bottom Center Pivot |
+| **WT-P06** | **`prop_wastland_vending.png`** | **红色封板售货机（褪色红机身、微亮青色正面屏幕、木板封窗、锈斑）** | **32×64** | **P2（已完成，红色版）** | 模板 C；`faded crimson red #B82332 ... boarded-up glass, dim cyan screen`，8 色、`--darken 0.86`，PPU 32、Bottom Center Pivot；`raw_01` 灰蓝版作废，采用 `raw_02` |
+| **WT-P07** | **`prop_wastland_traffic_light.png`** | **熄灭的红绿灯（仅上方红灯仍亮，弯臂、垂落电线、锈斑、底座）** | **32×64** | **P2（已完成）** | 模板 C；`only the top red #E8473F lens still glowing faintly`，7 色、`--darken 0.86` + 人工熄灭中灯，PPU 32、Bottom Center Pivot |
 | WT-P08 | `prop_wastland_bus_stop.png` | 公交站亭（碎玻璃 + 空白广告框） | 96×64 | P2 | 模板 C；广告框留空，不烘焙文字 |
-| WT-P09 | `prop_wastland_rubble_pile.png` | 瓦砾/混凝土碎块堆 | 64×64 | P2 | 模板 C；混凝土 `#6D7378`/`#8892A6` |
+| **WT-P09** | **`prop_wastland_rubble_pile.png`** | **瓦砾堆（坍塌混凝土块、外露弯钢筋、碎砖与石块）** | **64×64** | **P2（已完成）** | 模板 C；`pile of collapsed concrete rubble and broken bricks with exposed bent rebar`，7 色、`--darken 0.86`，与地面 6 级色阶对齐，PPU 32、Bottom Center Pivot |
+| **WT-P11** | **`prop_wastland_manhole.png`** | **锈蚀铸铁井盖（斜 3/4 俯视，凸缘/螺栓/菱形防滑纹/破损沥青圈）** | **64×64** | **P1（已完成）** | 模板 C；`rusted circular cast-iron manhole cover`，7 色、`--darken 0.86`，PPU 32、Bottom Center Pivot |
 | WT-P10 | `prop_wastland_building_block.png` | 废弃街区楼（屋顶 + 正面立面 + 侧面） | 128×96 或 128×128 | P2 | 模板 B；正面立面约 2/3 高度，招牌留空 |
-| WT-D03 | `decal_wastland_crack.png` | 路面裂纹 | 64×32 | P2 | 模板 E；≤2 色，与地面色差 ≤1 级 |
-| WT-D04 | `decal_wastland_blood.png` | 风格化暗色血迹 | 32×32 | P2 | 模板 E；`not gory`，`#6B1824`/`#B82332` |
-| WT-D05 | `decal_wastland_puddle.png` | 积水贴花（青/金反光） | 64×32 | P2 | 模板 E；1–2px 断续高光 |
+| **WT-D03~04** | **`decal_wastland_ground.png`** | **地面杂物贴花图集：4×4 共 16 格透明底贴花（裂纹 ×4、风格化血迹 ×4、纸屑 ×4、混合杂物 ×4）** | **128×128（16×32×32）** | **P2（已完成）** | 模板 E；每格 ≤6 色、全图 9 色，PPU 32、Sorting -5、Center Pivot、Multiple 切片；血迹轻度卡通不血腥，纸屑 `#D8DEE9` 仅小面积点缀 |
+| WT-D05 | `decal_wastland_puddle.png` | 积水贴花（青/金反光，可与 WT-D01 暖光池配套） | 64×32 | P2（未做） | 模板 E；1–2px 断续高光 |
+| **WT-D06** | **`decal_wastland_blood.png`** | **丰富血迹贴花图集：4×4 共 16 格透明底（滴落 ×4、血泊/干涸 ×4、拖痕/脚印/手印 ×4、混合裂纹/纸屑/灰尘 ×4）** | **128×128（16×32×32）** | **P2（已完成）** | 模板 E；仅 `#6B1824`/`#B82332`/`#E8473F` + 1px `#0B0D12` 外描边，轻度卡通不血腥，PPU 32、Sorting -5、Multiple 切片 |
 
 > 角色/僵尸、门、出怪口、可交互设施如用于 Wastland，须按本规范 §6.4 模板 G 出**八向图**（32×32/帧），帧数与动作状态沿用主规范；P0 现有正俯视占位资产作为回退，不在本主题内混用。
 
@@ -592,6 +603,8 @@ docs/art/wastland/
 | v1.0 | 2026-12-25 | 首次建立 Wastland 主题 AI 像素生图规范（90° 正俯视单图旋转方案，16×16/格、PPU 16） |
 | v1.1 | 2026-12-25 | **视角改版**：改为「正交方格 + 45°–55° 斜 3/4 俯视 + 八方向图」；新增八向顺序表与镜像光照规则、三面明度阶梯、Bottom Center Pivot 与 Y 排序、八向表尺寸与切片、逐方向生成流程、八向提示词模板 D/G、验收项与故障排查 |
 | v1.2 | 2026-12-25 | **像素精度提升**：基础格 16×16 → **32×32，PPU 16 → 32**（1 格仍 = 1 Unity 单位）；车辆单方向 32×32 → **96×64**（斜 3/4 车体横向更宽，比 64×64 多约 50% 有效像素），八向车辆表 → 768×64，角色单帧 → 32×32，建筑 → 128×128；限色上限调整为 32×32 ≤6、64×64 ≤8、96×64 – 128×128 ≤12；降采样加入块主色去噪，提示词核心块加入 `high pixel density, fine crisp 1-pixel details`；明确禁止低清图最近邻放大充数；新增单方向文件命名 `_<方向>` 与 WT-P02a；修正八向表中 `up_left`/`up_right` 的可见侧面描述 |
+| v1.3 | 2026-12-25 | **瓦片集落地细化**：瓦片集定为 4×4 共 16 格（128×128，32×32/格，每格 ≤6 色），WT-T02 并入 WT-T01；新增「模型出连续街景而非分格图时按 `process_tileset.py` 逐格裁切修成瓦片」的做法；补充纯洋红底强制要求与深色纹理背景重生成规则（§9） |
+| v1.4 | 2026-12-25 | **地面色阶统一与路缘补全**：独立柏油/人行道瓦片各提亮 1 级，统一为「人行道 `#6D7378`、柏油 `#4C566A`、月光顶盖 `#8892A6`、立面 `#2E3440`」6 级色阶；新增反向路缘 WT-T06 与 L 型转角 WT-T07（按斜俯视遮挡关系与左上月光合成，不整图旋转） |
 
 相关文档：
 
