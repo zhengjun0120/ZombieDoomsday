@@ -148,7 +148,8 @@ def fighter(kind, direction, frame, attack=False, legs=False):
         arm(1)
     # Turn the face within the silhouette. Brows, cheekbones and scarf remain
     # readable when the weapon layer crosses the front of the body.
-    hx = cx-6+forward
+    # Center the 13px head on the shoulders. cx already follows an attack lunge.
+    hx = cx-6
     hy = y+(1 if hero else 2)
     if hero:
         patch([
