@@ -76,6 +76,11 @@ namespace ZombieDoomsday.Boot
             session.StartSession();
         }
 
+        private void Start()
+        {
+            MasterVolume.Apply();
+        }
+
         private void Update()
         {
             if (session == null)
