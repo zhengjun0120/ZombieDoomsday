@@ -39,6 +39,7 @@ namespace ZombieDoomsday.Gameplay.Combat
         private bool visible = true;
         private Vector2 desiredVelocity;
         private Vector2 aimDirection = Vector2.up;
+        private float recoil;
         private string currentWeaponId = string.Empty;
 
         private bool DirectionalReady =>
@@ -53,8 +54,22 @@ namespace ZombieDoomsday.Gameplay.Combat
         public bool IsVisible => visible;
         public Vector2 AimDirection => aimDirection;
 
+        public void Kick(bool rifle)
+        {
+            recoil = rifle ? 0.125f : 0.16f;
+            PositionWeapon();
+        }
+
+        private void PositionWeapon()
+        {
+            if (weaponRenderer == null) return;
+            weaponRenderer.transform.localPosition = (Vector3)(aimDirection * -recoil);
+        }
+
         public void ResetAt(Vector2 position)
         {
+            recoil = 0;
+            PositionWeapon();
             animTimer = 0f;
             animFrame = 0;
             desiredVelocity = Vector2.zero;
@@ -166,6 +181,8 @@ namespace ZombieDoomsday.Gameplay.Combat
                 return;
             }
 
+            recoil = Mathf.MoveTowards(recoil, 0f, deltaTime * 1.8f);
+            PositionWeapon();
             Vector2 pos = Position;
             Vector2 aimDir = aimWorld - pos;
             if (aimDir.sqrMagnitude > 0.0001f)

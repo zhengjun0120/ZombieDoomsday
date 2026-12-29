@@ -15,9 +15,7 @@ namespace ZombieDoomsday.Gameplay.Combat
     public sealed class EnemyProjectileView : MonoBehaviour
     {
         [SerializeField] private SpriteRenderer spriteRenderer;
-        [SerializeField] private Color placeholderColor = new Color(1f, 0.45f, 0.2f, 1f);
         [SerializeField] private float hitRadius = 0.45f;
-        [SerializeField] private float placeholderScale = 0.32f;
 
         private Vector2 direction;
         private float speed;
@@ -69,21 +67,9 @@ namespace ZombieDoomsday.Gameplay.Combat
         {
             if (spriteRenderer == null)
             {
-                spriteRenderer = GetComponent<SpriteRenderer>();
-            }
-
-            if (spriteRenderer == null)
-            {
                 spriteRenderer = gameObject.AddComponent<SpriteRenderer>();
                 spriteRenderer.sortingOrder = 18;
-                spriteRenderer.sprite = RuntimePlaceholderSprite.GetSquare();
-                spriteRenderer.color = placeholderColor;
-                transform.localScale = new Vector3(placeholderScale, placeholderScale, 1f);
-            }
-            else if (spriteRenderer.sprite == null)
-            {
-                spriteRenderer.sprite = RuntimePlaceholderSprite.GetSquare();
-                spriteRenderer.color = placeholderColor;
+                spriteRenderer.sprite = Resources.Load<Sprite>("CombatFx/fx_acid");
             }
         }
 

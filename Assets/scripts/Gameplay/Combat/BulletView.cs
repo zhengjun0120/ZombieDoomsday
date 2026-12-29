@@ -22,6 +22,30 @@ namespace ZombieDoomsday.Gameplay.Combat
         private Action<BulletView> onDespawn;
         private bool launched;
 
+        private CombatFeedback feedback;
+        private Transform streak;
+        private Vector2 start;
+        private const float TracerWidth = 0.36f;
+
+        // Scale only the artwork. Scaling the Rigidbody would also stretch its trigger.
+        internal void Bind(CombatFeedback effects)
+        {
+            feedback = effects;
+            var old = GetComponent<SpriteRenderer>();
+            if (old != null) old.enabled = false;
+            var visual = new GameObject("Tracer").AddComponent<SpriteRenderer>();
+            visual.sprite = effects.Tracer;
+            visual.sortingOrder = 20;
+            streak = visual.transform;
+            streak.SetParent(transform, false);
+            streak.localRotation = Quaternion.Euler(0, 0, 90);
+        }
+
+        internal static float VisibleLength(float travelled, float speed)
+        {
+            return Mathf.Clamp(travelled, 0f, Mathf.Min(3.2f, speed * 0.115f));
+        }
+
         public bool IsLaunched => launched;
 
         public void Launch(
@@ -40,6 +64,8 @@ namespace ZombieDoomsday.Gameplay.Combat
             clock = gameClock;
             onDespawn = despawnCallback;
             launched = true;
+            start = origin;
+            if (streak != null) streak.localScale = Vector3.zero;
 
             transform.position = new Vector3(origin.x, origin.y, 0f);
             transform.up = new Vector3(direction.x, direction.y, 0f);
@@ -53,6 +79,18 @@ namespace ZombieDoomsday.Gameplay.Combat
         public void Stop()
         {
             launched = false;
+            if (streak != null) streak.localScale = Vector3.zero;
+        }
+
+        private float TrailLength(Vector2 tip) => VisibleLength(Vector2.Dot(tip - start, direction), speed);
+
+        private void LateUpdate()
+        {
+            if (!launched || streak == null) return;
+            float length = TrailLength(transform.position);
+            var size = feedback.Tracer.bounds.size;
+            streak.localPosition = new Vector3(0, -length / 2f, 0);
+            streak.localScale = new Vector3(length / size.x, TracerWidth / size.y, 1);
         }
 
         private void FixedUpdate()
@@ -98,10 +136,11 @@ namespace ZombieDoomsday.Gameplay.Combat
             }
 
             var zombie = other.GetComponentInParent<ZombieView>();
-            if (zombie != null && zombie.IsAlive)
-            {
-                zombie.ApplyHit(damage);
-            }
+            bool hit = zombie != null && zombie.IsAlive;
+            bool mutant = hit && zombie.IsMutant;
+            Vector2 point = other.ClosestPoint(body.position - direction * speed * Time.fixedDeltaTime);
+            if (hit) zombie.ApplyHit(damage);
+            feedback?.Impact(point, direction, TrailLength(point), hit, mutant, hit && !zombie.IsAlive);
 
             Despawn();
         }
