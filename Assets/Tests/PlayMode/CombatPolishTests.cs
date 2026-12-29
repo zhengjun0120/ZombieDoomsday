@@ -9,10 +9,55 @@ namespace ZombieDoomsday.PlayModeTests
     using UnityEngine.UI;
     using ZombieDoomsday.Boot;
     using ZombieDoomsday.Gameplay.Combat;
+    using ZombieDoomsday.Gameplay.Weapons;
     using ZombieDoomsday.Gameplay.Zombies;
 
     public sealed class CombatPolishTests
     {
+        [UnityTest]
+        public IEnumerator FastBullets_StopAtThinWallBetweenPhysicsSteps()
+        {
+            yield return SceneManager.LoadSceneAsync("Combat");
+            yield return null;
+            var prefab = Resources.FindObjectsOfTypeAll<BulletView>().First(b => !b.gameObject.scene.IsValid());
+            var bullet = Object.Instantiate(prefab);
+            bullet.gameObject.SetActive(true);
+            var body = bullet.GetComponent<Rigidbody2D>();
+            var wall = new GameObject("Thin wall").AddComponent<BoxCollider2D>();
+            wall.size = new Vector2(0.04f, 1f);
+            var origin = new Vector2(500, 500);
+            var weapons = Resources.FindObjectsOfTypeAll<WeaponConfigAsset>().Select(w => w.ToDefinition()).ToArray();
+            try
+            {
+                foreach (string id in new[] { "weapon.pistol", "weapon.rifle" })
+                {
+                    var weapon = weapons.First(w => w.WeaponId == id);
+                    float step = weapon.BulletSpeed * Time.fixedDeltaTime;
+                    wall.transform.position = origin + Vector2.right * (1.5f * step);
+                    Physics2D.SyncTransforms();
+                    int impacts = 0;
+                    float lastPosition = 0;
+                    bullet.Launch(origin, Vector2.right, weapon.BulletSpeed, weapon.Damage,
+                        weapon.BulletLifetimeSeconds, CompositionRoot.Instance.Clock, _ =>
+                        {
+                            lastPosition = body.position.x;
+                            impacts++;
+                        });
+                    float deadline = Time.realtimeSinceStartup + 2f;
+                    while (bullet.IsLaunched && Time.realtimeSinceStartup < deadline) yield return null;
+                    Assert.IsFalse(bullet.IsLaunched, id);
+                    Assert.AreEqual(1, impacts, id);
+                    // One clear step, then the sweep must stop before crossing the wall.
+                    Assert.AreEqual(origin.x + step, lastPosition, 0.001f, id);
+                }
+            }
+            finally
+            {
+                Object.Destroy(bullet.gameObject);
+                Object.Destroy(wall.gameObject);
+            }
+        }
+
         [UnityTest]
         public IEnumerator DamageFlashAndReward_FollowCombatAndResetOnRestart()
         {

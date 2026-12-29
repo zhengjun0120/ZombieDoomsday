@@ -475,8 +475,8 @@ namespace ZombieDoomsday.EditorTools
             serialized.FindProperty("reloadSeconds").floatValue = 1.6f;
             serialized.FindProperty("magazineSize").intValue = 24;
             serialized.FindProperty("reserveAmmo").intValue = 120;
-            serialized.FindProperty("bulletSpeed").floatValue = 24f;
-            serialized.FindProperty("bulletLifetimeSeconds").floatValue = 1.2f;
+            serialized.FindProperty("bulletSpeed").floatValue = 36f;
+            serialized.FindProperty("bulletLifetimeSeconds").floatValue = 0.8f;
             serialized.FindProperty("muzzleOffset").floatValue = 0.6f;
             serialized.FindProperty("purchasePrice").intValue = 500;
             serialized.FindProperty("refillPrice").intValue = 100;

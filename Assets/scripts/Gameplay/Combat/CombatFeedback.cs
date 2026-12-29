@@ -27,6 +27,7 @@ namespace ZombieDoomsday.Gameplay.Combat
         private static readonly Color Blood = new Color32(209, 24, 48, 255);
         private static readonly Color Acid = new Color32(169, 239, 52, 255);
 
+        internal const float TracerWidth = 0.20f;
         public Sprite Tracer => art["fx_streak"];
         public Material Flash { get; }
         public int Count => count;
@@ -144,7 +145,7 @@ namespace ZombieDoomsday.Gameplay.Combat
         {
             float angle = Angle(dir);
             if (length > 0f)
-                Emit(Tracer, pos - dir * (length / 2), Vector2.zero, Color.white, 0.052f, length, 0.36f, angle);
+                Emit(Tracer, pos - dir * (length / 2), Vector2.zero, Color.white, 0.035f, length, TracerWidth, angle);
             if (!zombie)
             {
                 Emit(art["fx_spark"], pos, Vector2.zero, Gold, 0.11f, 0.6f, 0.6f, angle);

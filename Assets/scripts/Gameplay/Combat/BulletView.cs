@@ -25,7 +25,7 @@ namespace ZombieDoomsday.Gameplay.Combat
         private CombatFeedback feedback;
         private Transform streak;
         private Vector2 start;
-        private const float TracerWidth = 0.36f;
+        private readonly RaycastHit2D[] hits = new RaycastHit2D[8];
 
         // Scale only the artwork. Scaling the Rigidbody would also stretch its trigger.
         internal void Bind(CombatFeedback effects)
@@ -43,7 +43,7 @@ namespace ZombieDoomsday.Gameplay.Combat
 
         internal static float VisibleLength(float travelled, float speed)
         {
-            return Mathf.Clamp(travelled, 0f, Mathf.Min(3.2f, speed * 0.115f));
+            return Mathf.Clamp(travelled, 0f, Mathf.Min(1.8f, speed * 0.045f));
         }
 
         public bool IsLaunched => launched;
@@ -90,7 +90,7 @@ namespace ZombieDoomsday.Gameplay.Combat
             float length = TrailLength(transform.position);
             var size = feedback.Tracer.bounds.size;
             streak.localPosition = new Vector3(0, -length / 2f, 0);
-            streak.localScale = new Vector3(length / size.x, TracerWidth / size.y, 1);
+            streak.localScale = new Vector3(length / size.x, CombatFeedback.TracerWidth / size.y, 1);
         }
 
         private void FixedUpdate()
@@ -100,7 +100,18 @@ namespace ZombieDoomsday.Gameplay.Combat
                 return;
             }
 
-            body.MovePosition(body.position + direction * (speed * Time.fixedDeltaTime));
+            // Sweep the bullet's circle over the whole step, including thin obstacles
+            // that could fall between trigger callbacks at higher speeds.
+            float distance = speed * Time.fixedDeltaTime;
+            int count = body.Cast(direction, hits, distance);
+            for (int i = 0; i < count; i++)
+            {
+                var hit = hits[i];
+                if (Ignored(hit.collider)) continue;
+                Impact(hit.collider, hit.distance > 0f ? hit.point : body.position);
+                return;
+            }
+            body.MovePosition(body.position + direction * distance);
         }
 
         private void Update()
@@ -123,22 +134,22 @@ namespace ZombieDoomsday.Gameplay.Combat
             }
         }
 
+        private static bool Ignored(Collider2D other)
+        {
+            return other == null || other.GetComponent<BulletView>() != null || other.GetComponent<PlayerView>() != null;
+        }
+
         private void OnTriggerEnter2D(Collider2D other)
         {
-            if (!launched || other == null)
-            {
-                return;
-            }
+            if (!launched || Ignored(other)) return;
+            Impact(other, other.ClosestPoint(body.position - direction * speed * Time.fixedDeltaTime));
+        }
 
-            if (other.GetComponent<BulletView>() != null || other.GetComponent<PlayerView>() != null)
-            {
-                return;
-            }
-
+        private void Impact(Collider2D other, Vector2 point)
+        {
             var zombie = other.GetComponentInParent<ZombieView>();
             bool hit = zombie != null && zombie.IsAlive;
             bool mutant = hit && zombie.IsMutant;
-            Vector2 point = other.ClosestPoint(body.position - direction * speed * Time.fixedDeltaTime);
             if (hit) zombie.ApplyHit(damage);
             feedback?.Impact(point, direction, TrailLength(point), hit, mutant, hit && !zombie.IsAlive);
 
