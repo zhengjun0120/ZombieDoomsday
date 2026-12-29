@@ -8,6 +8,11 @@
 | `Assets/Art/Menu/ui_logo_zombiedoomsday.png` | 256×80 | 13 | [title.py](title.py) |
 | `Assets/Art/Hud/ui_survivor.png` | 48×48 | 15 | [gear.py](gear.py) |
 | `Assets/Art/Hud/ui_weapons.png` | 64×64 | 10 | [gear.py](gear.py) |
+| `Assets/Art/Results/ui_results_bg.png` | 640×360 | 60 | [results.py](results.py) |
+| `Assets/Art/Results/ui_results_title.png` | 224×60 | 11 | [results.py](results.py) |
+| `Assets/Art/Results/ui_icon_stat_round.png` | 32×32 | 5 | [results.py](results.py) |
+| `Assets/Art/Results/ui_icon_stat_kills.png` | 32×32 | 6 | [results.py](results.py) |
+| `Assets/Art/Results/ui_icon_stat_score.png` | 32×32 | 8 | [results.py](results.py) |
 
 ## 重新绘制
 
@@ -17,6 +22,7 @@ Unity 直接使用已提交的 PNG。仅重绘时需要 Python 和 Pillow，本�
 python -B Tools/PixelArt/dusk.py
 python -B Tools/PixelArt/title.py
 python -B Tools/PixelArt/gear.py
+python -B Tools/PixelArt/results.py
 ```
 
 [ink.py](ink.py) 提供逐点、线段、矩形、多边形和椭圆绘制操作，导出前检查颜色上限与透明度。输出位于 `Builds/PixelArt/`，带 `_preview` 的是最近邻放大预览。检查原尺寸和放大效果后，用原尺寸 PNG 替换表中同名文件，保留 Unity 的 `.meta` 与切片 ID。

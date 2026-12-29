@@ -39,6 +39,7 @@
 | ART-07 | `Assets/Art/Menu/ui_button_normal.png`、`ui_button_selected.png` | 像素按钮九宫格切片 | 主菜单、暂停与死亡菜单 | Codex 使用 Unity 按像素绘制 | 2026-12-29 | 项目自制，文字使用 Unity 内置字体 |
 | ART-08 | `Assets/Art/Hud/ui_survivor.png`、`ui_weapons.png` | 48×48 角色头像、两格 64×32 武器图标 | 战斗 HUD | Codex 使用 `Tools/PixelArt/gear.py` 逐像素绘制 | 2026-12-29 | 旧版 OpenAI 生成图只作概念参考，成品使用自绘轮廓与固定调色板 |
 | ART-09 | `Assets/Art/Hud/` 其余 10 张 PNG 与 `docs/art/combat_hud_preview.png` | 像素面板、按键、状态图标及预览图 | 战斗 HUD | Codex 使用 Unity 按像素绘制并在 PlayMode 截图 | 2026-12-29 | 项目自制，准星、饮料与增益图标复用现有 P0 资源 |
+| ART-10 | `Assets/Art/Results/` 下 5 张 PNG 与 `docs/art/death_results_preview.png` | 暮色墓园、中文标题、回合、击杀、得分图标及预览图 | 死亡结算 | Codex 使用 `Tools/PixelArt/results.py` 逐像素绘制并在 Unity PlayMode 截图 | 2026-12-30 | 项目自制，复用主菜单按钮、余烬和 HUD 面板 |
 
 ## 3. 许可证文本存放
 
