@@ -29,6 +29,7 @@ namespace ZombieDoomsday.Gameplay.Weapons
         private int reserveAmmo;
         private bool isReloading;
         private float reloadRemaining;
+        private float reloadDuration;
         private float cooldownRemaining;
 
         public WeaponRuntime(WeaponDefinition definition)
@@ -51,6 +52,7 @@ namespace ZombieDoomsday.Gameplay.Weapons
         public bool IsReserveFull => reserveAmmo >= definition.ReserveAmmo;
         public bool IsReloading => isReloading;
         public float ReloadRemaining => reloadRemaining;
+        public float ReloadProgress01 => isReloading && reloadDuration > 0f ? 1f - reloadRemaining / reloadDuration : 0f;
         public float CooldownRemaining => cooldownRemaining;
 
         /// <summary>Refills reserve ammo to the configured maximum. Returns false when already full.</summary>
@@ -129,7 +131,8 @@ namespace ZombieDoomsday.Gameplay.Weapons
             }
 
             isReloading = true;
-            reloadRemaining = ReloadSeconds;
+            reloadDuration = ReloadSeconds;
+            reloadRemaining = reloadDuration;
             return ReloadOutcome.Started;
         }
 

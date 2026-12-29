@@ -37,6 +37,8 @@
 | ART-05 | `Assets/Art/P0/Characters/` 下 `chr_player_legs.png`、`chr_player_torso.png`、`zmb_normal_walk.png`、`zmb_normal_attack.png`、`zmb_mutant_walk.png`、`zmb_mutant_attack.png`，以及 `Assets/Art/P0/Weapons/` 下 `wpn_pistol.png`、`wpn_rifle.png`、`wpn_shotgun.png` | 八方向玩家分层、普通/变异僵尸行走与攻击、三把武器覆盖层 | Combat 场景角色表现 | 张宇恒 | 2026-12-25 | 自制；5 个唯一方向+水平镜像，详见 `Assets/Art/P0/README.md` 的八方向角色改版章节 |
 | ART-06 | `Assets/Art/Menu/ui_menu_bg.png`、`ui_logo_zombiedoomsday.png` | 末日街景与透明中文标题 | 主菜单 | Codex 使用 OpenAI 内置图像生成工具制作 | 2026-12-29 | 为本项目生成，角色配色参考现有玩家贴图 |
 | ART-07 | `Assets/Art/Menu/ui_button_normal.png`、`ui_button_selected.png` | 像素按钮九宫格切片 | 主菜单、暂停与死亡菜单 | Codex 使用 Unity 按像素绘制 | 2026-12-29 | 项目自制，文字使用 Unity 内置字体 |
+| ART-08 | `Assets/Art/Hud/ui_survivor.png`、`ui_weapons.png` | 角色头像、手枪和步枪图标 | 战斗 HUD | Codex 使用 OpenAI 内置图像生成工具制作 | 2026-12-29 | 为本项目生成，武器图集在 Unity 内切片 |
+| ART-09 | `Assets/Art/Hud/` 其余 10 张 PNG 与 `docs/art/combat_hud_preview.png` | 像素面板、按键、状态图标及预览图 | 战斗 HUD | Codex 使用 Unity 按像素绘制并在 PlayMode 截图 | 2026-12-29 | 项目自制，准星、饮料与增益图标复用现有 P0 资源 |
 
 ## 3. 许可证文本存放
 

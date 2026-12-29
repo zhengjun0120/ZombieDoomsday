@@ -41,6 +41,7 @@ namespace ZombieDoomsday.Gameplay.Rounds
         public RoundPhase Phase { get; private set; }
         public int RoundNumber { get; private set; }
         public int AliveZombies => aliveZombies;
+        public int RemainingEnemies => Phase == RoundPhase.Combat ? aliveZombies + scheduler.RemainingToSpawn : 0;
         public RoundDefinition CurrentDefinition { get; private set; }
 
         /// <summary>True while the rest phase is waiting for the player to start the pending round.</summary>
