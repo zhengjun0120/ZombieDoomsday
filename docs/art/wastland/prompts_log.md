@@ -312,3 +312,37 @@ oblique 3/4 top-down pixel art game asset, camera pitched about 45 to 55 degrees
 - 成品：`Assets/Art/wastland/boards/board_wastland_<down|up|left|right>_{s0..s5,6state}.png`（共 28 个 PNG：24 张 64×64 单帧 + 4 张 384×64 横向 6 帧状态表，Multiple 切片）
 - 4×6 总览：`docs/art/wastland/refs/boards_4dir_damage_contact.png`
 - 预检：28 个 PNG 全部通过 `check_asset.py`，单帧 5~8 色（上限 8），状态表 7~8 色（上限 12）
+
+## v2.2 男性幸存者三视图（2026-12-29）
+
+工具：ImageGen 默认模型（未返回模型号与 seed），2048×2048（2K，1:1），纯洋红底一次成功。
+
+**提示词要点（`{STYLE_CORE}` + 模板 G 三视图变体）**：
+`oblique 3/4 top-down pixel art character turnaround sheet, camera pitched about 45 to 55 degrees, orthogonal square grid, not isometric diamond, high pixel density, limited 23-color palette, three separate views of the SAME adult male survivor arranged in ONE HORIZONTAL ROW: front facing down, right side profile, back facing up; tattered gray-blue jacket, bandaged forearm, brown leather backpack straps, utility belt, cargo pants, boots; identical height, head-to-body ratio, clothing colors, gear placement and foot baseline; cold moonlight rim light from upper-left, 1px dark outline, no ground, no cast shadow, no weapons, no text; entire background completely flat uniform solid bright magenta #FF00FF`
+
+| 成品文件 | 后处理 | 状态 |
+| --- | --- | --- |
+| `Assets/Art/wastland/characters/char_wastland_survivor_male_3view.png` | 抠洋红底 → 按三等分裁正面/右侧/背面 → 块主色降采样到 23×62、脚底对齐 y=63 居中于 48×64 → 填洞、1px 描边、左上月光轮廓光、6 色限色 → 拼 144×64 表（`docs/art/wastland/process_survivor_male.py`） | 已验收，144×64（3×48×64）、6 色、PPU 32、Multiple 切片 |
+| `Assets/Art/wastland/characters/char_wastland_survivor_male_{down,right,up}.png` | 从三视图表导出独立单帧（对应八向索引 0/6/4） | 已验收，48×64、6 色、PPU 32、Bottom Center Pivot |
+
+- 原始输出：`docs/art/wastland/raw/char_wastland_survivor_male_3view_raw_01.png`
+- 缩小预览与 4× 成品预览：`docs/art/wastland/refs/char_wastland_survivor_male_3view_raw_01_small.png`、`refs/char_wastland_survivor_male_3view_preview_4x.png`
+- 色彩：6 色子集 `#0B0D12` / `#2E3440` / `#4C566A` / `#8892A6` / `#C98B62`（肤色限定）/ `#8A5A35`，Alpha 仅 0/255
+- 预检：4 个 PNG 全部通过 `check_asset.py`；`.meta` 已按 PPU 32 / Point / Multiple 48×64 切片配置（3 个子 Sprite）
+
+### v2.2 修订：男性幸存者改为 3 头身 Q 版比例（2026-12-29）
+
+> 首版 `char_wastland_survivor_male_3view_raw_01.png` 约 7 头身、比例接近真人，按用户要求作废；成品已由 `char_wastland_survivor_male_chibi_3view.png` 覆盖重做，`.meta` 与 GUID 保持不变。
+
+- 新提示词在 v2.2 原提示词基础上，将风格改为 `16-bit retro top-down shooter game sprite, stylized CHIBI game character proportions: exactly 3-head-tall (oversized big head about one third of total height, compact short torso, broad shoulders, short sturdy stubby legs, oversized chunky boots, bulky oversized backpack), not realistic human proportions, not slender adult, not 7-head-tall`，并加入 `big face with simple pixel eyes, messy short hair, big rounded backpack silhouette`。
+- 比例依据：`Assets/Art/P0/Characters/chr_player_idle_up.png` 16×16 占位剪影（头 5px / 身 6px / 腿 4px，约 3 头身）。
+- 后处理不变（`process_survivor_male.py`）：抠洋红底 → 三等分 → 块主色降采样到 27~29×62 居中于 48×64、脚底 y=63 → 填洞、1px 描边、左上月光轮廓光、6 色限色 → 144×64 三视图表 + 3 张单帧。
+- 预检：4 个 PNG 全部通过 `check_asset.py`，6 色、PPU 32；4× 预览 `refs/char_wastland_survivor_male_3view_preview_4x.png`；原图缩小预览 `refs/char_wastland_survivor_male_chibi_3view_raw_small.png`。
+
+### v2.2 修订 2：男性幸存者改硬汉造型（2026-12-29）
+
+> Q 版少年感 `char_wastland_survivor_male_chibi_3view.png`（`raw_02`）作废；成品已由 `char_wastland_survivor_male_hardboiled_3.png`（`raw_03`）覆盖重做，`.meta` 与 GUID 不变。
+
+- 保持 3 头身 CHIBI 游戏比例，新增硬汉特征提示词：`RUGGED TOUGH HARD-BOILED MALE SURVIVOR: square blocky jaw, close-cropped buzz cut hair, thick dark eyebrows, short stubble beard and mustache, small cheek scar, grim determined expression, not cute, not boyish, not anime; worn dark gray-blue tactical vest with metal shoulder pads, heavy leather utility belt with large metal buckle, fingerless gloves, bandaged forearm, big scuffed brown leather backpack with bedroll, heavy dark combat boots`。
+- 后处理：`process_survivor_male.py` 新增「只保留最大连通块」清除三分裁切边界残留线，以及正面 `fix_brows()` 把浓眉与双眼拆成 1 行眉 + 肤色间隔 + 1 行眼，避免 6 色限色后连成墨镜横杠；其余流程不变（27~37×62 居中于 48×64、脚底 y=63、6 色、左上月光轮廓光）。
+- 预检：4 个 PNG 全部通过 `check_asset.py`，6 色、PPU 32；4× 预览 `refs/char_wastland_survivor_male_3view_preview_4x.png`；原图缩小预览 `refs/char_wastland_survivor_male_hardboiled_raw_small.png`。

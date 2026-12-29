@@ -5,7 +5,7 @@
 | 规范名称 | Wastland AI 像素生图规范 |
 | 适用目录 | `Assets/Art/wastland/` |
 | 主题关键词 | **斜俯视（3/4 视角）· 八方向图 · 夜间 · 城市 · 末日 · 高像素密度** |
-| 版本 | v2.1（v2.0 四向墙 + 四向木板渐进破坏序列；取代 v1.0 正俯视方案） |
+| 版本 | v2.2（v2.1 四向木板 + 男性幸存者三视图；取代 v1.0 正俯视方案） |
 | 日期 | 2026-12-25 |
 | 适用工具 | Midjourney、Stable Diffusion（SDXL / Flux）、GPT-Image、即梦等文生图模型 + Aseprite 后处理 |
 | 上游依据 | `docs/第14组-美术资源清单与制作规范.md`（v0.2）、`docs/第14组-软件需求说明书.md`（FR-02-01 八方向移动）、`Assets/Art/P0/README.md`、`docs/art/zombiedoomsday_palette_v0.2.gpl` |
@@ -160,6 +160,7 @@ pure top-down 90-degree bird's-eye view, flat overhead view, isometric diamond g
 | **单方向废弃车辆（推荐先做）** | **96×64 / 方向** | 2048×2048（2K，1:1） | 按块主色降采样到 94×60 居中 | `prop_wastland_wreck_car_up_left.png` | 斜 3/4 车体横向更宽，96×64 比 64×64 多约 50% 有效像素 |
 | **八向静态车辆表** | **768×64（8×96×64）** | 逐方向 2048×2048 ×8 张 | 同上 | `prop_wastland_wreck_car_8dir.png` | 横向 8 列 = 8 方向，Multiple 切片 |
 | **八向角色/僵尸（每动作）** | **256×32×N（8×32×32×N 帧）** | 逐方向 1024×1024 ×8 张 | ÷32 | `zmb_normal_walk_8dir.png` | 横向 8 方向，纵向 N 帧 |
+| **角色设定三视图（高精度）** | **144×64（3×48×64）** | 2048×2048（正面/侧面/背面横排） | 分三等分抠底 → 块主色降采样到 23×62 居中于 48×64 | `char_wastland_survivor_male_3view.png` | 48×64/视图，Multiple 按 48×64 切片；脚底基线统一 y=63、6 色、Bottom Center Pivot；同时导出 3 张独立单帧 `_down`/`_right`/`_up`。八向游戏帧仍按 32×32/帧，如需与设定稿一致须另行升档 |
 | 光池/地面贴花 | **32×32、64×32、96×96、128×128** | 1024×1024 | ÷32 / ÷16 / ÷8 | `decal_wastland_lightpool_warm.png` | 平贴地面，不受斜视角拉伸 |
 | 图标（HUD/地图，可选） | 32×32 / 64×64 | 1024×1024 | ÷32 / ÷16 | `ui_wastland_icon_lamp.png` | 与场景像素密度一致 |
 | 概念氛围图 | 不限制（展示用） | 2048×1152（16:9） | ÷4 展示 | `docs/art/wastland/refs/` | 只用于定调，不裁进游戏 |
@@ -466,6 +467,9 @@ Assets/Art/wastland/
   boards/
     board_wastland_<down|up|left|right>_s<0..5>.png  六态独立单帧（64×64）
     board_wastland_<down|up|left|right>_6state.png   渐进破坏状态表（384×64，6 帧横向 64×64）
+  characters/
+    char_wastland_*_3view.png       角色设定三视图（144×64，3 帧横向 48×64）
+    char_wastland_*_<方向>.png      三视图独立单帧（48×64）
   decals/
     decal_wastland_*.png         光池、裂缝、血迹、纸张、积水贴花
 
@@ -688,6 +692,16 @@ docs/art/wastland/
 
 四向区别：`down` 上墙段正面可见（月光顶盖＋下沿投影）、`up` 下墙段背面可见（窄顶盖＋暗面横撑）、`left/right` 竖直洞口（木板竖排 6 块＋侧向月光顶盖）。由 `docs/art/wastland/process_boards.py` 确定性像素绘制，无需额外 AI 生图；可直接叠放或替换四向门／窗位置，价格与提示文字由 TMP 显示。
 
+### 10.7 男性幸存者三视图（已完成，v2.2）
+
+按 §6.4 模板 G 与 §3.2 角色限定色，交付 `Assets/Art/wastland/characters/char_wastland_survivor_male_3view.png`（144×64，横向 3 帧 48×64，Multiple 按 48×64 切片），左→右依次为**正面 `down` / 右侧 `right` / 背面 `up`**，对应八向索引 0 / 6 / 4；另导出 3 张独立单帧 `char_wastland_survivor_male_{down,right,up}.png`。
+
+- **比例（v2.2 修订）**：统一 **3 头身 Q 版游戏比例**（大头约占身高 1/3、紧凑短躯干、宽肩、短粗腿、加厚大靴与大背包），与 `Assets/Art/P0/Characters/` 占位剪影（16×16 中头 5px / 身 6px / 腿 4px）一致；**禁止 7 头身写实真人比例**。提示词固定加入 `stylized CHIBI game character proportions: exactly 3-head-tall, oversized big head, compact short torso, short sturdy stubby legs, oversized chunky boots, bulky oversized backpack, not realistic human proportions, not 7-head-tall`。真人比例旧版 `raw_01`、少年感 `raw_02` 均作废，采用硬汉版 `raw_03`（`char_wastland_survivor_male_hardboiled_3.png`）。
+- **造型（硬汉版）**：方下颌、短寸、浓眉、胡茬与脸颊疤痕、严肃表情；灰蓝破旧夹克＋战术背心＋金属护肩、宽厚肩线、大金属扣皮带、露指手套、前臂绷带、磨损棕色大背包（带卷铺）、厚军靴；**不要可爱少年感 / 日系脸**。无武器、无文字与品牌，便于后续按主规范叠加武器层。
+- **像素与色彩**：6 色子集 `#0B0D12` 描边、`#2E3440` 暗部、`#4C566A` 夹克、`#8892A6` 月光轮廓光、`#C98B62` 肤色（限定角色）、`#8A5A35` 背包/皮带/靴；Alpha 仅 0/255，PPU 32、Bottom Center Pivot，三视图脚底基线统一 y=63。
+- **光照**：月光统一左上，仅给左上外缘 1px 冷色轮廓光，不烘焙方向性投影；受击闪白由 Shader 实现，不新增颜色。
+- 由 `docs/art/wastland/process_survivor_male.py` 从 2K raw 抠底、分三等分降采样、填洞、1px 描边与左上轮廓光生成；`.meta` 已按 PPU 32 / Point / Multiple 48×64 切片配置。
+
 ---
 
 ## 11. 变更记录与相关文档
@@ -706,6 +720,7 @@ docs/art/wastland/
 | v1.9 | 2026-12-28 | **四向门与开合动画**：废弃 v1.8 三道区域门，改为门面朝 `down/up/left/right` 四向通用门，每向含 closed/open 单帧与 512×64 八帧动画表；`down/up` 左右滑开、`left/right` 上下滑开，与四向墙壁瓦片衔接 |
 | v2.0 | 2026-12-28 | **户外与室内全区域四向墙瓦片集**：新增 §10.5，交付户外（升级 WT-T08）＋便利店、A 门厅、B 储藏室、C 实验区、D 军械库共 6 套四向墙，每套 4×4 16 格、128×128、PPU 32；与四向门共用遮挡规则与左上月光，由 `process_wall_4dir.py` 统一生成 |
 | v2.1 | 2026-12-28 | **四向封板木板与渐进破坏序列**：新增 `boards/` 目录与 §10.6，对应主规范 FR-17 出怪口木板 0–6 块视觉；每向 `s0` 完整 → `s5` 完全破坏共 6 级，交付 64×64 单帧与 384×64 六帧状态表，共 28 个 PNG，由 `process_boards.py` 确定性绘制 |
+| v2.2 | 2026-12-29 | **男性幸存者三视图与 Unity 导入修复**：新增 `characters/` 目录与 §10.7，角色设定三视图 48×64/视图（144×64 表，6 色、脚底基线 y=63、左上月光轮廓光），并导出 `down/right/up` 单帧；角色统一 **3 头身 Q 版硬汉比例**（对齐 P0 占位剪影，真人比例 `raw_01`、少年感 `raw_02` 作废，采用硬汉版 `raw_03`）；§4.1 补充三视图规格；§9 补充「瓦片集拖入 Palette 只变成一个瓦片」排查；批量修正全部 Wastland `.meta` 为 PPU 32 / Point / Multiple 切片 |
 
 相关文档：
 

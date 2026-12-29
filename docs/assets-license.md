@@ -64,6 +64,7 @@
 | ART-32 | `Assets/Art/wastland/doors/` 下 `door_wastland_{down,up,left,right}_{closed,open,8frame}.png` | Wastland 上下左右四向通用门（各含关闭/开启两态与 8 帧动画） | 区域门禁 | WorkBuddy（AI 辅助 + 程序化动画合成） | 2026-12-28 | 自制；AI 辅助生成关闭态 + 程序化合成开合动画，无外部受版权素材；64×64 单帧 / 512×64 八帧表，7~8 色、PPU 32；工具、提示词与原始图见 `docs/art/wastland/prompts_log.md`；按规范 v1.9 验收 |
 | ART-33 | `Assets/Art/wastland/tiles/tile_wastland_wall.png` 及 `tile_wastland_{store,lobby,storage,lab,armory}_wall_4dir.png` | Wastland 户外与室内五区域四向墙壁边缘瓦片集（共 6 套，各 4×4 16 格） | 户外与各室内区域 Tilemap | WorkBuddy（程序化像素绘制） | 2026-12-28 | 自制；无外部受版权素材；各 128×128、6~8 色、PPU 32；见 `docs/art/wastland/prompts_log.md`；按规范 v2.0 验收 |
 | ART-34 | `Assets/Art/wastland/boards/` 下 `board_wastland_{down,up,left,right}_{s0..s5,6state}.png` | Wastland 上下左右四向封板木板渐进破坏序列（每向 6 级，共 28 个 PNG） | 出怪口与封窗/封门（FR-17） | WorkBuddy（程序化像素绘制） | 2026-12-28 | 自制；无新 AI 生图、无外部受版权素材；64×64 单帧 / 384×64 六帧表、5~8 色、PPU 32；见 `docs/art/wastland/prompts_log.md`；按规范 v2.1 验收 |
+| ART-35 | `Assets/Art/wastland/characters/char_wastland_survivor_male_3view.png` 及 `char_wastland_survivor_male_{down,right,up}.png` | Wastland 男性幸存者 3 头身 Q 版硬汉三视图（正面/右侧/背面）及 3 张独立单帧 | 玩家角色造型设定（CH-01） | WorkBuddy（AI 辅助 + 人工像素修正） | 2026-12-29 | 自制；AI 辅助生成 + 抠底、限色、描边与月光轮廓光修正，无外部受版权素材；144×64（3×48×64）表 + 48×64 单帧、6 色、PPU 32；真人比例 `raw_01`、少年感 `raw_02` 作废，采用硬汉版 `raw_03`；工具、提示词与原始图见 `docs/art/wastland/prompts_log.md`；按规范 v2.2 验收 |
 
 ## 3. 许可证文本存放
 

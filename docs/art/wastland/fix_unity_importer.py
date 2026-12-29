@@ -7,6 +7,7 @@
 """
 import os
 import re
+import sys
 import uuid
 from PIL import Image
 
@@ -14,18 +15,21 @@ ROOT = "Assets/Art/wastland"
 
 
 def cell_size(rel):
+    """返回 (切片宽, 切片高)；0 表示 Single 单图。"""
     name = os.path.basename(rel)
     if "/tiles/" in rel:
-        return 32
+        return (32, 32)
+    if name.endswith("_3view.png"):
+        return (48, 64)
     if name.endswith("_8frame.png"):
-        return 64
+        return (64, 64)
     if name.endswith("_6state.png"):
-        return 64
-    return 0
+        return (64, 64)
+    return (0, 0)
 
 
-def sprite_sheet(name, w, h, cell):
-    cols, rows = w // cell, h // cell
+def sprite_sheet(name, w, h, cw, ch):
+    cols, rows = w // cw, h // ch
     lines = [
         "  spriteSheet:",
         "    serializedVersion: 2",
@@ -44,10 +48,10 @@ def sprite_sheet(name, w, h, cell):
                 f"      name: {sname}",
                 "      rect:",
                 "        serializedVersion: 2",
-                f"        x: {c * cell}",
-                f"        y: {(rows - 1 - r) * cell}",
-                f"        width: {cell}",
-                f"        height: {cell}",
+                f"        x: {c * cw}",
+                f"        y: {(rows - 1 - r) * ch}",
+                f"        width: {cw}",
+                f"        height: {ch}",
                 "      alignment: 0",
                 "      pivot: {x: 0.5, y: 0.5}",
                 "      border: {x: 0, y: 0, z: 0, w: 0}",
@@ -91,15 +95,16 @@ def fix(rel):
     s = re.sub(r"enableMipMap: \d+", "enableMipMap: 0", s)
     s = re.sub(r"alphaIsTransparency: \d+", "alphaIsTransparency: 1", s)
     s = re.sub(r"sRGBTexture: \d+", "sRGBTexture: 1", s)
-    s = re.sub(r"spriteMode: \d+", f"spriteMode: {2 if cell else 1}", s)
+    cw, ch = cell
+    s = re.sub(r"spriteMode: \d+", f"spriteMode: {2 if cw else 1}", s)
 
     # 移除旧 spriteSheet 块（若有），保留其余字段
     s = re.sub(r"  spriteSheet:\n(?:    .*\n|\n)*", "", s)
     count = 0
-    if cell:
+    if cw:
         w, h = Image.open(rel).size
-        assert w % cell == 0 and h % cell == 0, (rel, w, h, cell)
-        sheet, count = sprite_sheet(os.path.splitext(os.path.basename(rel))[0], w, h, cell)
+        assert w % cw == 0 and h % ch == 0, (rel, w, h, cw, ch)
+        sheet, count = sprite_sheet(os.path.splitext(os.path.basename(rel))[0], w, h, cw, ch)
         marker = "  mipmapLimitGroupName: "
         assert marker in s, rel
         s = s.replace(marker, sheet + marker)
@@ -110,16 +115,18 @@ def fix(rel):
 
 def main():
     total, sprites = 0, 0
-    for dirpath, _, files in os.walk(ROOT):
-        for fn in sorted(files):
-            if not fn.endswith(".png"):
-                continue
-            rel = os.path.join(dirpath, fn).replace("\\", "/")
-            n = fix(rel)
-            total += 1
-            sprites += n
-            if n:
-                print(f"{rel}: {n} sprites")
+    roots = sys.argv[1:] or [ROOT]
+    for root in roots:
+        for dirpath, _, files in os.walk(root):
+            for fn in sorted(files):
+                if not fn.endswith(".png"):
+                    continue
+                rel = os.path.join(dirpath, fn).replace("\\", "/")
+                n = fix(rel)
+                total += 1
+                sprites += n
+                if n:
+                    print(f"{rel}: {n} sprites")
     print(f"fixed {total} .meta files, {sprites} sliced sprites")
 
 
