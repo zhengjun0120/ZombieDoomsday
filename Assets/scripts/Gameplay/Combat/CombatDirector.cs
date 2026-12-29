@@ -112,6 +112,8 @@ namespace ZombieDoomsday.Gameplay.Combat
         private ObjectPool<EnemyProjectileView> enemyProjectilePool;
         private ObjectPool<DropView> dropPool;
         private Transform runtimeRoot;
+        private CombatFeedback feedback;
+        private readonly Dictionary<string, int> boardCounts = new Dictionary<string, int>();
         private MapSceneTiles mapTiles;
         private MapObjectSystem mapObjects;
 
@@ -156,6 +158,14 @@ namespace ZombieDoomsday.Gameplay.Combat
         public int ActiveBulletCount => activeBullets.Count;
         public Vector2 PlayerPosition => playerView != null ? playerView.Position : Vector2.zero;
 
+        public SessionPhase Phase => root != null ? root.Session.CurrentPhase : SessionPhase.Ready;
+        public int RemainingEnemies => roundFlow?.RemainingEnemies ?? 0;
+        public int MagazineSize => inventory?.Current?.MagazineSize ?? 0;
+        public bool CanSwapWeapon => inventory != null && inventory.Count > 1;
+        public float ReloadProgress => inventory?.Current?.ReloadProgress01 ?? 0f;
+        public float RepairProgress => interactionController != null && interactionController.CurrentTarget is SpawnHatchView hatch
+            ? hatch.RepairProgress01 : 0f;
+
         public int RoundNumber => roundFlow != null ? roundFlow.RoundNumber : 1;
         public RoundPhase RoundPhaseState => roundFlow != null ? roundFlow.Phase : RoundPhase.Intermission;
         public bool CanStartNextRound => runActive && roundFlow != null && roundFlow.CanStartNextRound;
@@ -168,6 +178,7 @@ namespace ZombieDoomsday.Gameplay.Combat
         public int ReserveAmmo => inventory != null && inventory.Current != null ? inventory.Current.ReserveAmmo : 0;
         public bool IsReloading => inventory != null && inventory.Current != null && inventory.Current.IsReloading;
 
+        public int Kills { get; private set; }
         public int Score => wallet != null ? wallet.Score : 0;
         public int Gold => wallet != null ? wallet.Gold : 0;
 
@@ -358,6 +369,7 @@ namespace ZombieDoomsday.Gameplay.Combat
         private void Awake()
         {
             Instance = this;
+            if (hud != null) hud.Bind(this);
             if (playerView != null)
             {
                 playerSpawnPosition = playerView.transform.position;
@@ -382,6 +394,8 @@ namespace ZombieDoomsday.Gameplay.Combat
 
             bus = root.Bus;
             runtimeRoot = new GameObject("CombatRuntime").transform;
+            feedback = new CombatFeedback(runtimeRoot, hud);
+            if (playerView != null) feedback.AddShadow(playerView.transform);
             zombiePool = new ObjectPool<ZombieView>(CreateZombie, OnZombieGet, OnZombieRelease, 8);
             bulletPool = new ObjectPool<BulletView>(CreateBullet, OnBulletGet, OnBulletRelease, 16);
             if (enemyProjectilePrefab == null)
@@ -398,6 +412,8 @@ namespace ZombieDoomsday.Gameplay.Combat
                 return;
             }
 
+            FloorDetail.Draw(mapTiles, runtimeRoot);
+            subscriptions.Add(bus.Subscribe<HatchBoardsChanged>(OnBoardsChanged));
             EnsureCameraFollow();
 
             subscriptions.Add(bus.Subscribe<SessionCleanedUp>(_ => Teardown()));
@@ -432,6 +448,7 @@ namespace ZombieDoomsday.Gameplay.Combat
             }
 
             float dt = root.Clock.DeltaTime;
+            feedback.Tick(dt);
             InputSnapshot input = root.CurrentInput;
 
             // 0. Intermission prompt: Tab starts the pending round (the HUD top prompt says
@@ -539,6 +556,8 @@ namespace ZombieDoomsday.Gameplay.Combat
                     string label = target != null ? target.OfferLabel : string.Empty;
                     PublishWallet();
                     bus.Publish(new PurchaseCompleted(label, outcome.Cost));
+                    if (target != null)
+                        feedback.Reward(target.transform.position, false, target is MysteryBoxView);
                     HandlePurchaseFeedback(target, outcome.Cost);
                 }
             }
@@ -612,6 +631,7 @@ namespace ZombieDoomsday.Gameplay.Combat
             }
 
             subscriptions.Clear();
+            if (feedback != null) Destroy(feedback.Flash);
 
             if (runActive)
             {
@@ -771,6 +791,7 @@ namespace ZombieDoomsday.Gameplay.Combat
                 weaponStats.AttachWeapon(runtime);
             }
 
+            Kills = 0;
             wallet = new EconomyWallet();
             wallet.SetGold(DebugStartingGold);
             rewards = new RewardService(wallet);
@@ -844,6 +865,9 @@ namespace ZombieDoomsday.Gameplay.Combat
                 playerView.ResetAt(playerSpawnPosition);
             }
 
+            boardCounts.Clear();
+            foreach (var hatch in mapObjects.HatchViews)
+                if (hatch != null) boardCounts[hatch.HatchId] = GetHatchBoards(hatch.HatchId);
             runActive = true;
             if (cameraFollow != null)
             {
@@ -1013,6 +1037,18 @@ namespace ZombieDoomsday.Gameplay.Combat
             hatchTearCursors.Clear();
         }
 
+        private void OnBoardsChanged(HatchBoardsChanged e)
+        {
+            if (!runActive || !boardCounts.TryGetValue(e.HatchId, out int previous) || previous == e.Boards) return;
+            boardCounts[e.HatchId] = e.Boards;
+            foreach (var hatch in mapObjects.HatchViews)
+            {
+                if (hatch == null || hatch.HatchId != e.HatchId) continue;
+                feedback.Board(hatch.transform.position, e.Boards > previous);
+                break;
+            }
+        }
+
         private void Teardown()
         {
             if (!runActive)
@@ -1021,6 +1057,7 @@ namespace ZombieDoomsday.Gameplay.Combat
             }
 
             runActive = false;
+            feedback.Clear();
             FinishReload(false);
 
             if (roundFlow != null)
@@ -1392,6 +1429,7 @@ namespace ZombieDoomsday.Gameplay.Combat
                     ApplyDropPickup(kind);
                     if (bus != null)
                     {
+                        feedback.Reward(dropPosition, true);
                         bus.Publish(new DropPickedUp(kind, dropPosition));
                     }
                 }
@@ -1500,7 +1538,11 @@ namespace ZombieDoomsday.Gameplay.Combat
                 aimDir = playerView.AimDirection;
             }
 
-            SpawnBullet(origin + aimDir * weapon.Definition.MuzzleOffset, aimDir, weapon);
+            Vector2 muzzle = origin + aimDir * weapon.Definition.MuzzleOffset;
+            SpawnBullet(muzzle, aimDir, weapon);
+            bool rifle = weapon.Definition.WeaponId == "weapon.rifle";
+            feedback.Fire(muzzle, aimDir, rifle);
+            playerView.Kick(rifle);
         }
 
         private void SpawnZombie(RoundDefinition round, SpawnRequest request)
@@ -1611,7 +1653,7 @@ namespace ZombieDoomsday.Gameplay.Combat
 
         private void HandleZombieDied(ZombieView view)
         {
-            if (view == null)
+            if (view == null || !activeZombies.Remove(view))
             {
                 return;
             }
@@ -1620,10 +1662,9 @@ namespace ZombieDoomsday.Gameplay.Combat
             long spawnUid = view.SpawnUid;
             int killScore = view.KillScore;
             int killGold = view.KillGold;
-            if (activeZombies.Remove(view) && zombiePool != null)
-            {
-                zombiePool.Release(view);
-            }
+            Kills++;
+            feedback.Death(position, view.IsMutant);
+            zombiePool?.Release(view);
 
             int round = roundFlow != null ? roundFlow.RoundNumber : 1;
             bus.Publish(new ZombieKilled(position, round));
@@ -1633,6 +1674,7 @@ namespace ZombieDoomsday.Gameplay.Combat
                 RewardOutcome outcome = rewards.TryGrant("kill:" + spawnUid, killScore, killGold);
                 if (outcome.Granted)
                 {
+                    if (hud != null) hud.ShowKillScore(position, outcome.ScoreAmount);
                     PublishWallet();
                 }
             }
@@ -1670,6 +1712,7 @@ namespace ZombieDoomsday.Gameplay.Combat
                 interactionController.CancelHold();
             }
 
+            feedback.Hurt(PlayerPosition, reviveJustTriggered);
             bus.Publish(new PlayerDamaged(player.Health, player.MaxHealth));
             if (reviveJustTriggered)
             {
@@ -1769,6 +1812,8 @@ namespace ZombieDoomsday.Gameplay.Combat
         private ZombieView CreateZombie()
         {
             ZombieView view = Instantiate(zombiePrefab, runtimeRoot);
+            view.HitMaterial = feedback.Flash;
+            feedback.AddShadow(view.transform);
             view.gameObject.SetActive(false);
             return view;
         }
@@ -1786,6 +1831,7 @@ namespace ZombieDoomsday.Gameplay.Combat
         private BulletView CreateBullet()
         {
             BulletView view = Instantiate(bulletPrefab, runtimeRoot);
+            view.Bind(feedback);
             view.gameObject.SetActive(false);
             return view;
         }

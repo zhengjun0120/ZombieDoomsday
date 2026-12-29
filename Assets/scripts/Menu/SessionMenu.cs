@@ -6,47 +6,72 @@ namespace ZombieDoomsday.Menu
     using UnityEngine.UI;
     using ZombieDoomsday.Boot;
     using ZombieDoomsday.Core.Events;
+    using ZombieDoomsday.Gameplay.Combat;
     using ZombieDoomsday.Session;
 
     public sealed class SessionMenu : MonoBehaviour
     {
+        [Header("Pause")]
         [SerializeField] private GameObject overlay;
-        [SerializeField] private Text title;
         [SerializeField] private Button resume;
         [SerializeField] private Button restart;
         [SerializeField] private Button back;
 
-        private EventSubscription subscription;
+        [Header("Survival results")]
+        [SerializeField] private GameObject results;
+        [SerializeField] private Text roundValue;
+        [SerializeField] private Text killsValue;
+        [SerializeField] private Text scoreValue;
+        [SerializeField] private Button resultsRestart;
+        [SerializeField] private Button resultsBack;
+
+        private EventSubscription phaseSubscription;
+        private EventSubscription endSubscription;
         private bool leaving;
 
         private void Start()
         {
             var root = CompositionRoot.Instance;
-            resume.onClick.AddListener(() => root.Session.ResumeSession());
-            restart.onClick.AddListener(() => root.Session.RestartSession());
+            var session = root.Session;
+            resume.onClick.AddListener(() => session.ResumeSession());
+            restart.onClick.AddListener(() => session.RestartSession());
+            resultsRestart.onClick.AddListener(() => session.RestartSession());
             back.onClick.AddListener(ReturnToMenu);
-            subscription = root.Bus.Subscribe<SessionPhaseChanged>(e => Refresh(e.To));
-            Refresh(root.Session.CurrentPhase);
+            resultsBack.onClick.AddListener(ReturnToMenu);
+            phaseSubscription = root.Bus.Subscribe<SessionPhaseChanged>(e => ShowPause(e.To));
+            endSubscription = root.Bus.Subscribe<SessionEnded>(e => ShowResults(e.Reason));
+            ShowPause(session.CurrentPhase);
+            if (session.CurrentPhase == SessionPhase.Ended) ShowResults(session.State.LastEndReason);
         }
 
-        private void Refresh(SessionPhase phase)
+        private void ShowPause(SessionPhase phase)
         {
-            if (leaving || !overlay) return;
-            bool paused = phase == SessionPhase.Paused;
-            overlay.SetActive(paused || phase == SessionPhase.Ended);
-            if (!overlay.activeSelf) return;
+            if (leaving) return;
+            results.SetActive(false);
+            overlay.SetActive(phase == SessionPhase.Paused);
+            if (overlay.activeSelf) resume.Select();
+        }
 
-            title.text = paused ? "游戏暂停" : "生存结束";
-            resume.gameObject.SetActive(paused);
-            (paused ? resume : restart).Select();
+        // EndSession also runs during a manual restart and on scene unload.
+        private void ShowResults(string reason)
+        {
+            if (leaving || reason == "restart" || reason == "exit") return;
+            var run = CombatDirector.Instance;
+            if (run == null) return;
+
+            roundValue.text = run.RoundNumber.ToString();
+            killsValue.text = run.Kills.ToString();
+            scoreValue.text = run.Score.ToString();
+            results.SetActive(true);
+            resultsRestart.Select();
         }
 
         private void LateUpdate()
         {
-            if (overlay.activeSelf && EventSystem.current != null && !EventSystem.current.currentSelectedGameObject)
-            {
-                (resume.gameObject.activeSelf ? resume : restart).Select();
-            }
+            var events = EventSystem.current;
+            if (leaving || !events || events.currentSelectedGameObject) return;
+            if (overlay.activeSelf) resume.Select();
+            else if (results.activeSelf) resultsRestart.Select();
         }
 
         private void ReturnToMenu()
@@ -54,12 +79,14 @@ namespace ZombieDoomsday.Menu
             if (leaving) return;
             leaving = true;
             overlay.SetActive(false);
+            results.SetActive(false);
             SceneManager.LoadSceneAsync("MainMenu", LoadSceneMode.Single);
         }
 
         private void OnDestroy()
         {
-            subscription?.Dispose();
+            phaseSubscription?.Dispose();
+            endSubscription?.Dispose();
         }
     }
 }
