@@ -836,7 +836,10 @@ namespace ZombieDoomsday.Gameplay.Combat
                 GameLog.Session,
                 "map ready: floorGrid=" + mapTiles.Width + "x" + mapTiles.Height
                 + " origin=" + mapTiles.OriginX + "," + mapTiles.OriginY
-                + " doors=" + mapObjects.DoorCount + " hatches=" + mapObjects.HatchCount);
+                + " doors=" + mapObjects.DoorCount + " hatches=" + mapObjects.HatchCount
+                + " environment=" + mapTiles.EnvironmentRootCount
+                + " obstacleColliders=" + mapTiles.EnvironmentColliderCount
+                + " obstacleCells=" + mapTiles.ObstacleCellCount);
             return true;
         }
 
