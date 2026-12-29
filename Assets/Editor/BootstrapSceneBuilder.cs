@@ -387,8 +387,9 @@ namespace ZombieDoomsday.EditorTools
         private static void AddSceneToBuildSettings()
         {
             var existing = new List<EditorBuildSettingsScene>(EditorBuildSettings.scenes);
-            existing.RemoveAll(s => s.path == ScenePath);
-            existing.Insert(0, new EditorBuildSettingsScene(ScenePath, true));
+            var scene = existing.Find(s => s.path == ScenePath);
+            if (scene == null) existing.Add(new EditorBuildSettingsScene(ScenePath, true));
+            else scene.enabled = true;
             EditorBuildSettings.scenes = existing.ToArray();
         }
 

@@ -1236,6 +1236,9 @@ namespace ZombieDoomsday.EditorTools
             rootSerialized.FindProperty("debugHud").objectReferenceValue = debugHud;
             rootSerialized.ApplyModifiedPropertiesWithoutUndo();
 
+            var sessionMenu = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/SessionMenu.prefab");
+            PrefabUtility.InstantiatePrefab(sessionMenu, scene);
+
             EnsureFolder(Path.GetDirectoryName(ScenePath).Replace('\\', '/'));
             EditorSceneManager.SaveScene(scene, ScenePath);
         }
@@ -1288,8 +1291,9 @@ namespace ZombieDoomsday.EditorTools
         private static void AddSceneToBuildSettings()
         {
             var existing = new List<EditorBuildSettingsScene>(EditorBuildSettings.scenes);
-            existing.RemoveAll(s => s.path == ScenePath);
-            existing.Insert(0, new EditorBuildSettingsScene(ScenePath, true));
+            var scene = existing.Find(s => s.path == ScenePath);
+            if (scene == null) existing.Add(new EditorBuildSettingsScene(ScenePath, true));
+            else scene.enabled = true;
             EditorBuildSettings.scenes = existing.ToArray();
         }
 
