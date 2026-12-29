@@ -42,6 +42,7 @@ namespace ZombieDoomsday.Gameplay.Interaction
         public float TearSecondsPerPlank => tearSecondsPerPlank;
         public float RepairSecondsPerPlank => repairSecondsPerPlank;
         public int RepairScore => repairScore;
+        public float RepairProgress01 => runtime?.RepairProgress01 ?? 0f;
 
         /// <summary>Optional child marker (normally named "SpawnPoint") whose world position is the zombie spawn point.</summary>
         public Transform SpawnPoint => spawnPoint;

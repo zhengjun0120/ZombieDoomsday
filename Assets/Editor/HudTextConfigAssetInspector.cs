@@ -33,7 +33,7 @@ namespace ZombieDoomsday.EditorTools
         {
             new Field("roundFormat", "Round (Combat)", "Shown during combat. {0} = round number."),
             new Field("roundIntermissionFormat", "Round (Intermission)", "Shown during intermission. {0} = round number."),
-            new Field("nextRoundPrompt", "Top Tab Prompt", "Top-of-screen prompt during intermission (no placeholders)."),
+            new Field("nextRoundPrompt", "Top Tab Prompt", "Intermission prompt beside the TAB keycap."),
             new Field("healthFormat", "Health", "{0} = current HP, {1} = max HP."),
             new Field("scoreFormat", "Score", "{0} = score."),
             new Field("goldFormat", "Gold", "{0} = gold."),
@@ -42,13 +42,13 @@ namespace ZombieDoomsday.EditorTools
 
         private static readonly Field[] WeaponFields =
         {
-            new Field("weaponFormat", "Weapon", "{0} = weapon name, {1} = ammo in magazine, {2} = reserve ammo."),
-            new Field("weaponReloadingSuffix", "Reloading Suffix", "Appended while reloading."),
+            new Field("weaponFormat", "Ammo", "Below the weapon name. {0} = name, {1} = ammo in magazine, {2} = reserve ammo."),
+            new Field("weaponReloadingSuffix", "Reloading Suffix", "Legacy format. The combat HUD uses the separate Reloading hint."),
             new Field("weaponDeviceSuffix", "Device Upgrade Suffix", "Appended when the weapon has the device upgrade."),
             new Field("weaponMysterySuffix", "Mystery Stack Suffix", "{0} = mystery stack count."),
             new Field("doubleDamageFormat", "Double Damage Buff", "{0} = remaining seconds."),
             new Field("infiniteAmmoFormat", "Infinite Ammo Buff", "{0} = remaining seconds."),
-            new Field("buffSeparator", "Buff Separator", "Placed between two active buffs.")
+            new Field("buffSeparator", "Buff Separator", "Legacy format. Active buffs now have separate timers.")
         };
 
         private static readonly Field[] HintFields =

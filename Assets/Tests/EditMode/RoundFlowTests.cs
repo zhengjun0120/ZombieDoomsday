@@ -17,6 +17,23 @@ namespace ZombieDoomsday.EditModeTests
         }
 
         [Test]
+        public void RemainingEnemies_IncludesPendingSpawnsAndLivingEnemies()
+        {
+            var flow = new RoundFlow(2f, Table());
+            flow.StartNewSession();
+            Assert.AreEqual(0, flow.RemainingEnemies);
+            flow.StartNextRound();
+            Assert.AreEqual(2, flow.RemainingEnemies);
+            flow.RequestSpawns(0f);
+            Assert.AreEqual(2, flow.RemainingEnemies);
+            flow.NotifyZombieDied();
+            Assert.AreEqual(1, flow.RemainingEnemies);
+            flow.RequestSpawns(0.5f);
+            flow.NotifyZombieDied();
+            Assert.AreEqual(0, flow.RemainingEnemies);
+        }
+
+        [Test]
         public void StartNewSession_BeginsRoundOneIntermission()
         {
             var flow = new RoundFlow(2f, Table());

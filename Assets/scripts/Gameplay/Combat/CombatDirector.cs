@@ -156,6 +156,14 @@ namespace ZombieDoomsday.Gameplay.Combat
         public int ActiveBulletCount => activeBullets.Count;
         public Vector2 PlayerPosition => playerView != null ? playerView.Position : Vector2.zero;
 
+        public SessionPhase Phase => root != null ? root.Session.CurrentPhase : SessionPhase.Ready;
+        public int RemainingEnemies => roundFlow?.RemainingEnemies ?? 0;
+        public int MagazineSize => inventory?.Current?.MagazineSize ?? 0;
+        public bool CanSwapWeapon => inventory != null && inventory.Count > 1;
+        public float ReloadProgress => inventory?.Current?.ReloadProgress01 ?? 0f;
+        public float RepairProgress => interactionController != null && interactionController.CurrentTarget is SpawnHatchView hatch
+            ? hatch.RepairProgress01 : 0f;
+
         public int RoundNumber => roundFlow != null ? roundFlow.RoundNumber : 1;
         public RoundPhase RoundPhaseState => roundFlow != null ? roundFlow.Phase : RoundPhase.Intermission;
         public bool CanStartNextRound => runActive && roundFlow != null && roundFlow.CanStartNextRound;
@@ -358,6 +366,7 @@ namespace ZombieDoomsday.Gameplay.Combat
         private void Awake()
         {
             Instance = this;
+            if (hud != null) hud.Bind(this);
             if (playerView != null)
             {
                 playerSpawnPosition = playerView.transform.position;

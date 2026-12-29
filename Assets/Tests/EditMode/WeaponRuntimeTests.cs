@@ -13,6 +13,22 @@ namespace ZombieDoomsday.EditModeTests
         }
 
         [Test]
+        public void ReloadProgress_TracksActiveReloadAndResetsOnCancelOrCompletion()
+        {
+            var weapon = new WeaponRuntime(Pistol());
+            weapon.TryFire();
+            weapon.TryReload();
+            weapon.Tick(0.6f);
+            Assert.AreEqual(0.5f, weapon.ReloadProgress01, 0.0001f);
+            weapon.CancelReload();
+            Assert.AreEqual(0f, weapon.ReloadProgress01);
+            weapon.TryReload();
+            weapon.Tick(1.2f);
+            Assert.AreEqual(0f, weapon.ReloadProgress01);
+            Assert.AreEqual(12, weapon.AmmoInMagazine);
+        }
+
+        [Test]
         public void Fire_ConsumesAmmo_AndStartsCooldown()
         {
             var weapon = new WeaponRuntime(Pistol());

@@ -9,10 +9,8 @@ namespace ZombieDoomsday.EditorTools
     using UnityEngine;
     using UnityEngine.EventSystems;
     using UnityEngine.Tilemaps;
-    using UnityEngine.UI;
     using ZombieDoomsday.Boot;
     using ZombieDoomsday.Config;
-    using ZombieDoomsday.DebugUI;
     using ZombieDoomsday.Gameplay.Combat;
     using ZombieDoomsday.Gameplay.Drinks;
     using ZombieDoomsday.Gameplay.Drops;
@@ -954,116 +952,9 @@ namespace ZombieDoomsday.EditorTools
             BuildMapTiles(inputs.floorTile, inputs.wallTile);
             BuildDefaultMapObjects(inputs.doorClosed, inputs.doorOpen, inputs.hatchClosed, inputs.hatchOpen, inputs.plankSprite);
 
-            var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-
-            // Debug HUD (phase / time / hints).
-            var debugHudGo = new GameObject("DebugHud");
-            var debugCanvas = debugHudGo.AddComponent<Canvas>();
-            debugCanvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            var debugScaler = debugHudGo.AddComponent<CanvasScaler>();
-            debugScaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            debugScaler.referenceResolution = new Vector2(1920f, 1080f);
-            debugHudGo.AddComponent<GraphicRaycaster>();
-            var debugHud = debugHudGo.AddComponent<DebugHudView>();
-            var debugSerialized = new SerializedObject(debugHud);
-            debugSerialized.FindProperty("phaseText").objectReferenceValue = CreateText(debugHudGo.transform, font, "PhaseText", new Vector2(20f, -20f), 30, TextAnchor.UpperLeft);
-            debugSerialized.FindProperty("timeText").objectReferenceValue = CreateText(debugHudGo.transform, font, "TimeText", new Vector2(20f, -60f), 30, TextAnchor.UpperLeft);
-            debugSerialized.FindProperty("hintText").objectReferenceValue = CreateText(debugHudGo.transform, font, "HintText", new Vector2(20f, -100f), 24, TextAnchor.UpperLeft);
-            debugSerialized.FindProperty("textConfig").objectReferenceValue = inputs.hudTextConfig;
-            debugSerialized.ApplyModifiedPropertiesWithoutUndo();
-
-            // Combat HUD (round / health / weapon / score / gold / prompt / hint).
-            var combatHudGo = new GameObject("CombatHud");
-            var combatCanvas = combatHudGo.AddComponent<Canvas>();
-            combatCanvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            var combatScaler = combatHudGo.AddComponent<CanvasScaler>();
-            combatScaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            combatScaler.referenceResolution = new Vector2(1920f, 1080f);
-            combatHudGo.AddComponent<GraphicRaycaster>();
-            var combatHud = combatHudGo.AddComponent<CombatHudView>();
-            var combatSerialized = new SerializedObject(combatHud);
-            var roundText = CreateRightText(combatHudGo.transform, font, "RoundText", new Vector2(-20f, -20f), 30);
-            var healthText = CreateRightText(combatHudGo.transform, font, "HealthText", new Vector2(-20f, -60f), 30);
-            var weaponText = CreateRightText(combatHudGo.transform, font, "WeaponText", new Vector2(-20f, -100f), 30);
-            var scoreText = CreateRightText(combatHudGo.transform, font, "ScoreText", new Vector2(-20f, -140f), 30);
-            var goldText = CreateRightText(combatHudGo.transform, font, "GoldText", new Vector2(-20f, -180f), 30);
-            var reviveText = CreateRightText(combatHudGo.transform, font, "ReviveText", new Vector2(-20f, -220f), 30);
-            var buffText = CreateRightText(combatHudGo.transform, font, "BuffText", new Vector2(-20f, -260f), 30);
-
-            var hintTextGo = new GameObject("HintText");
-            hintTextGo.transform.SetParent(combatHudGo.transform, false);
-            var hintText = hintTextGo.AddComponent<Text>();
-            hintText.font = font;
-            hintText.fontSize = 28;
-            hintText.color = Color.white;
-            hintText.alignment = TextAnchor.MiddleCenter;
-            var hintRect = hintText.rectTransform;
-            hintRect.anchorMin = new Vector2(0.5f, 0f);
-            hintRect.anchorMax = new Vector2(0.5f, 0f);
-            hintRect.pivot = new Vector2(0.5f, 0f);
-            hintRect.anchoredPosition = new Vector2(0f, 30f);
-            hintRect.sizeDelta = new Vector2(600f, 40f);
-
-            var promptTextGo = new GameObject("PromptText");
-            promptTextGo.transform.SetParent(combatHudGo.transform, false);
-            var promptText = promptTextGo.AddComponent<Text>();
-            promptText.font = font;
-            promptText.fontSize = 26;
-            promptText.color = new Color(1f, 0.9f, 0.55f, 1f);
-            promptText.alignment = TextAnchor.MiddleCenter;
-            var promptRect = promptText.rectTransform;
-            promptRect.anchorMin = new Vector2(0.5f, 0f);
-            promptRect.anchorMax = new Vector2(0.5f, 0f);
-            promptRect.pivot = new Vector2(0.5f, 0f);
-            promptRect.anchoredPosition = new Vector2(0f, 72f);
-            promptRect.sizeDelta = new Vector2(700f, 36f);
-
-            var toastTextGo = new GameObject("ToastText");
-            toastTextGo.transform.SetParent(combatHudGo.transform, false);
-            var toastText = toastTextGo.AddComponent<Text>();
-            toastText.font = font;
-            toastText.fontSize = 28;
-            toastText.color = new Color(1f, 0.92f, 0.6f, 1f);
-            toastText.alignment = TextAnchor.MiddleCenter;
-            var toastRect = toastText.rectTransform;
-            toastRect.anchorMin = new Vector2(0.5f, 1f);
-            toastRect.anchorMax = new Vector2(0.5f, 1f);
-            toastRect.pivot = new Vector2(0.5f, 1f);
-            toastRect.anchoredPosition = new Vector2(0f, -160f);
-            toastRect.sizeDelta = new Vector2(800f, 40f);
-
-            // Top-of-screen Tab prompt shown during intermission.
-            var nextRoundPromptGo = new GameObject("NextRoundPrompt");
-            nextRoundPromptGo.transform.SetParent(combatHudGo.transform, false);
-            var nextRoundPromptText = nextRoundPromptGo.AddComponent<Text>();
-            nextRoundPromptText.font = font;
-            nextRoundPromptText.fontSize = 34;
-            nextRoundPromptText.color = new Color(1f, 0.92f, 0.55f, 1f);
-            nextRoundPromptText.alignment = TextAnchor.MiddleCenter;
-            nextRoundPromptText.raycastTarget = false;
-            nextRoundPromptText.text = inputs.hudTextConfig.NextRoundPrompt;
-            var nextRoundPromptRect = nextRoundPromptText.rectTransform;
-            nextRoundPromptRect.anchorMin = new Vector2(0.5f, 1f);
-            nextRoundPromptRect.anchorMax = new Vector2(0.5f, 1f);
-            nextRoundPromptRect.pivot = new Vector2(0.5f, 1f);
-            nextRoundPromptRect.anchoredPosition = new Vector2(0f, -18f);
-            nextRoundPromptRect.sizeDelta = new Vector2(1000f, 52f);
-            var nextRoundPromptOutline = nextRoundPromptGo.AddComponent<Outline>();
-            nextRoundPromptOutline.effectColor = new Color(0f, 0f, 0f, 0.85f);
-            nextRoundPromptOutline.effectDistance = new Vector2(2f, -2f);
-
-            combatSerialized.FindProperty("roundText").objectReferenceValue = roundText;
-            combatSerialized.FindProperty("healthText").objectReferenceValue = healthText;
-            combatSerialized.FindProperty("weaponText").objectReferenceValue = weaponText;
-            combatSerialized.FindProperty("scoreText").objectReferenceValue = scoreText;
-            combatSerialized.FindProperty("goldText").objectReferenceValue = goldText;
-            combatSerialized.FindProperty("reviveText").objectReferenceValue = reviveText;
-            combatSerialized.FindProperty("buffText").objectReferenceValue = buffText;
-            combatSerialized.FindProperty("promptText").objectReferenceValue = promptText;
-            combatSerialized.FindProperty("hintText").objectReferenceValue = hintText;
-            combatSerialized.FindProperty("toastText").objectReferenceValue = toastText;
-            combatSerialized.FindProperty("nextRoundPromptText").objectReferenceValue = nextRoundPromptText;
-            combatSerialized.ApplyModifiedPropertiesWithoutUndo();
+            var hudPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/CombatHud.prefab");
+            var combatHudGo = (GameObject)PrefabUtility.InstantiatePrefab(hudPrefab, scene);
+            var combatHud = combatHudGo.GetComponent<CombatHudView>();
 
             // Map tiles, doors and spawn hatches are ordinary scene objects created above;
             // MapObjectSystem discovers them at startup (no config coordinates involved).
@@ -1223,8 +1114,6 @@ namespace ZombieDoomsday.EditorTools
 
             directorSerialized.ApplyModifiedPropertiesWithoutUndo();
 
-            combatSerialized.FindProperty("director").objectReferenceValue = director;
-            combatSerialized.ApplyModifiedPropertiesWithoutUndo();
 
             // Composition root.
             var bootGo = new GameObject("Boot");
@@ -1233,7 +1122,6 @@ namespace ZombieDoomsday.EditorTools
             rootSerialized.FindProperty("sessionConfig").objectReferenceValue = inputs.sessionConfig;
             rootSerialized.FindProperty("inputConfig").objectReferenceValue = inputs.inputConfig;
             rootSerialized.FindProperty("mainCamera").objectReferenceValue = camera;
-            rootSerialized.FindProperty("debugHud").objectReferenceValue = debugHud;
             rootSerialized.ApplyModifiedPropertiesWithoutUndo();
 
             var sessionMenu = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/SessionMenu.prefab");
@@ -1250,42 +1138,6 @@ namespace ZombieDoomsday.EditorTools
             {
                 property.GetArrayElementAtIndex(i).objectReferenceValue = components[i];
             }
-        }
-
-        private static Text CreateText(Transform parent, Font font, string objectName, Vector2 anchoredPosition, int fontSize, TextAnchor alignment)
-        {
-            var go = new GameObject(objectName);
-            go.transform.SetParent(parent, false);
-            var text = go.AddComponent<Text>();
-            text.font = font;
-            text.fontSize = fontSize;
-            text.color = Color.white;
-            text.alignment = alignment;
-            var rect = text.rectTransform;
-            rect.anchorMin = new Vector2(0f, 1f);
-            rect.anchorMax = new Vector2(0f, 1f);
-            rect.pivot = new Vector2(0f, 1f);
-            rect.anchoredPosition = anchoredPosition;
-            rect.sizeDelta = new Vector2(900f, fontSize + 8f);
-            return text;
-        }
-
-        private static Text CreateRightText(Transform parent, Font font, string objectName, Vector2 anchoredPosition, int fontSize)
-        {
-            var go = new GameObject(objectName);
-            go.transform.SetParent(parent, false);
-            var text = go.AddComponent<Text>();
-            text.font = font;
-            text.fontSize = fontSize;
-            text.color = Color.white;
-            text.alignment = TextAnchor.UpperRight;
-            var rect = text.rectTransform;
-            rect.anchorMin = new Vector2(1f, 1f);
-            rect.anchorMax = new Vector2(1f, 1f);
-            rect.pivot = new Vector2(1f, 1f);
-            rect.anchoredPosition = anchoredPosition;
-            rect.sizeDelta = new Vector2(700f, fontSize + 8f);
-            return text;
         }
 
         private static void AddSceneToBuildSettings()
