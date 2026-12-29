@@ -19,8 +19,8 @@ MonoBehaviour:
   reloadSeconds: 1.6
   magazineSize: 24
   reserveAmmo: 120
-  bulletSpeed: 24
-  bulletLifetimeSeconds: 1.2
+  bulletSpeed: 36
+  bulletLifetimeSeconds: 0.8
   muzzleOffset: 0.6
   purchasePrice: 500
   refillPrice: 100

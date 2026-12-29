@@ -14,6 +14,14 @@
 | `Assets/Art/Results/ui_icon_stat_kills.png` | 32×32 | 6 | [results.py](results.py) |
 | `Assets/Art/Results/ui_icon_stat_score.png` | 32×32 | 8 | [results.py](results.py) |
 
+## 角色、地图与特效
+
+- [fighters.py](fighters.py) 以 24×32 像素为一帧。主角的上身、下身分别绘制，普通僵尸和变异僵尸分别有行走和攻击动作。五个方向经游戏内镜像组成八方向。六张图集共 150 帧，沿用 `Assets/Art/P0/Characters/` 中的切片。
+- [district.py](district.py) 绘制 `Assets/Art/P0/` 中的武器、地面、墙体、区域地块、出怪口、饮料机和武器购买点。游戏中按地图位置绘制阴影和地面磨损，固定的随机种子让每次载入的细节一致。
+- [fx.py](fx.py) 绘制 `Assets/Art/Combat/Resources/CombatFx/` 中的光迹、火花、烟雾、污迹、阴影、准星提示和屏幕边缘遮罩。光迹原图为 64×7 像素，亮端朝右，运行时按弹头方向旋转。
+
+![角色方向预览](../../docs/art/combat_roster_preview.png)
+
 ## 重新绘制
 
 Unity 直接使用已提交的 PNG。仅重绘时需要 Python 和 Pillow，本次使用 Python 3.12.10 与 Pillow 12.3.0。安装好 Pillow 后，在仓库根目录运行以下命令。
@@ -23,6 +31,9 @@ python -B Tools/PixelArt/dusk.py
 python -B Tools/PixelArt/title.py
 python -B Tools/PixelArt/gear.py
 python -B Tools/PixelArt/results.py
+python -B Tools/PixelArt/fighters.py
+python -B Tools/PixelArt/district.py
+python -B Tools/PixelArt/fx.py
 ```
 
 [ink.py](ink.py) 提供逐点、线段、矩形、多边形和椭圆绘制操作，导出前检查颜色上限与透明度。输出位于 `Builds/PixelArt/`，带 `_preview` 的是最近邻放大预览。检查原尺寸和放大效果后，用原尺寸 PNG 替换表中同名文件，保留 Unity 的 `.meta` 与切片 ID。

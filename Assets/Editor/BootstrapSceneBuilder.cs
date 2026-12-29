@@ -154,7 +154,7 @@ namespace ZombieDoomsday.EditorTools
             canvasGo.AddComponent<GraphicRaycaster>();
 
             var hud = canvasGo.AddComponent<DebugHudView>();
-            var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            var font = AssetDatabase.LoadAssetAtPath<Font>("Assets/Fonts/fusion-pixel-12px-proportional-zh_hans.ttf");
 
             var phaseText = CreateText(canvasGo.transform, font, "PhaseText", new Vector2(20f, -20f), 30);
             var timeText = CreateText(canvasGo.transform, font, "TimeText", new Vector2(20f, -60f), 30);

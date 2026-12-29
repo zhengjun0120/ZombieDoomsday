@@ -6,7 +6,7 @@
 
 ![原生像素画主菜单](docs/art/main_menu_preview.png)
 
-美术资产默认在原生像素网格上绘制，AI 生图仅用于概念设计。主菜单和战斗 HUD 的[绘图源码与重绘说明](Tools/PixelArt/README.md)随项目提供。
+美术资产默认在原生像素网格上绘制，AI 生图仅用于概念设计。主菜单、战斗、结算页的[绘图源码与重绘说明](Tools/PixelArt/README.md)随项目提供。游戏界面使用[缝合像素字体](https://github.com/TakWolf/fusion-pixel-font)简体中文 12px 比例版。
 
 ## 开发环境
 
@@ -39,6 +39,14 @@
 ![战斗界面预览，测试中触发了饮料叠加、武器强化与换弹](docs/art/combat_hud_preview.png)
 
 开发调试时可直接运行 `Assets/Scenes/Combat.unity` 跳过菜单。`Bootstrap.unity` 保留用于早期原型测试。
+
+### 射击反馈
+
+弹头沿实际弹道前进，白亮的弹芯后面拖着一段金色光迹。近距离命中时光迹随飞行距离缩短。撞墙会溅出火花，普通僵尸中弹溅出红色血迹，变异僵尸则溅出黄绿色液滴。
+
+命中时准星出现白色标记，击杀时标记变红，敌人上方浮出本次获得的分数。受伤时屏幕边缘闪红，生命值降到四分之一及以下时红边持续脉动，复活时短暂亮起青光。
+
+![Unity 战斗实拍，测试中调整了镜头和敌人位置](docs/art/combat_tracer_preview.png)
 
 ### 死亡结算
 

@@ -74,6 +74,11 @@ namespace ZombieDoomsday.Gameplay.Combat
         private Canvas hudCanvas;
         private HudTextConfigAsset texts;
         private int revision = -1;
+        private Image edge;
+        private Image hitMarker;
+        private float damageTime;
+        private float markerTime;
+        private bool revived;
         private bool ownsCursor;
         private bool cursorWasVisible;
         private Color healthy;
@@ -96,6 +101,124 @@ namespace ZombieDoomsday.Gameplay.Combat
             healthy = healthFill.color;
             loaded = ammoFill.color;
             normalAmmo = ammoText.color;
+            edge = Overlay("Damage", "fx_vignette", transform);
+            edge.rectTransform.anchorMin = Vector2.zero;
+            edge.rectTransform.anchorMax = Vector2.one;
+            edge.rectTransform.sizeDelta = Vector2.zero;
+            edge.transform.SetAsFirstSibling();
+            hitMarker = Overlay("Hit confirmation", "fx_marker", crosshair);
+            hitMarker.rectTransform.sizeDelta = new Vector2(60, 60);
+        }
+
+        private static Image Overlay(string name, string texture, Transform parent)
+        {
+            var image = new GameObject(name, typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+            image.gameObject.layer = parent.gameObject.layer;
+            image.transform.SetParent(parent, false);
+            image.raycastTarget = false;
+            image.sprite = Resources.Load<Sprite>("CombatFx/" + texture);
+            image.enabled = false;
+            return image;
+        }
+
+        // Only a few labels can be visible at once. Keep their anchor in world
+        // space until projection so camera motion and zoom don't displace them.
+        private sealed class ScorePopup
+        {
+            public Text Label;
+            public Vector3 World;
+            public float Remaining;
+        }
+
+        private readonly ScorePopup[] popups = new ScorePopup[8];
+        private Camera worldCamera;
+        private int popupIndex;
+        private const float PopupLifetime = 0.72f;
+
+        internal void ShowKillScore(Vector2 position, int amount)
+        {
+            if (amount <= 0) return;
+            if (!worldCamera) worldCamera = Camera.main;
+            if (!worldCamera) return;
+            if (popups[popupIndex] == null)
+            {
+                var label = new GameObject("Kill score", typeof(RectTransform), typeof(Text), typeof(Shadow)).GetComponent<Text>();
+                label.gameObject.layer = gameObject.layer;
+                label.transform.SetParent(transform, false);
+                label.rectTransform.sizeDelta = new Vector2(260, 54);
+                label.alignment = TextAnchor.MiddleCenter;
+                label.font = scoreText.font;
+                label.fontSize = 36;
+                label.raycastTarget = false;
+                label.GetComponent<Shadow>().effectDistance = new Vector2(2, -3);
+                popups[popupIndex] = new ScorePopup { Label = label };
+            }
+            var popup = popups[popupIndex];
+            popupIndex = (popupIndex + 1) % popups.Length;
+            popup.World = position + Vector2.up * 0.7f;
+            popup.Remaining = PopupLifetime;
+            popup.Label.text = "+" + amount;
+            popup.Label.enabled = true;
+        }
+
+        private void UpdateScores()
+        {
+            foreach (var popup in popups)
+            {
+                if (popup == null || popup.Remaining <= 0f) continue;
+                popup.Remaining -= Time.deltaTime;
+                if (popup.Remaining <= 0f || !worldCamera)
+                {
+                    popup.Label.enabled = false;
+                    continue;
+                }
+                Vector3 screen = worldCamera.WorldToScreenPoint(popup.World);
+                screen.y += (1f - popup.Remaining / PopupLifetime) * 64f * hudCanvas.scaleFactor;
+                RectTransformUtility.ScreenPointToLocalPointInRectangle((RectTransform)transform, screen,
+                    hudCanvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : hudCanvas.worldCamera, out Vector2 local);
+                popup.Label.rectTransform.anchoredPosition = local;
+                popup.Label.color = new Color(1f, 0.84f, 0.33f, Mathf.Clamp01(popup.Remaining * 4f));
+            }
+        }
+
+        internal void ConfirmHit(bool killed)
+        {
+            markerTime = killed ? 0.2f : 0.13f;
+            hitMarker.color = killed ? Warning : Color.white;
+        }
+
+        internal void ShowDamage(bool gotRevive)
+        {
+            damageTime = 0.38f;
+            revived = gotRevive;
+        }
+
+        internal void ClearFeedback()
+        {
+            damageTime = markerTime = 0;
+            foreach (var popup in popups)
+            {
+                if (popup == null) continue;
+                popup.Remaining = 0;
+                if (popup.Label != null) popup.Label.enabled = false;
+            }
+            if (edge != null) edge.enabled = false;
+            if (hitMarker != null) hitMarker.enabled = false;
+        }
+
+        private void UpdateFeedback()
+        {
+            hitMarker.enabled = markerTime > 0f;
+            markerTime = Mathf.Max(0, markerTime - Time.deltaTime);
+            bool critical = health.max > 0 && health.hp <= health.max * 0.25f;
+            edge.enabled = damageTime > 0 || critical;
+            if (!edge.enabled) return;
+
+            float pulse = critical ? 0.24f + 0.09f * Mathf.Sin(Time.time * 5f) : 0f;
+            float alpha = Mathf.Max(pulse, 0.78f * damageTime / 0.38f);
+            edge.color = damageTime > 0 && revived
+                ? new Color(0.16f, 1f, 0.86f, alpha) : new Color(0.94f, 0.04f, 0.07f, alpha);
+            damageTime = Mathf.Max(0, damageTime - Time.deltaTime);
         }
 
         public void Bind(CombatDirector source)
@@ -117,6 +240,8 @@ namespace ZombieDoomsday.Gameplay.Combat
             revision = config.Revision;
             UpdateRound(refresh);
             UpdateSurvivor(refresh);
+            UpdateFeedback();
+            UpdateScores();
             UpdateWeapon(refresh);
             UpdateInteraction(refresh);
         }
@@ -199,7 +324,7 @@ namespace ZombieDoomsday.Gameplay.Combat
             {
                 ammo = counts;
                 bool empty = !ammo.infinite && ammo.magazine == 0;
-                ammoText.text = ammo.infinite ? "∞" : HudTextConfigAsset.Fill(texts.WeaponFormat,
+                ammoText.text = ammo.infinite ? "无限" : HudTextConfigAsset.Fill(texts.WeaponFormat,
                     HudTextConfigAsset.DefaultWeaponFormat, weapon.name, ammo.magazine, ammo.reserve);
                 ammoText.color = empty ? Warning : normalAmmo;
                 ammoFill.fillAmount = ammo.infinite ? 1f : (float)ammo.magazine / Mathf.Max(1, ammo.capacity);

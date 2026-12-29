@@ -92,6 +92,9 @@ namespace ZombieDoomsday.Gameplay.Combat
         private Sprite[] activeWalkSprites;
         private Sprite[] activeAttackSprites;
         private Vector2 facingDirection = Vector2.down;
+        internal Material HitMaterial { get; set; }
+        internal bool IsMutant { get; private set; }
+        private Material normalMaterial;
         private float flashTimer;
         private int pathIndex;
         private int lastGridVersion = -1;
@@ -160,6 +163,7 @@ namespace ZombieDoomsday.Gameplay.Combat
             active = true;
             facingDirection = Vector2.down;
             bool mutant = string.Equals(definition.Id, "zombie.mutant", StringComparison.OrdinalIgnoreCase);
+            IsMutant = mutant;
             Sprite[] directionalWalk = mutant ? mutantWalkSprites : normalWalkSprites;
             Sprite[] directionalAttack = mutant ? mutantAttackSprites : normalAttackSprites;
             directionalSprites = directionalWalk != null && directionalAttack != null
@@ -183,6 +187,8 @@ namespace ZombieDoomsday.Gameplay.Combat
 
             if (spriteRenderer != null)
             {
+                if (normalMaterial == null) normalMaterial = spriteRenderer.sharedMaterial;
+                spriteRenderer.sharedMaterial = normalMaterial;
                 spriteRenderer.color = Color.white;
                 if (directionalSprites)
                 {
@@ -333,6 +339,7 @@ namespace ZombieDoomsday.Gameplay.Combat
             {
                 if (flashTimer <= 0f)
                 {
+                    if (HitMaterial != null) spriteRenderer.sharedMaterial = HitMaterial;
                     spriteRenderer.color = flashColor;
                 }
 
@@ -349,9 +356,10 @@ namespace ZombieDoomsday.Gameplay.Combat
 
             if (flashTimer > 0f)
             {
-                flashTimer -= clock.UnscaledDeltaTime;
+                flashTimer -= clock.DeltaTime;
                 if (flashTimer <= 0f && spriteRenderer != null)
                 {
+                    spriteRenderer.sharedMaterial = normalMaterial;
                     spriteRenderer.color = Color.white;
                 }
             }

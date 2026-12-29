@@ -14,8 +14,8 @@ namespace ZombieDoomsday.Gameplay.Weapons
         [SerializeField] private float reloadSeconds = 1.2f;
         [SerializeField] private int magazineSize = 12;
         [SerializeField] private int reserveAmmo = 60;
-        [SerializeField] private float bulletSpeed = 20f;
-        [SerializeField] private float bulletLifetimeSeconds = 1f;
+        [SerializeField] private float bulletSpeed = 30f;
+        [SerializeField] private float bulletLifetimeSeconds = 2f / 3f;
         [SerializeField] private float muzzleOffset = 0.55f;
         [SerializeField] private int purchasePrice = 500;
         [SerializeField] private int refillPrice = 100;
