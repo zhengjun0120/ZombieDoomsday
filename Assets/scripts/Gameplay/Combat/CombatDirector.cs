@@ -176,6 +176,7 @@ namespace ZombieDoomsday.Gameplay.Combat
         public int ReserveAmmo => inventory != null && inventory.Current != null ? inventory.Current.ReserveAmmo : 0;
         public bool IsReloading => inventory != null && inventory.Current != null && inventory.Current.IsReloading;
 
+        public int Kills { get; private set; }
         public int Score => wallet != null ? wallet.Score : 0;
         public int Gold => wallet != null ? wallet.Gold : 0;
 
@@ -780,6 +781,7 @@ namespace ZombieDoomsday.Gameplay.Combat
                 weaponStats.AttachWeapon(runtime);
             }
 
+            Kills = 0;
             wallet = new EconomyWallet();
             wallet.SetGold(DebugStartingGold);
             rewards = new RewardService(wallet);
@@ -1620,7 +1622,7 @@ namespace ZombieDoomsday.Gameplay.Combat
 
         private void HandleZombieDied(ZombieView view)
         {
-            if (view == null)
+            if (view == null || !activeZombies.Remove(view))
             {
                 return;
             }
@@ -1629,10 +1631,8 @@ namespace ZombieDoomsday.Gameplay.Combat
             long spawnUid = view.SpawnUid;
             int killScore = view.KillScore;
             int killGold = view.KillGold;
-            if (activeZombies.Remove(view) && zombiePool != null)
-            {
-                zombiePool.Release(view);
-            }
+            Kills++;
+            zombiePool?.Release(view);
 
             int round = roundFlow != null ? roundFlow.RoundNumber : 1;
             bus.Publish(new ZombieKilled(position, round));
