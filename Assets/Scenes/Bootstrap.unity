@@ -3274,6 +3274,7 @@ MonoBehaviour:
   phaseText: {fileID: 2099971848}
   timeText: {fileID: 1010416100}
   hintText: {fileID: 760964722}
+  showDebugOverlay: 1
 --- !u!224 &1386899518
 RectTransform:
   m_ObjectHideFlags: 0

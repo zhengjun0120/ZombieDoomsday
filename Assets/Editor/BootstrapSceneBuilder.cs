@@ -164,6 +164,7 @@ namespace ZombieDoomsday.EditorTools
             serialized.FindProperty("phaseText").objectReferenceValue = phaseText;
             serialized.FindProperty("timeText").objectReferenceValue = timeText;
             serialized.FindProperty("hintText").objectReferenceValue = hintText;
+            serialized.FindProperty("showDebugOverlay").boolValue = true; // keep the P0 acceptance debug HUD visible
             serialized.ApplyModifiedPropertiesWithoutUndo();
 
             p0Hud = BuildP0Hud(canvasGo, font);

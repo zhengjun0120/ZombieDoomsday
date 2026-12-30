@@ -14,13 +14,19 @@ namespace ZombieDoomsday.Gameplay.Combat
     /// where characters may walk; wall layers are collision only. A wall tile painted on
     /// top of a floor tile still blocks movement (hand-painted interior walls), so the
     /// navigation grid is walkable = floor tile AND NOT wall tile, minus the world cells
-    /// handed over by MapObjectSystem (door footprints and hatch exit cells). Nothing is
-    /// carved or generated at runtime, so hand-painted rooms survive Play untouched.
+    /// handed over by MapObjectSystem (door footprints and hatch exit cells). Scene objects
+    /// named "Environment" act like walls too: their sprite/tile descendants get colliders
+    /// via EnvironmentObstacles and the covered cells are added to the blocked wall cells.
+    /// Nothing is carved or generated at runtime, so hand-painted rooms survive Play
+    /// untouched.
     /// </summary>
     public sealed class MapSceneTiles
     {
         private Tilemap[] floorMaps = new Tilemap[0];
         private Tilemap[] wallMaps = new Tilemap[0];
+        private readonly HashSet<Vector2Int> obstacleCells = new HashSet<Vector2Int>();
+        private int environmentRootCount;
+        private int environmentColliderCount;
 
         public bool Valid { get; private set; }
         public int OriginX { get; private set; }
@@ -29,6 +35,15 @@ namespace ZombieDoomsday.Gameplay.Combat
         public int Height { get; private set; }
         public Tilemap[] FloorMaps => floorMaps;
         public Tilemap[] WallMaps => wallMaps;
+
+        /// <summary>Objects named Environment found in the scene (any depth).</summary>
+        public int EnvironmentRootCount => environmentRootCount;
+
+        /// <summary>Colliders auto-added below Environment objects (runtime or editor).</summary>
+        public int EnvironmentColliderCount => environmentColliderCount;
+
+        /// <summary>World cells blocked by Environment sprite colliders.</summary>
+        public int ObstacleCellCount => obstacleCells.Count;
 
         /// <summary>Scans every Grid in the active scene and captures its floor/wall tilemaps.</summary>
         public static MapSceneTiles Capture()
@@ -44,6 +59,24 @@ namespace ZombieDoomsday.Gameplay.Combat
             }
 
             GameObject[] roots = scene.GetRootGameObjects();
+
+            // Environment objects behave like walls: make sure their descendants have
+            // colliders first so tilemap layers below are classified as wall layers.
+            var environmentRoots = new List<GameObject>();
+            for (int i = 0; i < roots.Length; i++)
+            {
+                if (roots[i] != null)
+                {
+                    EnvironmentObstacles.CollectEnvironmentRoots(roots[i], environmentRoots);
+                }
+            }
+
+            tiles.environmentRootCount = environmentRoots.Count;
+            for (int i = 0; i < environmentRoots.Count; i++)
+            {
+                tiles.environmentColliderCount += EnvironmentObstacles.EnsureColliders(environmentRoots[i]);
+            }
+
             for (int i = 0; i < roots.Length; i++)
             {
                 GameObject rootGo = roots[i];
@@ -117,6 +150,27 @@ namespace ZombieDoomsday.Gameplay.Combat
             tiles.Width = maxX - minX + 1;
             tiles.Height = maxY - minY + 1;
             tiles.Valid = tiles.Width > 0 && tiles.Height > 0;
+            if (tiles.Valid && environmentRoots.Count > 0)
+            {
+                Physics2D.SyncTransforms();
+                var boundsList = new List<Bounds>();
+                var cells = new List<Vector2Int>();
+                for (int i = 0; i < environmentRoots.Count; i++)
+                {
+                    boundsList.Clear();
+                    EnvironmentObstacles.CollectBlockerBounds(environmentRoots[i], boundsList);
+                    for (int b = 0; b < boundsList.Count; b++)
+                    {
+                        cells.Clear();
+                        EnvironmentObstacles.AppendCoveredCells(boundsList[b], cells);
+                        for (int c = 0; c < cells.Count; c++)
+                        {
+                            tiles.obstacleCells.Add(cells[c]);
+                        }
+                    }
+                }
+            }
+
             return tiles;
         }
 
@@ -134,19 +188,52 @@ namespace ZombieDoomsday.Gameplay.Combat
             return false;
         }
 
-        /// <summary>True when a wall tile (Walls layer, the one carrying the collider) covers the cell.</summary>
+        /// <summary>
+        /// True when a wall cell blocks the cell: a tile painted on a wall layer whose
+        /// collider type is not None, or a cell covered by an Environment sprite collider.
+        /// </summary>
         public bool HasWall(int worldX, int worldY)
         {
+            if (obstacleCells.Count > 0 && obstacleCells.Contains(new Vector2Int(worldX, worldY)))
+            {
+                return true;
+            }
+
             var pos = new Vector3Int(worldX, worldY, 0);
             for (int i = 0; i < wallMaps.Length; i++)
             {
-                if (wallMaps[i] != null && wallMaps[i].HasTile(pos))
+                Tilemap map = wallMaps[i];
+                if (map == null || !map.HasTile(pos))
+                {
+                    continue;
+                }
+
+                // The authored Walls layer keeps its layer-wide behaviour; other wall
+                // layers (e.g. a Tilemap under Environment) block only tiles whose
+                // collider type actually generates a collider.
+                if (map.name == "Walls" || IsBlockingTile(map.GetTile(pos)))
                 {
                     return true;
                 }
             }
 
             return false;
+        }
+
+        /// <summary>
+        /// Tile colliderType decides whether a painted wall tile blocks: None (floor tiles
+        /// or decoration tiles mixed into a wall layer) does not; Grid/Sprite do. A custom
+        /// TileBase without a collider type keeps the old layer-based behaviour.
+        /// </summary>
+        private static bool IsBlockingTile(TileBase tile)
+        {
+            if (tile == null)
+            {
+                return false;
+            }
+
+            var unityTile = tile as Tile;
+            return unityTile == null || unityTile.colliderType != Tile.ColliderType.None;
         }
 
         /// <summary>True when the cell is painted floor with no wall tile on top of it.</summary>
