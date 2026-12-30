@@ -4,7 +4,7 @@
 
 | 文件 | 原生画布 | 不透明颜色数 | 绘图源文件 |
 | --- | --- | ---: | --- |
-| `Assets/Art/Menu/ui_menu_bg.png` | 640×360 | 92 | [dusk.py](dusk.py) |
+| `Assets/Art/Menu/ui_menu_bg.png` | 640×360 | 70 | [dusk.py](dusk.py) |
 | `Assets/Art/Menu/ui_logo_zombiedoomsday.png` | 256×80 | 13 | [title.py](title.py) |
 | `Assets/Art/Hud/ui_survivor.png` | 48×48 | 15 | [gear.py](gear.py) |
 | `Assets/Art/Hud/ui_weapons.png` | 64×64 | 13 | [gear.py](gear.py) |
@@ -15,11 +15,26 @@
 | `Assets/Art/Results/ui_icon_stat_kills.png` | 32×32 | 6 | [results.py](results.py) |
 | `Assets/Art/Results/ui_icon_stat_score.png` | 32×32 | 8 | [results.py](results.py) |
 
+## 主菜单
+
+[dusk.py](dusk.py) 在 640×360 画布上绘制夕阳废墟、尸群和 Q 版鲸鱼娘持枪近景。AI 概念图仅供观察构图，程序用手动指定的轮廓、色块和像素折线绘制，不读取参考图片。主菜单的人物与战斗头像使用独立的画稿。左侧暗部留给 Unity 叠加标题、菜单和按键提示。
+
+![主菜单实机画面](../../docs/art/main_menu_preview.png)
+
 ## 角色、地图与特效
 
-- [fighters.py](fighters.py) 以 24×32 像素为一帧。主角的上身、下身分别绘制，普通僵尸和变异僵尸分别有行走和攻击动作。五个方向经游戏内镜像组成八方向。六张图集共 150 帧，沿用 `Assets/Art/P0/Characters/` 中的切片。
+战斗主角参考用户提供的鲸鱼娘动图，保留[原设定图](https://github.com/TreapGoGo/deepseek-whale-girl/blob/main/characters/dafeiyu/reference-sheets/dafeiyu-mature-character-sheet.png)中的呆毛、鲸鳍、头饰和围裙。角色使用大块蓝紫色、浅蓝发梢和简化的明暗层次，绘图程序直接在空白像素网格上绘制。原图来自社区维护的[鲸鱼娘开源资产库](https://github.com/TreapGoGo/deepseek-whale-girl#代码内容与素材许可)，未打包进游戏。该仓库的 MIT 许可仅覆盖网站代码，图片使用请单独核对来源说明。
+
+- [whale.py](whale.py) 由 [fighters.py](fighters.py) 调用。上身按瞄准方向切换，六帧步态中，长发和裙摆跟随步幅摆动，尾鳍错开一帧。侧面转头时头顶保持居中，眼睛和刘海向瞄准方向偏移。下身按移动方向切换，支撑脚的鞋底固定在第 69 行（从 0 开始）。旧场景的 16×16 待机和行走图独立绘制。
+- 主角单帧 56×72，两张 336×360 图集均保持 16 PPU。战斗场景的 Player/Visual/Body 等比缩放至 0.5，局部 Y 偏移 0.09375 使鞋底保留原来的落地点。Weapon 保留在 Player/Visual 下，枪口和后坐力独立于人物缩放。
+- [portrait.py](portrait.py) 和 [gear.py](gear.py) 在 48 像素网格上绘制战斗头像。表情、发饰和尾鳍细节也参考了 [AATINF 扩展图库](https://github.com/AATINF/deepseek-whale-girl-assets)中的 C01、C14、C34。
+- [fighters.py](fighters.py) 分别绘制主角上身和下身。普通僵尸和变异僵尸沿用 24×32 单帧，分别有行走和攻击动作。五个方向经游戏内镜像组成八方向。六张图集共 150 帧，保留 `Assets/Art/P0/Characters/` 中的切片 ID。
 - [district.py](district.py) 绘制 `Assets/Art/P0/` 中的武器、地面、墙体、区域地块、出怪口、饮料机和武器购买点。游戏中按地图位置绘制阴影和地面磨损，固定的随机种子让每次载入的细节一致。
 - [fx.py](fx.py) 绘制 `Assets/Art/Combat/Resources/CombatFx/` 中的光迹、火花、烟雾、污迹、阴影、准星提示和屏幕边缘遮罩。光迹原图为 64×7 像素，亮端朝右，运行时按弹头方向旋转。
+
+![鲸鱼娘步态预览](../../docs/art/whale_walk.gif)
+
+![Unity 八方向持枪](../../docs/art/whale_hero_preview.png)
 
 ![角色方向预览](../../docs/art/combat_roster_preview.png)
 
