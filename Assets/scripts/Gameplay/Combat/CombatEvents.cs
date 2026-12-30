@@ -97,6 +97,16 @@ namespace ZombieDoomsday.Gameplay.Combat
         }
     }
 
+    /// <summary>Published once whenever ammo is refilled by a purchase point or an ammo pickup.</summary>
+    public readonly struct AmmoRefilled
+    {
+        public readonly string WeaponName;
+        public AmmoRefilled(string weaponName = null)
+        {
+            WeaponName = weaponName ?? string.Empty;
+        }
+    }
+
     /// <summary>Published once for every shell inserted into the magazine during a shell-by-shell reload.</summary>
     public readonly struct WeaponShellLoaded
     {

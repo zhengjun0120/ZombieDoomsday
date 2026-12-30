@@ -22,6 +22,8 @@ namespace ZombieDoomsday.Gameplay.Interaction
         private WeaponPurchasePointLogic logic;
         public WeaponConfigAsset WeaponConfig => weaponConfig;
         public override string OfferLabel => logic?.OfferLabel ?? string.Empty;
+        /// <summary>True when the last successful interaction was a paid ammo refill rather than a purchase.</summary>
+        public bool LastInteractionWasRefill { get; private set; }
 
         public void BindLogic(WeaponPurchasePointLogic value)
         {
@@ -64,12 +66,16 @@ namespace ZombieDoomsday.Gameplay.Interaction
 
         public override TransactionOutcome Interact(string operationId)
         {
+            LastInteractionWasRefill = false;
             if (logic == null || (refillOnly && !logic.OwnsWeapon))
             {
                 return new TransactionOutcome(TransactionResult.RefusedCondition, "not_bound", 0);
             }
 
-            return logic.TryInteract(operationId);
+            bool refilling = logic.OwnsWeapon;
+            TransactionOutcome outcome = logic.TryInteract(operationId);
+            LastInteractionWasRefill = refilling && outcome.IsSuccess;
+            return outcome;
         }
     }
 }

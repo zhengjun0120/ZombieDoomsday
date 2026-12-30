@@ -1311,6 +1311,17 @@ namespace ZombieDoomsday.Gameplay.Combat
                 return;
             }
 
+            var weaponPoint = target as WeaponPurchasePointView;
+            if (weaponPoint != null)
+            {
+                if (weaponPoint.LastInteractionWasRefill && bus != null)
+                {
+                    bus.Publish(new AmmoRefilled(weaponPoint.OfferLabel));
+                }
+
+                return;
+            }
+
             var mysteryView = target as MysteryBoxView;
             if (mysteryView != null)
             {
@@ -1530,6 +1541,10 @@ namespace ZombieDoomsday.Gameplay.Combat
                     break;
                 case DropKind.AmmoRefill:
                     inventory?.RefillAllAmmo();
+                    if (bus != null)
+                    {
+                        bus.Publish(new AmmoRefilled());
+                    }
 
                     ShowToast(HudText.ToastAmmoRefilled);
                     break;
