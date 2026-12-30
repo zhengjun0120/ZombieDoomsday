@@ -15,6 +15,10 @@ namespace ZombieDoomsday.Gameplay.Weapons
         public readonly float MuzzleOffset;
         public readonly float StandingSpread;
         public readonly float MovingSpread;
+        /// <summary>Bullets spawned per shot; 1 for single-projectile weapons, 8 for the shotgun.</summary>
+        public readonly int PelletCount;
+        /// <summary>When true, reload inserts one shell per interval and firing can interrupt it.</summary>
+        public readonly bool ShellByShellReload;
 
         public WeaponDefinition(
             string displayName,
@@ -28,7 +32,9 @@ namespace ZombieDoomsday.Gameplay.Weapons
             float muzzleOffset,
             string weaponId = null,
             float standingSpread = 0f,
-            float movingSpread = 0f)
+            float movingSpread = 0f,
+            int pelletCount = 1,
+            bool shellByShellReload = false)
         {
             WeaponId = string.IsNullOrEmpty(weaponId) ? (displayName ?? string.Empty) : weaponId;
             DisplayName = displayName;
@@ -42,6 +48,8 @@ namespace ZombieDoomsday.Gameplay.Weapons
             MuzzleOffset = muzzleOffset;
             StandingSpread = System.Math.Max(0f, standingSpread);
             MovingSpread = System.Math.Max(StandingSpread, movingSpread);
+            PelletCount = pelletCount < 1 ? 1 : pelletCount;
+            ShellByShellReload = shellByShellReload;
         }
     }
 }

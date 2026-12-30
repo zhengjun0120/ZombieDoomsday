@@ -345,7 +345,7 @@ MonoBehaviour:
     ParentPath: SoundBanks\Default Work Unit
     guid: 674472ca593cd940a3d936e15dda5a0d
     GuidInternal: 
-    m_lastTime: -8584031339873925245
+    m_lastTime: -8584029874712392109
     List:
     - name: Main
       guid: af346b2b7ce88844b9cd10fb7e269370
@@ -373,8 +373,42 @@ MonoBehaviour:
     ParentPath: Events\Default Work Unit
     guid: 2a80fd8d3a08a546b0ea42451a58d6fb
     GuidInternal: 
-    m_lastTime: -8584031340083907861
+    m_lastTime: -8584029874712668095
     List:
+    - name: Play_Ammo_Refill
+      guid: 9b38cbc2cd15574ba160dfecf1f841d3
+      id: 2304419907
+      PathAndIcons:
+      - ElementName: Events
+        ObjectType: 5
+        guid: 00000000000000000000000000000000
+      - ElementName: Default Work Unit
+        ObjectType: 12
+        guid: 2a80fd8d3a08a546b0ea42451a58d6fb
+      - ElementName: Play_Ammo_Refill
+        ObjectType: 3
+        guid: 9b38cbc2cd15574ba160dfecf1f841d3
+      Path: Events\Default Work Unit\Play_Ammo_Refill
+      maxAttenuation: 0
+      maxDuration: 1.0480272
+      minDuration: 1.0480272
+    - name: Play_Bullet_Hit
+      guid: 7eb6bdc15ffef045901554d86cb343b3
+      id: 1702949728
+      PathAndIcons:
+      - ElementName: Events
+        ObjectType: 5
+        guid: 00000000000000000000000000000000
+      - ElementName: Default Work Unit
+        ObjectType: 12
+        guid: 2a80fd8d3a08a546b0ea42451a58d6fb
+      - ElementName: Play_Bullet_Hit
+        ObjectType: 3
+        guid: 7eb6bdc15ffef045901554d86cb343b3
+      Path: Events\Default Work Unit\Play_Bullet_Hit
+      maxAttenuation: 0
+      maxDuration: 0.09679175
+      minDuration: 0.09135925
     - name: Play_Pistol_Fire
       guid: d38826663296ed4c844a87462a638222
       id: 4217296486
@@ -407,8 +441,8 @@ MonoBehaviour:
         guid: 9a91f6d55887ab45bd1f756d464f5b4c
       Path: Events\Default Work Unit\Play_Pistol_Reload
       maxAttenuation: 0
-      maxDuration: 1.8827211
-      minDuration: 1.8827211
+      maxDuration: -1
+      minDuration: -1
     - name: Play_Pistol_Reload_End
       guid: 81cb153ea4e36d4d941aa7501b7b98e8
       id: 4108024339
@@ -441,8 +475,8 @@ MonoBehaviour:
         guid: c605cba2e655e748a2d2e581930aa160
       Path: Events\Default Work Unit\Play_Pistol_Reload_Loop
       maxAttenuation: 0
-      maxDuration: 0.9731973
-      minDuration: 0.9731973
+      maxDuration: -1
+      minDuration: -1
     - name: Play_Pistol_Reload_Start
       guid: c8eae2d412e76244ab3efa4c86c241db
       id: 2108151464
@@ -460,6 +494,23 @@ MonoBehaviour:
       maxAttenuation: 0
       maxDuration: 0.43818593
       minDuration: 0.43818593
+    - name: Play_Pistol_Shell_Drop
+      guid: 9585cdecc2737b4f8522360c82afd325
+      id: 2457262508
+      PathAndIcons:
+      - ElementName: Events
+        ObjectType: 5
+        guid: 00000000000000000000000000000000
+      - ElementName: Default Work Unit
+        ObjectType: 12
+        guid: 2a80fd8d3a08a546b0ea42451a58d6fb
+      - ElementName: Play_Pistol_Shell_Drop
+        ObjectType: 3
+        guid: 9585cdecc2737b4f8522360c82afd325
+      Path: Events\Default Work Unit\Play_Pistol_Shell_Drop
+      maxAttenuation: 0
+      maxDuration: 0.6339375
+      minDuration: 0.613375
     - name: Play_Rifle_Fire
       guid: 589c15ff8f64da4ab0897caecf2c147d
       id: 1046869819
@@ -475,8 +526,8 @@ MonoBehaviour:
         guid: 589c15ff8f64da4ab0897caecf2c147d
       Path: Events\Default Work Unit\Play_Rifle_Fire
       maxAttenuation: 0
-      maxDuration: 0.78831625
-      minDuration: 0.78831625
+      maxDuration: 0.8114157
+      minDuration: 0.7658744
     - name: Play_Rifle_Reload
       guid: 8a909855e01687409719587aa2e87bbc
       id: 191410604
@@ -492,8 +543,8 @@ MonoBehaviour:
         guid: 8a909855e01687409719587aa2e87bbc
       Path: Events\Default Work Unit\Play_Rifle_Reload
       maxAttenuation: 0
-      maxDuration: 2.1941404
-      minDuration: 2.1941404
+      maxDuration: -1
+      minDuration: -1
     - name: Play_Rifle_Reload_End
       guid: 458cf6e1077af64fa4546be362fef5ab
       id: 88021314
@@ -526,8 +577,8 @@ MonoBehaviour:
         guid: f2b995bfc91ad44ea2def254d7439154
       Path: Events\Default Work Unit\Play_Rifle_Reload_Loop
       maxAttenuation: 0
-      maxDuration: 0.8934014
-      minDuration: 0.8934014
+      maxDuration: -1
+      minDuration: -1
     - name: Play_Rifle_Reload_Start
       guid: 1a7d92994171464dba73eb3c34d0d63f
       id: 3571683425
@@ -545,6 +596,108 @@ MonoBehaviour:
       maxAttenuation: 0
       maxDuration: 0.5753398
       minDuration: 0.5753398
+    - name: Play_Rifle_Shell_Drop
+      guid: d317c5f7f873b24fbe44a233f7147502
+      id: 1165752765
+      PathAndIcons:
+      - ElementName: Events
+        ObjectType: 5
+        guid: 00000000000000000000000000000000
+      - ElementName: Default Work Unit
+        ObjectType: 12
+        guid: 2a80fd8d3a08a546b0ea42451a58d6fb
+      - ElementName: Play_Rifle_Shell_Drop
+        ObjectType: 3
+        guid: d317c5f7f873b24fbe44a233f7147502
+      Path: Events\Default Work Unit\Play_Rifle_Shell_Drop
+      maxAttenuation: 0
+      maxDuration: 1.0497249
+      minDuration: 0.99080837
+    - name: Play_Shotgun_Fire
+      guid: 7430c97b03deca4d85dc63534f437ec4
+      id: 2682934687
+      PathAndIcons:
+      - ElementName: Events
+        ObjectType: 5
+        guid: 00000000000000000000000000000000
+      - ElementName: Default Work Unit
+        ObjectType: 12
+        guid: 2a80fd8d3a08a546b0ea42451a58d6fb
+      - ElementName: Play_Shotgun_Fire
+        ObjectType: 3
+        guid: 7430c97b03deca4d85dc63534f437ec4
+      Path: Events\Default Work Unit\Play_Shotgun_Fire
+      maxAttenuation: 0
+      maxDuration: 1.0422031
+      minDuration: 0.9837087
+    - name: Play_Shotgun_Pump
+      guid: 70702e1867e7f94b9b75320e13b73903
+      id: 1274675397
+      PathAndIcons:
+      - ElementName: Events
+        ObjectType: 5
+        guid: 00000000000000000000000000000000
+      - ElementName: Default Work Unit
+        ObjectType: 12
+        guid: 2a80fd8d3a08a546b0ea42451a58d6fb
+      - ElementName: Play_Shotgun_Pump
+        ObjectType: 3
+        guid: 70702e1867e7f94b9b75320e13b73903
+      Path: Events\Default Work Unit\Play_Shotgun_Pump
+      maxAttenuation: 0
+      maxDuration: 0.4604535
+      minDuration: 0.4604535
+    - name: Play_Shotgun_Reload
+      guid: 50c1f62f7d443d43af2671604eab73a4
+      id: 1248355840
+      PathAndIcons:
+      - ElementName: Events
+        ObjectType: 5
+        guid: 00000000000000000000000000000000
+      - ElementName: Default Work Unit
+        ObjectType: 12
+        guid: 2a80fd8d3a08a546b0ea42451a58d6fb
+      - ElementName: Play_Shotgun_Reload
+        ObjectType: 3
+        guid: 50c1f62f7d443d43af2671604eab73a4
+      Path: Events\Default Work Unit\Play_Shotgun_Reload
+      maxAttenuation: 0
+      maxDuration: 0.43223694
+      minDuration: 0.4079773
+    - name: Play_Shotgun_Shell_Drop
+      guid: 0b5d390923916e40aef38bdfa80518d4
+      id: 3180451969
+      PathAndIcons:
+      - ElementName: Events
+        ObjectType: 5
+        guid: 00000000000000000000000000000000
+      - ElementName: Default Work Unit
+        ObjectType: 12
+        guid: 2a80fd8d3a08a546b0ea42451a58d6fb
+      - ElementName: Play_Shotgun_Shell_Drop
+        ObjectType: 3
+        guid: 0b5d390923916e40aef38bdfa80518d4
+      Path: Events\Default Work Unit\Play_Shotgun_Shell_Drop
+      maxAttenuation: 0
+      maxDuration: 0.8679749
+      minDuration: 0.81925917
+    - name: Play_Weapon_Switch
+      guid: 8e2b0d7859d8d94589e9a93294fbefed
+      id: 1005210441
+      PathAndIcons:
+      - ElementName: Events
+        ObjectType: 5
+        guid: 00000000000000000000000000000000
+      - ElementName: Default Work Unit
+        ObjectType: 12
+        guid: 2a80fd8d3a08a546b0ea42451a58d6fb
+      - ElementName: Play_Weapon_Switch
+        ObjectType: 3
+        guid: 8e2b0d7859d8d94589e9a93294fbefed
+      Path: Events\Default Work Unit\Play_Weapon_Switch
+      maxAttenuation: 0
+      maxDuration: 0.7619955
+      minDuration: 0.7619955
   RtpcWwu:
   - PhysicalPath: Game Parameters\Default Work Unit.wwu
     PathAndIcons:
