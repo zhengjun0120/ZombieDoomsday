@@ -1,35 +1,8 @@
-from portrait import portrait, DAY
+from portrait import portrait
 from ink import setup, poly, pixel_line, rect, dot, save
 
-# Whale survivor, turned toward the weapon readout.
-setup(48, 48)
-K,N,B,C,D,H,X,Y,V,A,W,P,R,S,F = DAY
-# Hair mass, reflected blue from the lower edge.
-poly(K, 3,47, 6,39, 3,40, 9,30, 10,16, 14,8, 23,4, 32,6, 39,13, 41,29, 46,39, 44,38, 47,46, 47,47)
-poly(B, 5,47, 9,36, 6,37, 13,21, 36,16, 40,30, 44,36, 41,35, 46,46)
-poly(C, 5,46, 14,30, 15,33, 13,38, 19,29, 16,43)
-poly(D, 4,47, 13,35, 9,44, 17,36, 11,47)
-pixel_line(H, 6,43, 11,37, 15,29)
-pixel_line(D, 35,26, 38,33, 43,39, 44,43, 41,45)
-# Shoulders, neck and ruffles.
-poly(K, 5,47, 11,40, 20,37, 22,29, 33,30, 33,37, 41,39, 45,47)
-poly(P, 22,31, 33,32, 32,38, 26,41, 21,38)
-poly(S, 15,40, 21,38, 29,43, 36,39, 41,42, 43,47, 10,47)
-poly(A, 21,36, 29,39, 34,37, 35,40, 30,44, 20,39)
-pixel_line(W, 21,36, 27,38, 29,41, 30,39, 34,37)
-for x, sign in ((19,-1),(37,1)):
-    for i in range(3):
-        a, b = x+i*sign, 39+i*3
-        poly(V, a-2,b, a+1,b-1, a+3,b+3, a,b+5, a-2,b+3)
-        poly(A, a-2,b, a+1,b-1, a+2,b+2, a,b+3, a-2,b+2)
-        pixel_line(W, a-2,b+1, a,b-1, a+1,b, a,b+1)
-poly(N, 22,39, 30,41, 36,39, 36,44, 32,43, 35,47, 30,46, 29,43, 27,47, 23,46, 26,43, 22,44)
-pixel_line(B, 23,41, 29,42, 35,41)
-rect(S, 28,40, 31,43)
-rect(Y, 29,41, 30,42)
-dot(W, 29,41)
-portrait()
-save('ui_survivor', 9, 24)
+portrait(setup(48, 48))
+save("ui_survivor", 9, 15)
 
 # 64 x 32 cells, muzzle to the right.
 setup(64, 64)
