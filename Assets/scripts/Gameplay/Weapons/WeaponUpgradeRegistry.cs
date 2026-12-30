@@ -36,6 +36,7 @@ namespace ZombieDoomsday.Gameplay.Weapons
             }
 
             deviceUpgraded.Add(weapon);
+            weapon.RefillAllAmmo();
             return true;
         }
 
@@ -71,6 +72,7 @@ namespace ZombieDoomsday.Gameplay.Weapons
             }
 
             mysteryStacks[weapon] = next;
+            weapon.RefillAllAmmo();
             return true;
         }
 

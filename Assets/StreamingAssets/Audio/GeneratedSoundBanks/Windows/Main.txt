@@ -1,0 +1,46 @@
+Event	ID	Name			Wwise Object Path	Notes
+	88021314	Play_Rifle_Reload_End			\Default Work Unit\Play_Rifle_Reload_End	
+	1005210441	Play_Weapon_Switch			\Default Work Unit\Play_Weapon_Switch	
+	1046869819	Play_Rifle_Fire			\Default Work Unit\Play_Rifle_Fire	
+	1165752765	Play_Rifle_Shell_Drop			\Default Work Unit\Play_Rifle_Shell_Drop	
+	1248355840	Play_Shotgun_Reload			\Default Work Unit\Play_Shotgun_Reload	
+	1274675397	Play_Shotgun_Pump			\Default Work Unit\Play_Shotgun_Pump	
+	1634164085	Play_Rifle_Reload_Loop			\Default Work Unit\Play_Rifle_Reload_Loop	
+	1702949728	Play_Bullet_Hit			\Default Work Unit\Play_Bullet_Hit	
+	1739984046	Play_Pistol_Reload_Loop			\Default Work Unit\Play_Pistol_Reload_Loop	
+	2108151464	Play_Pistol_Reload_Start			\Default Work Unit\Play_Pistol_Reload_Start	
+	2304419907	Play_Ammo_Refill			\Default Work Unit\Play_Ammo_Refill	
+	2457262508	Play_Pistol_Shell_Drop			\Default Work Unit\Play_Pistol_Shell_Drop	
+	2682934687	Play_Shotgun_Fire			\Default Work Unit\Play_Shotgun_Fire	
+	3180451969	Play_Shotgun_Shell_Drop			\Default Work Unit\Play_Shotgun_Shell_Drop	
+	3571683425	Play_Rifle_Reload_Start			\Default Work Unit\Play_Rifle_Reload_Start	
+	4108024339	Play_Pistol_Reload_End			\Default Work Unit\Play_Pistol_Reload_End	
+	4217296486	Play_Pistol_Fire			\Default Work Unit\Play_Pistol_Fire	
+
+Game Parameter	ID	Name			Wwise Object Path	Notes
+	3413208695	ShotgunPumpPitch			\Default Work Unit\ShotgunPumpPitch	
+	3901416816	ShotgunReloadPitch			\Default Work Unit\ShotgunReloadPitch	
+
+In Memory Audio	ID	Name	Audio source file		Wwise Object Path	Notes	Data Size
+	37044520	pistol_shell_drop_02	D:\unity\audiokinetic\ZombieDoomsdayWwise\.cache\Windows\SFX\pistol_shell_drop_02_818F3B66.wem		\Actor-Mixer Hierarchy\Default Work Unit\Pistol_Shell_Drop\pistol_shell_drop_02		117864
+	238735749	rifle_reload_start	D:\unity\audiokinetic\ZombieDoomsdayWwise\.cache\Windows\SFX\rifle_reload_start_720DDB1F.wem		\Actor-Mixer Hierarchy\Default Work Unit\Rifle_Reload_Start\rifle_reload_start		101584
+	243068329	pistol_fire_05	D:\unity\audiokinetic\ZombieDoomsdayWwise\.cache\Windows\SFX\pistol_fire_05_E9433CFA.wem		\Actor-Mixer Hierarchy\Default Work Unit\Pistol_Fire\pistol_fire_05		173108
+	314365252	shotgun_reload_01	D:\unity\audiokinetic\ZombieDoomsdayWwise\.cache\Windows\SFX\shotgun_reload_01_818F3B66.wem		\Actor-Mixer Hierarchy\Default Work Unit\Shotgun_Reload\shotgun_reload_01		74172
+	332431932	rifle_shell_drop_03	D:\unity\audiokinetic\ZombieDoomsdayWwise\.cache\Windows\SFX\rifle_shell_drop_03_818F3B66.wem		\Actor-Mixer Hierarchy\Default Work Unit\Rifle_Shell_Drop\rifle_shell_drop_03		179996
+	344857515	weapon_switch	D:\unity\audiokinetic\ZombieDoomsdayWwise\.cache\Windows\SFX\weapon_switch_6C6F2ADD.wem		\Actor-Mixer Hierarchy\Default Work Unit\Weapon_Switch\weapon_switch		134512
+	404932537	pistol_reload_end	D:\unity\audiokinetic\ZombieDoomsdayWwise\.cache\Windows\SFX\pistol_reload_end_719F23D4.wem		\Actor-Mixer Hierarchy\Default Work Unit\Pistol_Reload_End\pistol_reload_end		31624
+	408292553	pistol_reload_loop	D:\unity\audiokinetic\ZombieDoomsdayWwise\.cache\Windows\SFX\pistol_reload_loop_818F3B66.wem		\Actor-Mixer Hierarchy\Default Work Unit\Pistol_Reload_Loop\pistol_reload_loop		171768
+	703469489	rifle_reload_end	D:\unity\audiokinetic\ZombieDoomsdayWwise\.cache\Windows\SFX\rifle_reload_end_A45F0417.wem		\Actor-Mixer Hierarchy\Default Work Unit\Rifle_Reload_End\rifle_reload_end		58036
+	708898863	rifle_shell_drop_02	D:\unity\audiokinetic\ZombieDoomsdayWwise\.cache\Windows\SFX\rifle_shell_drop_02_818F3B66.wem		\Actor-Mixer Hierarchy\Default Work Unit\Rifle_Shell_Drop\rifle_shell_drop_02		179996
+	749296175	rifle_reload_loop	D:\unity\audiokinetic\ZombieDoomsdayWwise\.cache\Windows\SFX\rifle_reload_loop_818F3B66.wem		\Actor-Mixer Hierarchy\Default Work Unit\Rifle_Reload_Loop\rifle_reload_loop		157692
+	822239096	rifle_fire_06	D:\unity\audiokinetic\ZombieDoomsdayWwise\.cache\Windows\SFX\rifle_fire_06_E5C713DC.wem		\Actor-Mixer Hierarchy\Default Work Unit\Rifle_Fire\rifle_fire_06		151452
+	863363540	rifle_shell_drop_01	D:\unity\audiokinetic\ZombieDoomsdayWwise\.cache\Windows\SFX\rifle_shell_drop_01_818F3B66.wem		\Actor-Mixer Hierarchy\Default Work Unit\Rifle_Shell_Drop\rifle_shell_drop_01		179996
+	894115768	pistol_shell_drop_03	D:\unity\audiokinetic\ZombieDoomsdayWwise\.cache\Windows\SFX\pistol_shell_drop_03_818F3B66.wem		\Actor-Mixer Hierarchy\Default Work Unit\Pistol_Shell_Drop\pistol_shell_drop_03		121812
+	921877818	shotgun_fire_01	D:\unity\audiokinetic\ZombieDoomsdayWwise\.cache\Windows\SFX\shotgun_fire_01_1C399992.wem		\Actor-Mixer Hierarchy\Default Work Unit\Shotgun_Fire\shotgun_fire_01		178708
+	953602912	shotgun_pump_01	D:\unity\audiokinetic\ZombieDoomsdayWwise\.cache\Windows\SFX\shotgun_pump_01_818F3B66.wem		\Actor-Mixer Hierarchy\Default Work Unit\Shotgun_Pump\shotgun_pump_01		81320
+	992432151	pistol_shell_drop_01	D:\unity\audiokinetic\ZombieDoomsdayWwise\.cache\Windows\SFX\pistol_shell_drop_01_818F3B66.wem		\Actor-Mixer Hierarchy\Default Work Unit\Pistol_Shell_Drop\pistol_shell_drop_01		117864
+	1011925054	ammo_refill	D:\unity\audiokinetic\ZombieDoomsdayWwise\.cache\Windows\SFX\ammo_refill_818F3B66.wem		\Actor-Mixer Hierarchy\Default Work Unit\Ammo_Refill\ammo_refill		184968
+	1014963245	bullet_hit	D:\unity\audiokinetic\ZombieDoomsdayWwise\.cache\Windows\SFX\bullet_hit_818F3B66.wem		\Actor-Mixer Hierarchy\Default Work Unit\Bullet_Hit\bullet_hit		16684
+	1047473308	pistol_reload_start	D:\unity\audiokinetic\ZombieDoomsdayWwise\.cache\Windows\SFX\pistol_reload_start_818F3B66.wem		\Actor-Mixer Hierarchy\Default Work Unit\Pistol_Reload_Start\pistol_reload_start		77392
+	1053151395	shotgun_shell_drop_01	D:\unity\audiokinetic\ZombieDoomsdayWwise\.cache\Windows\SFX\shotgun_shell_drop_01_818F3B66.wem		\Actor-Mixer Hierarchy\Default Work Unit\Shotgun_Shell_Drop\shotgun_shell_drop_01		148848
+

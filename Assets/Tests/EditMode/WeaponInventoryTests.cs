@@ -12,6 +12,30 @@ namespace ZombieDoomsday.EditModeTests
         }
 
         [Test]
+        public void AmmoPickup_FillsBothSlotsAndCancelsReload()
+        {
+            var inventory = new WeaponInventory();
+            inventory.Add(Make("A", 12));
+            inventory.Add(Make("B", 8));
+            foreach (var weapon in inventory.Weapons)
+            {
+                weapon.TryFire();
+                weapon.TryReload();
+                weapon.Tick(2f);
+                weapon.TryFire();
+            }
+            Assert.AreEqual(ReloadOutcome.Started, inventory.Current.TryReload());
+
+            inventory.RefillAllAmmo();
+            foreach (var weapon in inventory.Weapons)
+            {
+                Assert.IsFalse(weapon.IsReloading);
+                Assert.AreEqual(weapon.MagazineSize, weapon.AmmoInMagazine);
+                Assert.AreEqual(30, weapon.ReserveAmmo);
+            }
+        }
+
+        [Test]
         public void SingleWeapon_SwapDoesNothing()
         {
             var inventory = new WeaponInventory(2);

@@ -74,7 +74,7 @@ namespace ZombieDoomsday.EditModeTests
         }
 
         [Test]
-        public void OwnedWithFullReserve_IsRefillNotNeeded_AndInteractionIsFree()
+        public void OwnedWithFullMagazineAndReserve_IsRefillNotNeeded_AndInteractionIsFree()
         {
             wallet.Grant(1000);
             logic.TryInteract("interact:1"); // buy
@@ -90,7 +90,22 @@ namespace ZombieDoomsday.EditModeTests
         }
 
         [Test]
-        public void Refill_RestoresReserve_AndChargesRefillPrice()
+        public void Refill_OnlyMagazineMissing_AlsoWorksForWeaponFromBox()
+        {
+            var rifle = new WeaponRuntime(Rifle());
+            inventory.Add(rifle);
+            wallet.Grant(100);
+            rifle.TryFire();
+            Assert.AreEqual(WeaponOfferState.RefillAvailable, logic.Evaluate());
+            Assert.IsTrue(logic.TryInteract("refill").IsSuccess);
+            Assert.AreEqual(24, rifle.AmmoInMagazine);
+            Assert.AreEqual(120, rifle.ReserveAmmo);
+            Assert.AreEqual(0, wallet.Gold);
+            Assert.AreEqual(2, inventory.Count);
+        }
+
+        [Test]
+        public void Refill_RestoresMagazineAndReserve_AndChargesRefillPrice()
         {
             wallet.Grant(1000);
             logic.TryInteract("interact:1"); // buy rifle, gold 500
@@ -101,6 +116,8 @@ namespace ZombieDoomsday.EditModeTests
             rifle.TryReload();
             rifle.Tick(10f); // reload completes: one round moved from reserve
             Assert.AreEqual(119, rifle.ReserveAmmo);
+            rifle.TryFire();
+            rifle.TryReload();
             Assert.AreEqual(WeaponOfferState.RefillAvailable, logic.Evaluate());
 
             var outcome = logic.TryInteract("interact:2");
@@ -109,6 +126,8 @@ namespace ZombieDoomsday.EditModeTests
             Assert.AreEqual(100, outcome.Cost);
             Assert.AreEqual(400, wallet.Gold);
             Assert.AreEqual(1000, wallet.Score);
+            Assert.IsFalse(rifle.IsReloading);
+            Assert.AreEqual(24, rifle.AmmoInMagazine);
             Assert.AreEqual(120, rifle.ReserveAmmo, "reserve is refilled to its maximum");
             Assert.AreEqual(WeaponOfferState.RefillNotNeeded, logic.Evaluate());
         }

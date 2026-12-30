@@ -42,6 +42,9 @@ namespace ZombieDoomsday.Gameplay.Combat
         private const float TearCrowdReachDistance = 0.9f;
         private const float TearCrowdRadius = 0.8f;
         private const float StuckCrowdRadius = 0.75f;
+        private const int DirectionCount = CharacterVisualMath.UniqueDirectionCount;
+        private const int WalkFramesPerDirection = 6;
+        private const int AttackFramesPerDirection = 3;
 
         // Active zombies keep their real collision volumes (they push each other again).
         // This list only feeds crowd steering / stuck checks so they queue and slide around
@@ -54,6 +57,11 @@ namespace ZombieDoomsday.Gameplay.Combat
         [SerializeField] private Transform visualRoot;
         [SerializeField] private Sprite[] walkSprites;
         [SerializeField] private Sprite[] attackSprites;
+        [Header("Directional character sheets (5 unique views, mirrored for the west half)")]
+        [SerializeField] private Sprite[] normalWalkSprites;
+        [SerializeField] private Sprite[] normalAttackSprites;
+        [SerializeField] private Sprite[] mutantWalkSprites;
+        [SerializeField] private Sprite[] mutantAttackSprites;
         [SerializeField] private float frameSeconds = 0.14f;
         [SerializeField] private float flashSeconds = 0.08f;
         [SerializeField] private Color flashColor = Color.white;
@@ -66,7 +74,7 @@ namespace ZombieDoomsday.Gameplay.Combat
         private ZombieRuntime runtime;
         private IGameClock clock;
         private PlayerView target;
-        private Action<ZombieView> onDied;
+        private Action<ZombieView> onDamaged;
         private Action<float> onAttackPlayer;
         private Action<Vector2, Vector2, float, float, float> onFireProjectile;
         private IZombieMechanic attackMechanic;
@@ -80,6 +88,13 @@ namespace ZombieDoomsday.Gameplay.Combat
         private int tearSlot;
         private float animTimer;
         private int animFrame;
+        private bool directionalSprites;
+        private Sprite[] activeWalkSprites;
+        private Sprite[] activeAttackSprites;
+        private Vector2 facingDirection = Vector2.down;
+        internal Material HitMaterial { get; set; }
+        internal bool IsMutant { get; private set; }
+        private Material normalMaterial;
         private float flashTimer;
         private int pathIndex;
         private int lastGridVersion = -1;
@@ -114,7 +129,7 @@ namespace ZombieDoomsday.Gameplay.Combat
             int assignedTearSlot,
             PlayerView targetPlayer,
             IGameClock gameClock,
-            Action<ZombieView> diedCallback,
+            Action<ZombieView> damageCallback,
             Action<float> attackCallback,
             Action<Vector2, Vector2, float, float, float> fireProjectileCallback = null)
         {
@@ -123,7 +138,7 @@ namespace ZombieDoomsday.Gameplay.Combat
             attackMechanic = ZombieMechanicRegistry.Resolve(definition.Mechanic);
             clock = gameClock;
             target = targetPlayer;
-            onDied = diedCallback;
+            onDamaged = damageCallback;
             onAttackPlayer = attackCallback;
             onFireProjectile = fireProjectileCallback;
             spawnUid = spawnId;
@@ -146,6 +161,16 @@ namespace ZombieDoomsday.Gameplay.Combat
             animFrame = 0;
             flashTimer = 0f;
             active = true;
+            facingDirection = Vector2.down;
+            bool mutant = string.Equals(definition.Id, "zombie.mutant", StringComparison.OrdinalIgnoreCase);
+            IsMutant = mutant;
+            Sprite[] directionalWalk = mutant ? mutantWalkSprites : normalWalkSprites;
+            Sprite[] directionalAttack = mutant ? mutantAttackSprites : normalAttackSprites;
+            directionalSprites = directionalWalk != null && directionalAttack != null
+                && directionalWalk.Length >= DirectionCount * WalkFramesPerDirection
+                && directionalAttack.Length >= DirectionCount * AttackFramesPerDirection;
+            activeWalkSprites = directionalSprites ? directionalWalk : walkSprites;
+            activeAttackSprites = directionalSprites ? directionalAttack : attackSprites;
 
             gameObject.SetActive(true);
             if (body != null)
@@ -162,8 +187,18 @@ namespace ZombieDoomsday.Gameplay.Combat
 
             if (spriteRenderer != null)
             {
+                if (normalMaterial == null) normalMaterial = spriteRenderer.sharedMaterial;
+                spriteRenderer.sharedMaterial = normalMaterial;
                 spriteRenderer.color = Color.white;
-                spriteRenderer.sprite = walkSprites != null && walkSprites.Length > 0 ? walkSprites[0] : null;
+                if (directionalSprites)
+                {
+                    ApplyDirectionalSprite(activeWalkSprites, WalkFramesPerDirection, 0);
+                }
+                else
+                {
+                    spriteRenderer.flipX = false;
+                    spriteRenderer.sprite = walkSprites != null && walkSprites.Length > 0 ? walkSprites[0] : null;
+                }
             }
 
             RegisterActiveZombie();
@@ -274,36 +309,27 @@ namespace ZombieDoomsday.Gameplay.Combat
             rawPath.Clear();
             rawPoints.Clear();
             pathIndex = 0;
-            onDied = null;
+            onDamaged = null;
             onAttackPlayer = null;
             onFireProjectile = null;
             attackMechanic = null;
             gameObject.SetActive(false);
         }
 
-        /// <summary>
-        /// Applies a bullet hit. Hits only deal damage (no per-hit reward); the death callback
-        /// fires only for the killing hit, which is where score and gold are settled. Calls on
-        /// an already deactivated (dead/pooled) zombie are ignored.
-        /// </summary>
+        /// <summary>Report each damaging hit once, including the final hit before the view is pooled.</summary>
         public void ApplyHit(float damage)
         {
-            if (!active || runtime == null)
-            {
-                return;
-            }
+            if (!IsAlive || !(damage > 0f)) return;
 
             bool died = runtime.TakeDamage(damage);
-            if (died)
-            {
-                onDied?.Invoke(this);
-                return;
-            }
+            onDamaged?.Invoke(this);
+            if (died) return;
 
             if (spriteRenderer != null)
             {
                 if (flashTimer <= 0f)
                 {
+                    if (HitMaterial != null) spriteRenderer.sharedMaterial = HitMaterial;
                     spriteRenderer.color = flashColor;
                 }
 
@@ -320,9 +346,10 @@ namespace ZombieDoomsday.Gameplay.Combat
 
             if (flashTimer > 0f)
             {
-                flashTimer -= clock.UnscaledDeltaTime;
+                flashTimer -= clock.DeltaTime;
                 if (flashTimer <= 0f && spriteRenderer != null)
                 {
+                    spriteRenderer.sharedMaterial = normalMaterial;
                     spriteRenderer.color = Color.white;
                 }
             }
@@ -350,11 +377,27 @@ namespace ZombieDoomsday.Gameplay.Combat
 
         // ------------------------------------------------------------ facing
 
-        /// <summary>Rotates only the visual child toward a direction (the up-facing sprites).</summary>
+        /// <summary>
+        /// Selects the hand-drawn compass view. The directional sheet must never be rotated
+        /// as a whole, otherwise a 3/4 character becomes horizontal ("crawling"). Legacy
+        /// single-sheet setups still rotate their visual child as before.
+        /// </summary>
         private void ApplyFacing(Vector2 direction)
         {
             if (direction.sqrMagnitude <= 0.000001f)
             {
+                return;
+            }
+
+            direction.Normalize();
+            facingDirection = direction;
+            if (directionalSprites)
+            {
+                if (visualRoot != null)
+                {
+                    visualRoot.localRotation = Quaternion.identity;
+                }
+
                 return;
             }
 
@@ -552,11 +595,18 @@ namespace ZombieDoomsday.Gameplay.Combat
             {
                 UpdateWalkAnimation(dt);
             }
-            else if (spriteRenderer != null && walkSprites != null && walkSprites.Length > 0)
+            else if (spriteRenderer != null)
             {
                 animFrame = 0;
                 animTimer = 0f;
-                spriteRenderer.sprite = walkSprites[0];
+                if (directionalSprites)
+                {
+                    ApplyDirectionalSprite(activeWalkSprites, WalkFramesPerDirection, 0);
+                }
+                else if (walkSprites != null && walkSprites.Length > 0)
+                {
+                    spriteRenderer.sprite = walkSprites[0];
+                }
             }
 
             if (stuck == null)
@@ -926,19 +976,39 @@ namespace ZombieDoomsday.Gameplay.Combat
 
         private void UpdateWalkAnimation(float dt)
         {
-            if (spriteRenderer == null || walkSprites == null || walkSprites.Length == 0)
+            if (spriteRenderer == null)
+            {
+                return;
+            }
+
+            if (!directionalSprites && (activeWalkSprites == null || activeWalkSprites.Length == 0))
+            {
+                return;
+            }
+
+            int frameCount = directionalSprites
+                ? DirectionCount * WalkFramesPerDirection
+                : activeWalkSprites.Length;
+            if (frameCount <= 0)
             {
                 return;
             }
 
             animTimer += dt;
-            if (animTimer >= frameSeconds)
+            while (animTimer >= frameSeconds)
             {
                 animTimer -= frameSeconds;
-                animFrame = (animFrame + 1) % walkSprites.Length;
+                animFrame = (animFrame + 1) % frameCount;
             }
 
-            spriteRenderer.sprite = walkSprites[animFrame % walkSprites.Length];
+            if (directionalSprites)
+            {
+                ApplyDirectionalSprite(activeWalkSprites, WalkFramesPerDirection, animFrame);
+            }
+            else
+            {
+                spriteRenderer.sprite = activeWalkSprites[animFrame % activeWalkSprites.Length];
+            }
         }
 
         private void UpdateAttackAnimation(float dt)
@@ -948,20 +1018,54 @@ namespace ZombieDoomsday.Gameplay.Combat
                 return;
             }
 
-            if (attackSprites == null || attackSprites.Length == 0)
+            if (activeAttackSprites == null || activeAttackSprites.Length == 0)
+            {
+                UpdateWalkAnimation(dt);
+                return;
+            }
+
+            int frameCount = directionalSprites
+                ? DirectionCount * AttackFramesPerDirection
+                : activeAttackSprites.Length;
+            if (frameCount <= 0)
             {
                 UpdateWalkAnimation(dt);
                 return;
             }
 
             animTimer += dt;
-            if (animTimer >= frameSeconds)
+            while (animTimer >= frameSeconds)
             {
                 animTimer -= frameSeconds;
-                animFrame = (animFrame + 1) % attackSprites.Length;
+                animFrame = (animFrame + 1) % frameCount;
             }
 
-            spriteRenderer.sprite = attackSprites[animFrame % attackSprites.Length];
+            if (directionalSprites)
+            {
+                ApplyDirectionalSprite(activeAttackSprites, AttackFramesPerDirection, animFrame);
+            }
+            else
+            {
+                spriteRenderer.sprite = activeAttackSprites[animFrame % activeAttackSprites.Length];
+            }
+        }
+
+        private void ApplyDirectionalSprite(Sprite[] sheet, int framesPerDirection, int frame)
+        {
+            if (spriteRenderer == null || sheet == null || sheet.Length == 0)
+            {
+                return;
+            }
+
+            int directionIndex = CharacterVisualMath.UniqueDirection(facingDirection, out bool flipX);
+            int index = directionIndex * framesPerDirection + Mathf.Abs(frame) % framesPerDirection;
+            if (index < 0 || index >= sheet.Length)
+            {
+                return;
+            }
+
+            spriteRenderer.sprite = sheet[index];
+            spriteRenderer.flipX = flipX;
         }
     }
 }

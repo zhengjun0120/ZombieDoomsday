@@ -9,8 +9,7 @@ namespace ZombieDoomsday.Gameplay.Zombies
     /// (health, move speed, plank tearing time, kill reward score + gold). Concrete kinds
     /// derive from this class and add only the numeric fields their mechanic needs (e.g.
     /// melee range/cooldown vs ranged range/projectile values); the mechanic behaviour
-    /// itself lives in ZombieMechanics. Zombies grant score and gold only when killed;
-    /// both amounts are configured here.
+    /// itself lives in ZombieMechanics. Kill bonuses are added to the regular hit reward.
     /// </summary>
     public abstract class ZombieConfigAsset : RuntimeConfigAsset
     {

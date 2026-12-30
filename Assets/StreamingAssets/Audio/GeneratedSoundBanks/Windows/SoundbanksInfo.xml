@@ -1,0 +1,358 @@
+<?xml version="1.0" encoding="utf-8"?>
+<SoundBanksInfo Platform="Windows" BasePlatform="Windows" SchemaVersion="16" SoundBankVersion="150">
+	<RootPaths>
+		<ProjectRoot>../../../../../../../audiokinetic/ZombieDoomsdayWwise</ProjectRoot>
+		<SourceFilesRoot>../../../../../../../audiokinetic/ZombieDoomsdayWwise/.cache/Windows</SourceFilesRoot>
+		<SoundBanksRoot>.</SoundBanksRoot>
+		<ExternalSourcesInputFile></ExternalSourcesInputFile>
+		<ExternalSourcesOutputRoot>../../../../../../../audiokinetic/ZombieDoomsdayWwise/GeneratedSoundBanks/Windows</ExternalSourcesOutputRoot>
+	</RootPaths>
+	<DialogueEvents/>
+	<SoundBanks>
+		<SoundBank Id="1355168291" Type="User" Language="SFX" Hash="{6F13501E-7BEE-1B06-A65A-F26242BC087F}">
+			<ShortName>Init</ShortName>
+			<Path>Init.bnk</Path>
+			<Plugins>
+				<AudioDevices>
+					<Plugin Id="2317455096" Name="No_Output" LibName="No Output" LibId="11862023"/>
+					<Plugin Id="3859886410" Name="System" LibName="System" LibId="11403271"/>
+					<Plugin Id="4230635974" Name="Default_Motion_Device" LibName="Wwise Motion" LibId="33226759"/>
+				</AudioDevices>
+			</Plugins>
+			<Busses>
+				<Bus Id="985987111" Name="Motion Factory Bus"/>
+				<Bus Id="3803692087" Name="Master Audio Bus"/>
+			</Busses>
+			<GameParameters>
+				<GameParameter Id="796049864" Name="RPM"/>
+				<GameParameter Id="822163944" Name="SS_Air_RPM"/>
+				<GameParameter Id="1029930033" Name="SS_Air_Fury"/>
+				<GameParameter Id="1351367891" Name="SS_Air_Fear"/>
+				<GameParameter Id="1524500807" Name="Playback_Rate"/>
+				<GameParameter Id="2648548617" Name="SS_Air_Month"/>
+				<GameParameter Id="3002758120" Name="SS_Air_Freefall"/>
+				<GameParameter Id="3074696722" Name="SS_Air_Size"/>
+				<GameParameter Id="3203397129" Name="SS_Air_TimeOfDay"/>
+				<GameParameter Id="3413208695" Name="ShotgunPumpPitch"/>
+				<GameParameter Id="3715662592" Name="SS_Air_Storm"/>
+				<GameParameter Id="3847924954" Name="SS_Air_Presence"/>
+				<GameParameter Id="3901416816" Name="ShotgunReloadPitch"/>
+				<GameParameter Id="4160247818" Name="SS_Air_Turbulence"/>
+			</GameParameters>
+			<AcousticTextures>
+				<AcousticTexture Id="504532776" Name="Brick">
+					<Properties>
+						<Property Name="AbsorptionLow" Type="Real32" Value="12"/>
+						<Property Name="AbsorptionMidLow" Type="Real32" Value="18"/>
+						<Property Name="AbsorptionMidHigh" Type="Real32" Value="23"/>
+						<Property Name="AbsorptionHigh" Type="Real32" Value="35"/>
+						<Property Name="Scattering" Type="Real32" Value="0"/>
+					</Properties>
+				</AcousticTexture>
+				<AcousticTexture Id="513139656" Name="Mountain">
+					<Properties>
+						<Property Name="AbsorptionLow" Type="Real32" Value="0"/>
+						<Property Name="AbsorptionMidLow" Type="Real32" Value="0"/>
+						<Property Name="AbsorptionMidHigh" Type="Real32" Value="0"/>
+						<Property Name="AbsorptionHigh" Type="Real32" Value="0"/>
+						<Property Name="Scattering" Type="Real32" Value="0"/>
+					</Properties>
+				</AcousticTexture>
+				<AcousticTexture Id="841620460" Name="Concrete">
+					<Properties>
+						<Property Name="AbsorptionLow" Type="Real32" Value="6"/>
+						<Property Name="AbsorptionMidLow" Type="Real32" Value="6"/>
+						<Property Name="AbsorptionMidHigh" Type="Real32" Value="6"/>
+						<Property Name="AbsorptionHigh" Type="Real32" Value="14"/>
+						<Property Name="Scattering" Type="Real32" Value="0"/>
+					</Properties>
+				</AcousticTexture>
+				<AcousticTexture Id="1755085759" Name="Wood_Deep">
+					<Properties>
+						<Property Name="AbsorptionLow" Type="Real32" Value="1"/>
+						<Property Name="AbsorptionMidLow" Type="Real32" Value="8"/>
+						<Property Name="AbsorptionMidHigh" Type="Real32" Value="20"/>
+						<Property Name="AbsorptionHigh" Type="Real32" Value="35"/>
+						<Property Name="Scattering" Type="Real32" Value="0"/>
+					</Properties>
+				</AcousticTexture>
+				<AcousticTexture Id="1873957695" Name="Anechoic">
+					<Properties>
+						<Property Name="AbsorptionLow" Type="Real32" Value="100"/>
+						<Property Name="AbsorptionMidLow" Type="Real32" Value="100"/>
+						<Property Name="AbsorptionMidHigh" Type="Real32" Value="100"/>
+						<Property Name="AbsorptionHigh" Type="Real32" Value="100"/>
+						<Property Name="Scattering" Type="Real32" Value="0"/>
+					</Properties>
+				</AcousticTexture>
+				<AcousticTexture Id="1970351858" Name="Fabric">
+					<Properties>
+						<Property Name="AbsorptionLow" Type="Real32" Value="3"/>
+						<Property Name="AbsorptionMidLow" Type="Real32" Value="13"/>
+						<Property Name="AbsorptionMidHigh" Type="Real32" Value="48"/>
+						<Property Name="AbsorptionHigh" Type="Real32" Value="72"/>
+						<Property Name="Scattering" Type="Real32" Value="0"/>
+					</Properties>
+				</AcousticTexture>
+				<AcousticTexture Id="2058049674" Name="Wood">
+					<Properties>
+						<Property Name="AbsorptionLow" Type="Real32" Value="32"/>
+						<Property Name="AbsorptionMidLow" Type="Real32" Value="25"/>
+						<Property Name="AbsorptionMidHigh" Type="Real32" Value="20"/>
+						<Property Name="AbsorptionHigh" Type="Real32" Value="35"/>
+						<Property Name="Scattering" Type="Real32" Value="0"/>
+					</Properties>
+				</AcousticTexture>
+				<AcousticTexture Id="2412606308" Name="Carpet">
+					<Properties>
+						<Property Name="AbsorptionLow" Type="Real32" Value="46"/>
+						<Property Name="AbsorptionMidLow" Type="Real32" Value="45"/>
+						<Property Name="AbsorptionMidHigh" Type="Real32" Value="76"/>
+						<Property Name="AbsorptionHigh" Type="Real32" Value="100"/>
+						<Property Name="Scattering" Type="Real32" Value="0"/>
+					</Properties>
+				</AcousticTexture>
+				<AcousticTexture Id="2637588553" Name="Tile">
+					<Properties>
+						<Property Name="AbsorptionLow" Type="Real32" Value="67"/>
+						<Property Name="AbsorptionMidLow" Type="Real32" Value="41"/>
+						<Property Name="AbsorptionMidHigh" Type="Real32" Value="12"/>
+						<Property Name="AbsorptionHigh" Type="Real32" Value="0"/>
+						<Property Name="Scattering" Type="Real32" Value="0"/>
+					</Properties>
+				</AcousticTexture>
+				<AcousticTexture Id="2928161104" Name="Curtains">
+					<Properties>
+						<Property Name="AbsorptionLow" Type="Real32" Value="7"/>
+						<Property Name="AbsorptionMidLow" Type="Real32" Value="60"/>
+						<Property Name="AbsorptionMidHigh" Type="Real32" Value="0"/>
+						<Property Name="AbsorptionHigh" Type="Real32" Value="84"/>
+						<Property Name="Scattering" Type="Real32" Value="0"/>
+					</Properties>
+				</AcousticTexture>
+				<AcousticTexture Id="3195498748" Name="Cork_Tiles">
+					<Properties>
+						<Property Name="AbsorptionLow" Type="Real32" Value="14"/>
+						<Property Name="AbsorptionMidLow" Type="Real32" Value="30"/>
+						<Property Name="AbsorptionMidHigh" Type="Real32" Value="73"/>
+						<Property Name="AbsorptionHigh" Type="Real32" Value="100"/>
+						<Property Name="Scattering" Type="Real32" Value="0"/>
+					</Properties>
+				</AcousticTexture>
+				<AcousticTexture Id="3670307564" Name="Drywall">
+					<Properties>
+						<Property Name="AbsorptionLow" Type="Real32" Value="2"/>
+						<Property Name="AbsorptionMidLow" Type="Real32" Value="2"/>
+						<Property Name="AbsorptionMidHigh" Type="Real32" Value="2"/>
+						<Property Name="AbsorptionHigh" Type="Real32" Value="2"/>
+						<Property Name="Scattering" Type="Real32" Value="0"/>
+					</Properties>
+				</AcousticTexture>
+				<AcousticTexture Id="4168643977" Name="Acoustic_Banner">
+					<Properties>
+						<Property Name="AbsorptionLow" Type="Real32" Value="37"/>
+						<Property Name="AbsorptionMidLow" Type="Real32" Value="100"/>
+						<Property Name="AbsorptionMidHigh" Type="Real32" Value="100"/>
+						<Property Name="AbsorptionHigh" Type="Real32" Value="100"/>
+						<Property Name="Scattering" Type="Real32" Value="0"/>
+					</Properties>
+				</AcousticTexture>
+				<AcousticTexture Id="4262522749" Name="Wood_Bright">
+					<Properties>
+						<Property Name="AbsorptionLow" Type="Real32" Value="32"/>
+						<Property Name="AbsorptionMidLow" Type="Real32" Value="25"/>
+						<Property Name="AbsorptionMidHigh" Type="Real32" Value="10"/>
+						<Property Name="AbsorptionHigh" Type="Real32" Value="9"/>
+						<Property Name="Scattering" Type="Real32" Value="0"/>
+					</Properties>
+				</AcousticTexture>
+			</AcousticTextures>
+		</SoundBank>
+		<SoundBank Id="3161908922" Type="User" Language="SFX" Hash="{DE045CC7-ECE9-4EB7-4F4B-B3679271B1F9}">
+			<ShortName>Main</ShortName>
+			<Path>Main.bnk</Path>
+			<Media>
+				<File Id="37044520" Language="SFX" Streaming="false" Location="Memory">
+					<ShortName>pistol_shell_drop_02.wav</ShortName>
+					<CachePath>SFX/pistol_shell_drop_02_818F3B66.wem</CachePath>
+				</File>
+				<File Id="238735749" Language="SFX" Streaming="false" Location="Memory">
+					<ShortName>rifle_reload_start.wav</ShortName>
+					<CachePath>SFX/rifle_reload_start_720DDB1F.wem</CachePath>
+				</File>
+				<File Id="243068329" Language="SFX" Streaming="false" Location="Memory">
+					<ShortName>pistol_fire_05.wav</ShortName>
+					<CachePath>SFX/pistol_fire_05_E9433CFA.wem</CachePath>
+				</File>
+				<File Id="314365252" Language="SFX" Streaming="false" Location="Memory">
+					<ShortName>shotgun_reload_01.wav</ShortName>
+					<CachePath>SFX/shotgun_reload_01_818F3B66.wem</CachePath>
+				</File>
+				<File Id="332431932" Language="SFX" Streaming="false" Location="Memory">
+					<ShortName>rifle_shell_drop_03.wav</ShortName>
+					<CachePath>SFX/rifle_shell_drop_03_818F3B66.wem</CachePath>
+				</File>
+				<File Id="344857515" Language="SFX" Streaming="false" Location="Memory">
+					<ShortName>weapon_switch.wav</ShortName>
+					<CachePath>SFX/weapon_switch_6C6F2ADD.wem</CachePath>
+				</File>
+				<File Id="404932537" Language="SFX" Streaming="false" Location="Memory">
+					<ShortName>pistol_reload_end.wav</ShortName>
+					<CachePath>SFX/pistol_reload_end_719F23D4.wem</CachePath>
+				</File>
+				<File Id="408292553" Language="SFX" Streaming="false" Location="Memory">
+					<ShortName>pistol_reload_loop.wav</ShortName>
+					<CachePath>SFX/pistol_reload_loop_818F3B66.wem</CachePath>
+				</File>
+				<File Id="703469489" Language="SFX" Streaming="false" Location="Memory">
+					<ShortName>rifle_reload_end.wav</ShortName>
+					<CachePath>SFX/rifle_reload_end_A45F0417.wem</CachePath>
+				</File>
+				<File Id="708898863" Language="SFX" Streaming="false" Location="Memory">
+					<ShortName>rifle_shell_drop_02.wav</ShortName>
+					<CachePath>SFX/rifle_shell_drop_02_818F3B66.wem</CachePath>
+				</File>
+				<File Id="749296175" Language="SFX" Streaming="false" Location="Memory">
+					<ShortName>rifle_reload_loop.wav</ShortName>
+					<CachePath>SFX/rifle_reload_loop_818F3B66.wem</CachePath>
+				</File>
+				<File Id="822239096" Language="SFX" Streaming="false" Location="Memory">
+					<ShortName>rifle_fire_06.wav</ShortName>
+					<CachePath>SFX/rifle_fire_06_E5C713DC.wem</CachePath>
+				</File>
+				<File Id="863363540" Language="SFX" Streaming="false" Location="Memory">
+					<ShortName>rifle_shell_drop_01.wav</ShortName>
+					<CachePath>SFX/rifle_shell_drop_01_818F3B66.wem</CachePath>
+				</File>
+				<File Id="894115768" Language="SFX" Streaming="false" Location="Memory">
+					<ShortName>pistol_shell_drop_03.wav</ShortName>
+					<CachePath>SFX/pistol_shell_drop_03_818F3B66.wem</CachePath>
+				</File>
+				<File Id="921877818" Language="SFX" Streaming="false" Location="Memory">
+					<ShortName>shotgun_fire_01.wav</ShortName>
+					<CachePath>SFX/shotgun_fire_01_1C399992.wem</CachePath>
+				</File>
+				<File Id="953602912" Language="SFX" Streaming="false" Location="Memory">
+					<ShortName>shotgun_pump_01.wav</ShortName>
+					<CachePath>SFX/shotgun_pump_01_818F3B66.wem</CachePath>
+				</File>
+				<File Id="992432151" Language="SFX" Streaming="false" Location="Memory">
+					<ShortName>pistol_shell_drop_01.wav</ShortName>
+					<CachePath>SFX/pistol_shell_drop_01_818F3B66.wem</CachePath>
+				</File>
+				<File Id="1011925054" Language="SFX" Streaming="false" Location="Memory">
+					<ShortName>ammo_refill.wav</ShortName>
+					<CachePath>SFX/ammo_refill_818F3B66.wem</CachePath>
+				</File>
+				<File Id="1014963245" Language="SFX" Streaming="false" Location="Memory">
+					<ShortName>bullet_hit.wav</ShortName>
+					<CachePath>SFX/bullet_hit_818F3B66.wem</CachePath>
+				</File>
+				<File Id="1047473308" Language="SFX" Streaming="false" Location="Memory">
+					<ShortName>pistol_reload_start.wav</ShortName>
+					<CachePath>SFX/pistol_reload_start_818F3B66.wem</CachePath>
+				</File>
+				<File Id="1053151395" Language="SFX" Streaming="false" Location="Memory">
+					<ShortName>shotgun_shell_drop_01.wav</ShortName>
+					<CachePath>SFX/shotgun_shell_drop_01_818F3B66.wem</CachePath>
+				</File>
+			</Media>
+			<Events>
+				<Event Id="2304419907" Name="Play_Ammo_Refill" DurationType="OneShot" DurationMin="1.0480272" DurationMax="1.0480272">
+					<MediaRefs>
+						<MediaRef Id="1011925054"/>
+					</MediaRefs>
+				</Event>
+				<Event Id="1702949728" Name="Play_Bullet_Hit" DurationType="OneShot" DurationMin="0.09135925" DurationMax="0.09679175">
+					<MediaRefs>
+						<MediaRef Id="1014963245"/>
+					</MediaRefs>
+				</Event>
+				<Event Id="4217296486" Name="Play_Pistol_Fire" DurationType="OneShot" DurationMin="0.85053414" DurationMax="0.95469236">
+					<MediaRefs>
+						<MediaRef Id="243068329"/>
+					</MediaRefs>
+				</Event>
+				<Event Id="4108024339" Name="Play_Pistol_Reload_End" DurationType="OneShot" DurationMin="0.17872286" DurationMax="0.17872286">
+					<MediaRefs>
+						<MediaRef Id="404932537"/>
+					</MediaRefs>
+				</Event>
+				<Event Id="1739984046" Name="Play_Pistol_Reload_Loop" DurationType="Infinite">
+					<MediaRefs>
+						<MediaRef Id="408292553"/>
+					</MediaRefs>
+				</Event>
+				<Event Id="2108151464" Name="Play_Pistol_Reload_Start" DurationType="OneShot" DurationMin="0.43818593" DurationMax="0.43818593">
+					<MediaRefs>
+						<MediaRef Id="1047473308"/>
+					</MediaRefs>
+				</Event>
+				<Event Id="2457262508" Name="Play_Pistol_Shell_Drop" DurationType="OneShot" DurationMin="0.613375" DurationMax="0.6339375">
+					<MediaRefs>
+						<MediaRef Id="37044520"/>
+						<MediaRef Id="894115768"/>
+						<MediaRef Id="992432151"/>
+					</MediaRefs>
+				</Event>
+				<Event Id="1046869819" Name="Play_Rifle_Fire" DurationType="OneShot" DurationMin="0.7658744" DurationMax="0.8114157">
+					<MediaRefs>
+						<MediaRef Id="822239096"/>
+					</MediaRefs>
+				</Event>
+				<Event Id="88021314" Name="Play_Rifle_Reload_End" DurationType="OneShot" DurationMin="0.32846507" DurationMax="0.32846507">
+					<MediaRefs>
+						<MediaRef Id="703469489"/>
+					</MediaRefs>
+				</Event>
+				<Event Id="1634164085" Name="Play_Rifle_Reload_Loop" DurationType="Infinite">
+					<MediaRefs>
+						<MediaRef Id="749296175"/>
+					</MediaRefs>
+				</Event>
+				<Event Id="3571683425" Name="Play_Rifle_Reload_Start" DurationType="OneShot" DurationMin="0.5753398" DurationMax="0.5753398">
+					<MediaRefs>
+						<MediaRef Id="238735749"/>
+					</MediaRefs>
+				</Event>
+				<Event Id="1165752765" Name="Play_Rifle_Shell_Drop" DurationType="OneShot" DurationMin="0.99080837" DurationMax="1.0497249">
+					<MediaRefs>
+						<MediaRef Id="332431932"/>
+						<MediaRef Id="708898863"/>
+						<MediaRef Id="863363540"/>
+					</MediaRefs>
+				</Event>
+				<Event Id="2682934687" Name="Play_Shotgun_Fire" DurationType="OneShot" DurationMin="0.9837087" DurationMax="1.0422031">
+					<MediaRefs>
+						<MediaRef Id="921877818"/>
+					</MediaRefs>
+				</Event>
+				<Event Id="1274675397" Name="Play_Shotgun_Pump" DurationType="OneShot" DurationMin="0.4604535" DurationMax="0.4604535">
+					<MediaRefs>
+						<MediaRef Id="953602912"/>
+					</MediaRefs>
+				</Event>
+				<Event Id="1248355840" Name="Play_Shotgun_Reload" DurationType="OneShot" DurationMin="0.4079773" DurationMax="0.43223694">
+					<MediaRefs>
+						<MediaRef Id="314365252"/>
+					</MediaRefs>
+				</Event>
+				<Event Id="3180451969" Name="Play_Shotgun_Shell_Drop" DurationType="OneShot" DurationMin="0.81925917" DurationMax="0.8679749">
+					<MediaRefs>
+						<MediaRef Id="1053151395"/>
+					</MediaRefs>
+				</Event>
+				<Event Id="1005210441" Name="Play_Weapon_Switch" DurationType="OneShot" DurationMin="0.7619955" DurationMax="0.7619955">
+					<MediaRefs>
+						<MediaRef Id="344857515"/>
+					</MediaRefs>
+				</Event>
+			</Events>
+			<GameParameters>
+				<GameParameter Id="3413208695" Name="ShotgunPumpPitch"/>
+				<GameParameter Id="3901416816" Name="ShotgunReloadPitch"/>
+			</GameParameters>
+		</SoundBank>
+	</SoundBanks>
+	<FileHash>{6A251DE3-793B-2420-B3F5-2F0B3E6B440F}</FileHash>
+</SoundBanksInfo>

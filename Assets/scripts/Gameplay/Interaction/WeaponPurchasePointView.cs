@@ -3,6 +3,7 @@ namespace ZombieDoomsday.Gameplay.Interaction
 {
     using UnityEngine;
     using ZombieDoomsday.Gameplay.Economy;
+    using ZombieDoomsday.Gameplay.Weapons;
 
     /// <summary>
     /// Scene view of a weapon purchase point: maps offer states to structured prompts and
@@ -12,11 +13,15 @@ namespace ZombieDoomsday.Gameplay.Interaction
     /// </summary>
     public sealed class WeaponPurchasePointView : InteractableBehaviour
     {
+        [SerializeField] private WeaponConfigAsset weaponConfig;
+        [SerializeField] private bool refillOnly;
         [SerializeField] private SpriteRenderer spriteRenderer;
         [SerializeField] private Color placeholderColor = new Color(0.9f, 0.7f, 0.2f, 1f);
         [SerializeField] private Vector2 placeholderSize = new Vector2(1.2f, 1.2f);
 
         private WeaponPurchasePointLogic logic;
+        public WeaponConfigAsset WeaponConfig => weaponConfig;
+        public override string OfferLabel => logic?.OfferLabel ?? string.Empty;
 
         public void BindLogic(WeaponPurchasePointLogic value)
         {
@@ -35,7 +40,7 @@ namespace ZombieDoomsday.Gameplay.Interaction
 
         public override InteractionPrompt GetPrompt()
         {
-            if (logic == null)
+            if (logic == null || (refillOnly && !logic.OwnsWeapon))
             {
                 return default;
             }
@@ -59,7 +64,7 @@ namespace ZombieDoomsday.Gameplay.Interaction
 
         public override TransactionOutcome Interact(string operationId)
         {
-            if (logic == null)
+            if (logic == null || (refillOnly && !logic.OwnsWeapon))
             {
                 return new TransactionOutcome(TransactionResult.RefusedCondition, "not_bound", 0);
             }

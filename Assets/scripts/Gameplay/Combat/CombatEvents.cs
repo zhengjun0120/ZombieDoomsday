@@ -56,6 +56,83 @@ namespace ZombieDoomsday.Gameplay.Combat
         }
     }
 
+    /// <summary>Published once whenever a weapon actually fired a shot.</summary>
+    public readonly struct WeaponFired
+    {
+        public readonly string WeaponId;
+        public readonly string DisplayName;
+        /// <summary>Fire interval after stat modifiers, used to line up the pump action with the cooldown.</summary>
+        public readonly float FireInterval;
+        public WeaponFired(string weaponId, string displayName, float fireInterval = 0f)
+        {
+            WeaponId = weaponId ?? string.Empty;
+            DisplayName = displayName ?? string.Empty;
+            FireInterval = fireInterval;
+        }
+    }
+
+    /// <summary>Published once for every shell inserted into the magazine during a shell-by-shell reload.</summary>
+    public readonly struct WeaponShellLoaded
+    {
+        public readonly string WeaponId;
+        public readonly string DisplayName;
+        public readonly int AmmoInMagazine;
+        public readonly bool ReloadContinues;
+        /// <summary>Time one shell takes to load after reload-speed modifiers (0 for magazine reloads).</summary>
+        public readonly float ShellSeconds;
+        public WeaponShellLoaded(string weaponId, string displayName, int ammoInMagazine, bool reloadContinues, float shellSeconds = 0f)
+        {
+            WeaponId = weaponId ?? string.Empty;
+            DisplayName = displayName ?? string.Empty;
+            AmmoInMagazine = ammoInMagazine;
+            ReloadContinues = reloadContinues;
+            ShellSeconds = shellSeconds;
+        }
+    }
+
+    /// <summary>Published once when a reload starts (not when it completes or is cancelled).</summary>
+    public readonly struct WeaponReloadStarted
+    {
+        public readonly string WeaponId;
+        public readonly string DisplayName;
+        /// <summary>Time one shell takes to load after reload-speed modifiers (0 for magazine reloads).</summary>
+        public readonly float ShellSeconds;
+        public WeaponReloadStarted(string weaponId, string displayName, float shellSeconds = 0f)
+        {
+            WeaponId = weaponId ?? string.Empty;
+            DisplayName = displayName ?? string.Empty;
+            ShellSeconds = shellSeconds;
+        }
+    }
+
+    /// <summary>Published once shortly before a reload finishes so the end cue can land on time.</summary>
+    public readonly struct WeaponReloadEnding
+    {
+        public readonly string WeaponId;
+        public readonly string DisplayName;
+        public readonly float RemainingSeconds;
+        public WeaponReloadEnding(string weaponId, string displayName, float remainingSeconds)
+        {
+            WeaponId = weaponId ?? string.Empty;
+            DisplayName = displayName ?? string.Empty;
+            RemainingSeconds = remainingSeconds;
+        }
+    }
+
+    /// <summary>Published once when a started reload ends; Completed is true only for a normal finish.</summary>
+    public readonly struct WeaponReloadEnded
+    {
+        public readonly string WeaponId;
+        public readonly string DisplayName;
+        public readonly bool Completed;
+        public WeaponReloadEnded(string weaponId, string displayName, bool completed)
+        {
+            WeaponId = weaponId ?? string.Empty;
+            DisplayName = displayName ?? string.Empty;
+            Completed = completed;
+        }
+    }
+
     /// <summary>Published once whenever score/gold actually changed (reward or spend).</summary>
     public readonly struct WalletChanged
     {

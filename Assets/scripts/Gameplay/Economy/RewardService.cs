@@ -18,7 +18,7 @@ namespace ZombieDoomsday.Gameplay.Economy
     }
 
     /// <summary>
-    /// Single entry for every reward (zombie kills, board repair). A reward key can be
+    /// Hit rewards are per damage event. A kill or board repair reward key can be
     /// granted exactly once per session, which makes double settlement impossible even if
     /// callers retry. Kill rewards carry independently configured score and gold (zombie
     /// config panel); callers that only pass score keep the equal score+gold rule.
@@ -32,6 +32,11 @@ namespace ZombieDoomsday.Gameplay.Economy
         {
             this.wallet = wallet;
         }
+
+        public const int HitReward = 10;
+
+        // Only a live target applying damage raises a hit. Avoid retaining a key per bullet.
+        public void GrantHit() => wallet.Grant(HitReward);
 
         public int GrantedCount => grantedKeys.Count;
 
