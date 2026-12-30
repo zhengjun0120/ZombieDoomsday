@@ -40,7 +40,7 @@ In Memory Audio	ID	Name	Audio source file		Wwise Object Path	Notes	Data Size
 	953602912	shotgun_pump_01	D:\unity\audiokinetic\ZombieDoomsdayWwise\.cache\Windows\SFX\shotgun_pump_01_818F3B66.wem		\Actor-Mixer Hierarchy\Default Work Unit\Shotgun_Pump\shotgun_pump_01		81320
 	992432151	pistol_shell_drop_01	D:\unity\audiokinetic\ZombieDoomsdayWwise\.cache\Windows\SFX\pistol_shell_drop_01_818F3B66.wem		\Actor-Mixer Hierarchy\Default Work Unit\Pistol_Shell_Drop\pistol_shell_drop_01		117864
 	1011925054	ammo_refill	D:\unity\audiokinetic\ZombieDoomsdayWwise\.cache\Windows\SFX\ammo_refill_818F3B66.wem		\Actor-Mixer Hierarchy\Default Work Unit\Ammo_Refill\ammo_refill		184968
-	1014963245	bullet_hit	D:\unity\audiokinetic\ZombieDoomsdayWwise\.cache\Windows\SFX\bullet_hit_818F3B66.wem		\Actor-Mixer Hierarchy\Default Work Unit\Bullet_Hit\bullet_hit		16684
+	1014963245	bullet_hit	D:\unity\audiokinetic\ZombieDoomsdayWwise\.cache\Windows\SFX\bullet_hit_A348B618.wem		\Actor-Mixer Hierarchy\Default Work Unit\Bullet_Hit\bullet_hit		14516
 	1047473308	pistol_reload_start	D:\unity\audiokinetic\ZombieDoomsdayWwise\.cache\Windows\SFX\pistol_reload_start_818F3B66.wem		\Actor-Mixer Hierarchy\Default Work Unit\Pistol_Reload_Start\pistol_reload_start		77392
 	1053151395	shotgun_shell_drop_01	D:\unity\audiokinetic\ZombieDoomsdayWwise\.cache\Windows\SFX\shotgun_shell_drop_01_818F3B66.wem		\Actor-Mixer Hierarchy\Default Work Unit\Shotgun_Shell_Drop\shotgun_shell_drop_01		148848
 

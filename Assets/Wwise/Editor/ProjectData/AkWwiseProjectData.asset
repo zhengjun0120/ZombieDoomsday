@@ -407,8 +407,8 @@ MonoBehaviour:
         guid: 7eb6bdc15ffef045901554d86cb343b3
       Path: Events\Default Work Unit\Play_Bullet_Hit
       maxAttenuation: 0
-      maxDuration: 0.09679175
-      minDuration: 0.09135925
+      maxDuration: 0.08413676
+      minDuration: 0.079414524
     - name: Play_Pistol_Fire
       guid: d38826663296ed4c844a87462a638222
       id: 4217296486
@@ -710,8 +710,36 @@ MonoBehaviour:
     ParentPath: Game Parameters\Default Work Unit
     guid: 34bd5541b4d10647885136b10db7bfcd
     GuidInternal: 
-    m_lastTime: -8584031588874758775
-    List: []
+    m_lastTime: -8584029747327233817
+    List:
+    - name: ShotgunPumpPitch
+      guid: dfc986bc128328459f22211371fa349f
+      id: 3413208695
+      PathAndIcons:
+      - ElementName: Game Parameters
+        ObjectType: 5
+        guid: 00000000000000000000000000000000
+      - ElementName: Default Work Unit
+        ObjectType: 12
+        guid: 34bd5541b4d10647885136b10db7bfcd
+      - ElementName: ShotgunPumpPitch
+        ObjectType: 13
+        guid: dfc986bc128328459f22211371fa349f
+      Path: Game Parameters\Default Work Unit\ShotgunPumpPitch
+    - name: ShotgunReloadPitch
+      guid: 0143dd6dc8d96e4da1d3b666d5a2a014
+      id: 3901416816
+      PathAndIcons:
+      - ElementName: Game Parameters
+        ObjectType: 5
+        guid: 00000000000000000000000000000000
+      - ElementName: Default Work Unit
+        ObjectType: 12
+        guid: 34bd5541b4d10647885136b10db7bfcd
+      - ElementName: ShotgunReloadPitch
+        ObjectType: 13
+        guid: 0143dd6dc8d96e4da1d3b666d5a2a014
+      Path: Game Parameters\Default Work Unit\ShotgunReloadPitch
   - PhysicalPath: Game Parameters\Factory Motion.wwu
     PathAndIcons:
     - ElementName: Game Parameters

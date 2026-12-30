@@ -168,7 +168,7 @@
 				</AcousticTexture>
 			</AcousticTextures>
 		</SoundBank>
-		<SoundBank Id="3161908922" Type="User" Language="SFX" Hash="{DE045CC7-ECE9-4EB7-4F4B-B3679271B1F9}">
+		<SoundBank Id="3161908922" Type="User" Language="SFX" Hash="{1358CF09-D945-D95E-F86E-FF987FD9610B}">
 			<ShortName>Main</ShortName>
 			<Path>Main.bnk</Path>
 			<Media>
@@ -246,7 +246,7 @@
 				</File>
 				<File Id="1014963245" Language="SFX" Streaming="false" Location="Memory">
 					<ShortName>bullet_hit.wav</ShortName>
-					<CachePath>SFX/bullet_hit_818F3B66.wem</CachePath>
+					<CachePath>SFX/bullet_hit_A348B618.wem</CachePath>
 				</File>
 				<File Id="1047473308" Language="SFX" Streaming="false" Location="Memory">
 					<ShortName>pistol_reload_start.wav</ShortName>
@@ -263,7 +263,7 @@
 						<MediaRef Id="1011925054"/>
 					</MediaRefs>
 				</Event>
-				<Event Id="1702949728" Name="Play_Bullet_Hit" DurationType="OneShot" DurationMin="0.09135925" DurationMax="0.09679175">
+				<Event Id="1702949728" Name="Play_Bullet_Hit" DurationType="OneShot" DurationMin="0.079414524" DurationMax="0.08413676">
 					<MediaRefs>
 						<MediaRef Id="1014963245"/>
 					</MediaRefs>
@@ -354,5 +354,5 @@
 			</GameParameters>
 		</SoundBank>
 	</SoundBanks>
-	<FileHash>{6A251DE3-793B-2420-B3F5-2F0B3E6B440F}</FileHash>
+	<FileHash>{127AED2B-F2B2-4A82-605A-DB2B0ABEDF9F}</FileHash>
 </SoundBanksInfo>
