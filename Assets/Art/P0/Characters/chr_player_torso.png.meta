@@ -101,9 +101,9 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 0
-        y: 128
-        width: 24
-        height: 32
+        y: 288
+        width: 56
+        height: 72
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -121,10 +121,10 @@ TextureImporter:
       name: torso_d0_f1
       rect:
         serializedVersion: 2
-        x: 24
-        y: 128
-        width: 24
-        height: 32
+        x: 56
+        y: 288
+        width: 56
+        height: 72
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -142,10 +142,10 @@ TextureImporter:
       name: torso_d0_f2
       rect:
         serializedVersion: 2
-        x: 48
-        y: 128
-        width: 24
-        height: 32
+        x: 112
+        y: 288
+        width: 56
+        height: 72
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -163,10 +163,10 @@ TextureImporter:
       name: torso_d0_f3
       rect:
         serializedVersion: 2
-        x: 72
-        y: 128
-        width: 24
-        height: 32
+        x: 168
+        y: 288
+        width: 56
+        height: 72
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -184,10 +184,10 @@ TextureImporter:
       name: torso_d0_f4
       rect:
         serializedVersion: 2
-        x: 96
-        y: 128
-        width: 24
-        height: 32
+        x: 224
+        y: 288
+        width: 56
+        height: 72
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -205,10 +205,10 @@ TextureImporter:
       name: torso_d0_f5
       rect:
         serializedVersion: 2
-        x: 120
-        y: 128
-        width: 24
-        height: 32
+        x: 280
+        y: 288
+        width: 56
+        height: 72
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -227,9 +227,9 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 0
-        y: 96
-        width: 24
-        height: 32
+        y: 216
+        width: 56
+        height: 72
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -247,10 +247,10 @@ TextureImporter:
       name: torso_d1_f1
       rect:
         serializedVersion: 2
-        x: 24
-        y: 96
-        width: 24
-        height: 32
+        x: 56
+        y: 216
+        width: 56
+        height: 72
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -268,10 +268,10 @@ TextureImporter:
       name: torso_d1_f2
       rect:
         serializedVersion: 2
-        x: 48
-        y: 96
-        width: 24
-        height: 32
+        x: 112
+        y: 216
+        width: 56
+        height: 72
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -289,10 +289,10 @@ TextureImporter:
       name: torso_d1_f3
       rect:
         serializedVersion: 2
-        x: 72
-        y: 96
-        width: 24
-        height: 32
+        x: 168
+        y: 216
+        width: 56
+        height: 72
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -310,10 +310,10 @@ TextureImporter:
       name: torso_d1_f4
       rect:
         serializedVersion: 2
-        x: 96
-        y: 96
-        width: 24
-        height: 32
+        x: 224
+        y: 216
+        width: 56
+        height: 72
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -331,10 +331,10 @@ TextureImporter:
       name: torso_d1_f5
       rect:
         serializedVersion: 2
-        x: 120
-        y: 96
-        width: 24
-        height: 32
+        x: 280
+        y: 216
+        width: 56
+        height: 72
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -353,9 +353,9 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 0
-        y: 64
-        width: 24
-        height: 32
+        y: 144
+        width: 56
+        height: 72
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -373,10 +373,10 @@ TextureImporter:
       name: torso_d2_f1
       rect:
         serializedVersion: 2
-        x: 24
-        y: 64
-        width: 24
-        height: 32
+        x: 56
+        y: 144
+        width: 56
+        height: 72
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -394,10 +394,10 @@ TextureImporter:
       name: torso_d2_f2
       rect:
         serializedVersion: 2
-        x: 48
-        y: 64
-        width: 24
-        height: 32
+        x: 112
+        y: 144
+        width: 56
+        height: 72
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -415,10 +415,10 @@ TextureImporter:
       name: torso_d2_f3
       rect:
         serializedVersion: 2
-        x: 72
-        y: 64
-        width: 24
-        height: 32
+        x: 168
+        y: 144
+        width: 56
+        height: 72
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -436,10 +436,10 @@ TextureImporter:
       name: torso_d2_f4
       rect:
         serializedVersion: 2
-        x: 96
-        y: 64
-        width: 24
-        height: 32
+        x: 224
+        y: 144
+        width: 56
+        height: 72
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -457,10 +457,10 @@ TextureImporter:
       name: torso_d2_f5
       rect:
         serializedVersion: 2
-        x: 120
-        y: 64
-        width: 24
-        height: 32
+        x: 280
+        y: 144
+        width: 56
+        height: 72
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -479,9 +479,9 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 0
-        y: 32
-        width: 24
-        height: 32
+        y: 72
+        width: 56
+        height: 72
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -499,10 +499,10 @@ TextureImporter:
       name: torso_d3_f1
       rect:
         serializedVersion: 2
-        x: 24
-        y: 32
-        width: 24
-        height: 32
+        x: 56
+        y: 72
+        width: 56
+        height: 72
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -520,10 +520,10 @@ TextureImporter:
       name: torso_d3_f2
       rect:
         serializedVersion: 2
-        x: 48
-        y: 32
-        width: 24
-        height: 32
+        x: 112
+        y: 72
+        width: 56
+        height: 72
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -541,10 +541,10 @@ TextureImporter:
       name: torso_d3_f3
       rect:
         serializedVersion: 2
-        x: 72
-        y: 32
-        width: 24
-        height: 32
+        x: 168
+        y: 72
+        width: 56
+        height: 72
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -562,10 +562,10 @@ TextureImporter:
       name: torso_d3_f4
       rect:
         serializedVersion: 2
-        x: 96
-        y: 32
-        width: 24
-        height: 32
+        x: 224
+        y: 72
+        width: 56
+        height: 72
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -583,10 +583,10 @@ TextureImporter:
       name: torso_d3_f5
       rect:
         serializedVersion: 2
-        x: 120
-        y: 32
-        width: 24
-        height: 32
+        x: 280
+        y: 72
+        width: 56
+        height: 72
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -606,8 +606,8 @@ TextureImporter:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 24
-        height: 32
+        width: 56
+        height: 72
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -625,10 +625,10 @@ TextureImporter:
       name: torso_d4_f1
       rect:
         serializedVersion: 2
-        x: 24
+        x: 56
         y: 0
-        width: 24
-        height: 32
+        width: 56
+        height: 72
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -646,10 +646,10 @@ TextureImporter:
       name: torso_d4_f2
       rect:
         serializedVersion: 2
-        x: 48
+        x: 112
         y: 0
-        width: 24
-        height: 32
+        width: 56
+        height: 72
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -667,10 +667,10 @@ TextureImporter:
       name: torso_d4_f3
       rect:
         serializedVersion: 2
-        x: 72
+        x: 168
         y: 0
-        width: 24
-        height: 32
+        width: 56
+        height: 72
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -688,10 +688,10 @@ TextureImporter:
       name: torso_d4_f4
       rect:
         serializedVersion: 2
-        x: 96
+        x: 224
         y: 0
-        width: 24
-        height: 32
+        width: 56
+        height: 72
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -709,10 +709,10 @@ TextureImporter:
       name: torso_d4_f5
       rect:
         serializedVersion: 2
-        x: 120
+        x: 280
         y: 0
-        width: 24
-        height: 32
+        width: 56
+        height: 72
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}

@@ -1,8 +1,9 @@
-"""Layered survivors and infected. Each frame starts on an empty 24x32 cell."""
+"""Layered survivors and infected. Separate native grids for the survivor and infected."""
+from pathlib import Path
 from PIL import Image, ImageDraw
 from ink import setup, save
 
-from whale import heroine, legacy
+from whale import heroine, legacy, WIDTH, HEIGHT
 
 ink, steel, boots, white, smoke = "100e1c 333749 4a2a2a e6e4c7 788296".split()
 brown, copper, red = "492535 8c4033 981d34".split()
@@ -162,19 +163,45 @@ legacy()
 for kind in ["player","normal","mutant"]:
     for layer in (["legs","torso"] if kind=="player" else ["walk","attack"]):
         n = 3 if layer=="attack" else 6
-        sheet = setup(24*n,160)
+        size = (WIDTH, HEIGHT) if kind == "player" else (24, 32)
+        w, h = size
+        sheet = setup(w*n,h*5)
         for direction in range(5):
             for index in range(n):
                 frame = fighter(kind,direction,index,layer=="attack",layer=="legs")
-                sheet.paste(frame, (24*index,32*direction))
+                assert frame.size == size
+                if kind == "player":
+                    x0,y0,x1,y1 = frame.getbbox()
+                    if min(x0,y0,w-x1,h-y1) < 1:
+                        raise ValueError(f"Clipped {layer}, direction {direction}, frame {index}")
+                sheet.paste(frame, (w*index,h*direction))
         save(("chr_" if kind=="player" else "zmb_")+kind+"_"+layer,3,32)
 
-# Contact sheet showing poses with both layers visible.
-board = Image.new("RGB",(24*5,32*3),"#465065")
+# Contact sheet. Only the preview doubles the infected to match world scale.
+board = Image.new("RGB",(WIDTH*5,HEIGHT*3),"#464e60")
 for j, kind in enumerate(("player","normal","mutant")):
     for i in range(5):
         for lower in ([True,False] if j==0 else [False]):
             frame = fighter(kind,i,0,False,lower)
-            board.paste(frame,(i*24,j*32),frame)
-from pathlib import Path
-board.resize((720,576),Image.Resampling.NEAREST).save(Path(__file__).resolve().parents[2]/"Builds/PixelArt/roster_preview.png")
+            if j:
+                frame = frame.resize((48,64),Image.Resampling.NEAREST)
+            board.paste(frame,(i*WIDTH+(WIDTH-frame.width)//2,j*HEIGHT+HEIGHT-frame.height),frame)
+board.resize((WIDTH*20,HEIGHT*12),Image.Resampling.NEAREST).save(Path(__file__).resolve().parents[2]/"Builds/PixelArt/roster_preview.png")
+
+# Six native frames in Unity row order reversed for a front-first preview.
+frames = []
+for f in range(6):
+    board = Image.new("RGB",(316,92),"#171d33")
+    draw = ImageDraw.Draw(board)
+    for i,d in enumerate((4,3,2,1,0)):
+        x = i*62+6
+        draw.rectangle((x,6,x+55,85),"#303b56")
+        draw.rectangle((x,63,x+55,85),"#35415c")
+        draw.ellipse((x+10,76,x+46,82),"#202743")
+        for lower in (True,False):
+            layer = heroine(d,f,lower)
+            board.paste(layer,(x,10),layer)
+    frames.append(board.resize((948,276),Image.Resampling.NEAREST))
+dest = Path(__file__).resolve().parents[2]/"Builds/PixelArt"
+frames[0].save(dest/"whale_walk.gif",save_all=True,append_images=frames[1:],
+               duration=100,loop=0,optimize=False)
