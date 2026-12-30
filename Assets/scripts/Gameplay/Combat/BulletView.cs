@@ -140,6 +140,10 @@ namespace ZombieDoomsday.Gameplay.Combat
             if (other == null || other.GetComponent<BulletView>() != null || other.GetComponent<PlayerView>() != null)
                 return true;
 
+            // Player-only air walls at hatch exits never stop bullets.
+            if (other.gameObject.layer == HatchExitBarrier.BarrierLayer)
+                return true;
+
             // Trigger volumes (boss spawn zone, pickups, bullet bodies...) are gameplay
             // markers, not obstacles: shots only stop on solid world geometry, zombies,
             // closed doors and standing boards.
