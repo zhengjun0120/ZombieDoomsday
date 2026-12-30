@@ -174,12 +174,26 @@ namespace ZombieDoomsday.Gameplay.Combat
             return tiles;
         }
 
+        /// <summary>
+        /// World cell center mapped into a tilemap's own cell space. A wall layer may be
+        /// offset from the Grid (the hand-painted H2F walls sit at (0.05,-1.83)), so
+        /// sampling the tilemap with raw world cell coordinates would block cells ~2 rows
+        /// above the wall the player actually sees and collides with.
+        /// </summary>
+        private static Vector3Int WorldCellToMapCell(Tilemap map, int worldX, int worldY)
+        {
+            Vector3 center = new Vector3(worldX + 0.5f, worldY + 0.5f, 0f);
+            Vector3Int cell = map.WorldToCell(center);
+            cell.z = 0;
+            return cell;
+        }
+
         public bool HasFloor(int worldX, int worldY)
         {
-            var pos = new Vector3Int(worldX, worldY, 0);
             for (int i = 0; i < floorMaps.Length; i++)
             {
-                if (floorMaps[i] != null && floorMaps[i].HasTile(pos))
+                Tilemap map = floorMaps[i];
+                if (map != null && map.HasTile(WorldCellToMapCell(map, worldX, worldY)))
                 {
                     return true;
                 }
@@ -199,11 +213,16 @@ namespace ZombieDoomsday.Gameplay.Combat
                 return true;
             }
 
-            var pos = new Vector3Int(worldX, worldY, 0);
             for (int i = 0; i < wallMaps.Length; i++)
             {
                 Tilemap map = wallMaps[i];
-                if (map == null || !map.HasTile(pos))
+                if (map == null)
+                {
+                    continue;
+                }
+
+                Vector3Int pos = WorldCellToMapCell(map, worldX, worldY);
+                if (!map.HasTile(pos))
                 {
                     continue;
                 }

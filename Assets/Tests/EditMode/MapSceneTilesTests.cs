@@ -103,5 +103,20 @@ namespace ZombieDoomsday.EditModeTests
             Assert.IsFalse(tiles.IsOpenFloor(1, 0), "floor under a wall tile is not open floor");
             Assert.IsTrue(tiles.IsOpenFloor(0, 0));
         }
+
+        [Test]
+        public void HasWall_WallLayerOffsetFromGrid_SamplesInWallCellSpace()
+        {
+            MakeLayer("Floor", 0, 0, 1, 0, 2, 0, 0, 1, 1, 1, 2, 1, 0, 2, 1, 2, 2, 2);
+            Tilemap walls = MakeLayer("Walls", 1, 2);
+            walls.transform.localPosition = new Vector3(0f, -1f, 0f);
+
+            MapSceneTiles tiles = MapSceneTiles.Capture();
+
+            Assert.IsTrue(tiles.HasWall(1, 1), "wall painted at cell (1,2) shifted down 1 blocks world cell (1,1)");
+            Assert.IsFalse(tiles.HasWall(1, 2), "world cell (1,2) is not covered by the shifted wall layer");
+            Assert.IsTrue(tiles.HasFloor(1, 1));
+            Assert.IsFalse(tiles.IsOpenFloor(1, 1));
+        }
     }
 }
