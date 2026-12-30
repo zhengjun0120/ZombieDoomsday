@@ -509,7 +509,8 @@ namespace ZombieDoomsday.Gameplay.Combat
                         weapon.Definition.WeaponId,
                         weapon.Definition.DisplayName,
                         weapon.AmmoInMagazine,
-                        weapon.IsReloading));
+                        weapon.IsReloading,
+                        ShellSeconds(weapon)));
                 }
 
                 if (wasReloading && !weapon.IsReloading && reloadActive)
@@ -544,7 +545,7 @@ namespace ZombieDoomsday.Gameplay.Combat
                     if (outcome == FireOutcome.Fired)
                     {
                         FireWeapon(weapon, input.AimWorld);
-                        bus.Publish(new WeaponFired(weapon.Definition.WeaponId, weapon.Definition.DisplayName));
+                        bus.Publish(new WeaponFired(weapon.Definition.WeaponId, weapon.Definition.DisplayName, weapon.FireInterval));
                     }
                 }
 
@@ -614,7 +615,19 @@ namespace ZombieDoomsday.Gameplay.Combat
             reloadEndCuePublished = false;
             reloadWeaponId = weapon.Definition.WeaponId;
             reloadWeaponName = weapon.Definition.DisplayName;
-            bus.Publish(new WeaponReloadStarted(reloadWeaponId, reloadWeaponName));
+            bus.Publish(new WeaponReloadStarted(reloadWeaponId, reloadWeaponName, ShellSeconds(weapon)));
+        }
+
+        /// <summary>Per-shell reload time after reload-speed modifiers; 0 for magazine reloads.</summary>
+        private static float ShellSeconds(WeaponRuntime weapon)
+        {
+            if (weapon == null || !weapon.Definition.ShellByShellReload)
+            {
+                return 0f;
+            }
+
+            int magazine = weapon.Definition.MagazineSize;
+            return magazine > 0 ? weapon.ReloadSeconds / magazine : 0f;
         }
 
         private void FinishReload(bool completed)

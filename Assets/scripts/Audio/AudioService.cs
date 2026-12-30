@@ -15,7 +15,16 @@ namespace ZombieDoomsday.Audio
     public sealed class AudioService : IDisposable
     {
         private const string SoundBankName = "Main";
-        private const float ShotgunPumpDelaySeconds = 0.32f;
+        // Shotgun timing: the pump sample is 0.4605s and the base fire interval is 0.6667s,
+        // so the pump starts 0.206s after the shot and finishes right as the cooldown ends.
+        private const float ShotgunPumpSeconds = 0.4604535f;
+        private const float ShotgunBaseFireInterval = 0.6666667f;
+        private const float ShotgunShellDropDelay = 0.65f;
+        private const float ShotgunReloadSoundSeconds = 0.4199f;
+        // Wwise Sound "Pitch" RTPCs (cents): 0 = normal speed, +1200 = 2x speed.
+        private const string ShotgunPumpPitchRtpc = "ShotgunPumpPitch";
+        private const string ShotgunReloadPitchRtpc = "ShotgunReloadPitch";
+
         private readonly IEventBus bus;
         private readonly GameObject host;
         private readonly List<EventSubscription> subscriptions = new List<EventSubscription>();
@@ -23,6 +32,7 @@ namespace ZombieDoomsday.Audio
         private bool bankRequested;
         private uint reloadLoopPlayingId;
         private uint reloadEndPlayingId;
+        private uint shotgunReloadPlayingId;
 
         public AudioService(IEventBus bus, GameObject host)
         {
@@ -55,7 +65,30 @@ namespace ZombieDoomsday.Audio
             else if (IsShotgun(evt.WeaponId, evt.DisplayName))
             {
                 Post("Play_Shotgun_Fire");
-                PostDelayed("Play_Shotgun_Pump", ShotgunPumpDelaySeconds);
+
+                float interval = evt.FireInterval > 0f ? evt.FireInterval : ShotgunBaseFireInterval;
+                float pumpStart;
+                float pumpRate;
+                if (interval >= ShotgunPumpSeconds)
+                {
+                    pumpStart = interval - ShotgunPumpSeconds;
+                    pumpRate = 1f;
+                }
+                else
+                {
+                    // Fire-rate buffs can shorten the cooldown below the pump sample length:
+                    // start the pump at once and speed it up so it still finishes with the cooldown.
+                    pumpStart = 0f;
+                    pumpRate = ShotgunPumpSeconds / interval;
+                }
+
+                PostDelayedWithRate("Play_Shotgun_Pump", pumpStart, ShotgunPumpPitchRtpc, RateToPitchCents(pumpRate));
+
+                // The spent hull drops 0.65s after firing (just before the 0.667s cooldown
+                // ends); keep it pinned to the same point of the pump when the pump is sped up.
+                float shellDropInPump = ShotgunShellDropDelay - (ShotgunBaseFireInterval - ShotgunPumpSeconds);
+                float shellDropDelay = pumpStart + shellDropInPump / pumpRate;
+                PostDelayed("Play_Shotgun_Shell_Drop", shellDropDelay);
             }
         }
 
@@ -63,8 +96,9 @@ namespace ZombieDoomsday.Audio
         {
             if (IsShotgun(evt.WeaponId, evt.DisplayName) && evt.ReloadContinues)
             {
-                // One insert sound per shell; the next shell starts loading right away.
-                Post("Play_Shotgun_Reload");
+                // One insert sound per shell; the sound is rate-matched to end exactly
+                // when the next shell is seated.
+                PostShotgunReload(evt.ShellSeconds);
             }
         }
 
@@ -83,8 +117,49 @@ namespace ZombieDoomsday.Audio
             }
             else if (IsShotgun(evt.WeaponId, evt.DisplayName))
             {
-                Post("Play_Shotgun_Reload");
+                PostShotgunReload(evt.ShellSeconds);
             }
+        }
+
+        private void PostShotgunReload(float shellSeconds)
+        {
+            float rate = 1f;
+            if (shellSeconds > 0.0001f)
+            {
+                rate = ShotgunReloadSoundSeconds / shellSeconds;
+                if (rate < 0.1f)
+                {
+                    rate = 0.1f;
+                }
+                else if (rate > 4f)
+                {
+                    rate = 4f;
+                }
+            }
+
+            ApplyRtpc(ShotgunReloadPitchRtpc, RateToPitchCents(rate));
+            shotgunReloadPlayingId = Post("Play_Shotgun_Reload");
+        }
+
+        /// <summary>Converts a playback-speed multiplier into Wwise Pitch cents (1x = 0, 2x = 1200).</summary>
+        private static float RateToPitchCents(float rate)
+        {
+            if (rate <= 0f || Math.Abs(rate - 1f) < 0.0001f)
+            {
+                return 0f;
+            }
+
+            float cents = (float)(Math.Log(rate) / Math.Log(2.0)) * 1200f;
+            if (cents < -2400f)
+            {
+                cents = -2400f;
+            }
+            else if (cents > 2400f)
+            {
+                cents = 2400f;
+            }
+
+            return cents;
         }
 
         private void OnWeaponReloadEnding(WeaponReloadEnding evt)
@@ -106,7 +181,17 @@ namespace ZombieDoomsday.Audio
             StopReloadLoop(60);
             if (IsShotgun(evt.WeaponId, evt.DisplayName))
             {
-                Post("Play_Shotgun_Shell_Drop");
+                if (!evt.Completed)
+                {
+                    // Firing interrupts the shell reload; cut the half-played insert sound
+                    // so it does not bleed into the shot.
+                    StopShotgunReload(30);
+                }
+                else
+                {
+                    shotgunReloadPlayingId = 0;
+                }
+
                 return;
             }
 
@@ -120,6 +205,24 @@ namespace ZombieDoomsday.Audio
         {
             StopReloadLoop(fadeMs);
             StopReloadEnd(fadeMs);
+            StopShotgunReload(fadeMs);
+        }
+
+        private void StopShotgunReload(int fadeMs)
+        {
+            if (shotgunReloadPlayingId != 0 && AkSoundEngine.IsInitialized())
+            {
+                if (fadeMs > 0)
+                {
+                    AkSoundEngine.StopPlayingID(shotgunReloadPlayingId, fadeMs);
+                }
+                else
+                {
+                    AkSoundEngine.StopPlayingID(shotgunReloadPlayingId);
+                }
+            }
+
+            shotgunReloadPlayingId = 0;
         }
 
         private void StopReloadEnd(int fadeMs)
@@ -183,13 +286,28 @@ namespace ZombieDoomsday.Audio
                 return 0;
             }
 
+            EnsureBankLoaded();
+            return AkSoundEngine.PostEvent(wwiseEvent, host);
+        }
+
+        private void EnsureBankLoaded()
+        {
             if (!bankRequested)
             {
                 bankRequested = true;
                 AkBankManager.LoadBank(SoundBankName, false, false);
             }
+        }
 
-            return AkSoundEngine.PostEvent(wwiseEvent, host);
+        private void ApplyRtpc(string rtpcName, float value)
+        {
+            if (!AkSoundEngine.IsInitialized())
+            {
+                return;
+            }
+
+            EnsureBankLoaded();
+            AkSoundEngine.SetRTPCValue(rtpcName, value, host);
         }
 
         private void PostDelayed(string wwiseEvent, float delaySeconds)
@@ -197,6 +315,14 @@ namespace ZombieDoomsday.Audio
             if (delayRunner != null)
             {
                 delayRunner.PostAfter(delaySeconds, wwiseEvent, host);
+            }
+        }
+
+        private void PostDelayedWithRate(string wwiseEvent, float delaySeconds, string rtpcName, float rtpcValue)
+        {
+            if (delayRunner != null)
+            {
+                delayRunner.PostAfter(delaySeconds, wwiseEvent, host, rtpcName, rtpcValue);
             }
         }
 

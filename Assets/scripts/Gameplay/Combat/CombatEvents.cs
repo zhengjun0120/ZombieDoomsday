@@ -61,10 +61,13 @@ namespace ZombieDoomsday.Gameplay.Combat
     {
         public readonly string WeaponId;
         public readonly string DisplayName;
-        public WeaponFired(string weaponId, string displayName)
+        /// <summary>Fire interval after stat modifiers, used to line up the pump action with the cooldown.</summary>
+        public readonly float FireInterval;
+        public WeaponFired(string weaponId, string displayName, float fireInterval = 0f)
         {
             WeaponId = weaponId ?? string.Empty;
             DisplayName = displayName ?? string.Empty;
+            FireInterval = fireInterval;
         }
     }
 
@@ -75,12 +78,15 @@ namespace ZombieDoomsday.Gameplay.Combat
         public readonly string DisplayName;
         public readonly int AmmoInMagazine;
         public readonly bool ReloadContinues;
-        public WeaponShellLoaded(string weaponId, string displayName, int ammoInMagazine, bool reloadContinues)
+        /// <summary>Time one shell takes to load after reload-speed modifiers (0 for magazine reloads).</summary>
+        public readonly float ShellSeconds;
+        public WeaponShellLoaded(string weaponId, string displayName, int ammoInMagazine, bool reloadContinues, float shellSeconds = 0f)
         {
             WeaponId = weaponId ?? string.Empty;
             DisplayName = displayName ?? string.Empty;
             AmmoInMagazine = ammoInMagazine;
             ReloadContinues = reloadContinues;
+            ShellSeconds = shellSeconds;
         }
     }
 
@@ -89,10 +95,13 @@ namespace ZombieDoomsday.Gameplay.Combat
     {
         public readonly string WeaponId;
         public readonly string DisplayName;
-        public WeaponReloadStarted(string weaponId, string displayName)
+        /// <summary>Time one shell takes to load after reload-speed modifiers (0 for magazine reloads).</summary>
+        public readonly float ShellSeconds;
+        public WeaponReloadStarted(string weaponId, string displayName, float shellSeconds = 0f)
         {
             WeaponId = weaponId ?? string.Empty;
             DisplayName = displayName ?? string.Empty;
+            ShellSeconds = shellSeconds;
         }
     }
 

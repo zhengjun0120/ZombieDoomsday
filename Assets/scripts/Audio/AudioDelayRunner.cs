@@ -8,15 +8,21 @@ namespace ZombieDoomsday.Audio
     {
         public void PostAfter(float delaySeconds, string wwiseEvent, GameObject target)
         {
+            PostAfter(delaySeconds, wwiseEvent, target, null, 1f);
+        }
+
+        public void PostAfter(float delaySeconds, string wwiseEvent, GameObject target, string rtpcName, float rtpcValue)
+        {
             if (target == null || string.IsNullOrEmpty(wwiseEvent))
             {
                 return;
             }
 
-            StartCoroutine(PostAfterRoutine(delaySeconds, wwiseEvent, target));
+            StartCoroutine(PostAfterRoutine(delaySeconds, wwiseEvent, target, rtpcName, rtpcValue));
         }
 
-        private static IEnumerator PostAfterRoutine(float delaySeconds, string wwiseEvent, GameObject target)
+        private static IEnumerator PostAfterRoutine(
+            float delaySeconds, string wwiseEvent, GameObject target, string rtpcName, float rtpcValue)
         {
             if (delaySeconds > 0f)
             {
@@ -25,6 +31,11 @@ namespace ZombieDoomsday.Audio
 
             if (target != null && AkSoundEngine.IsInitialized())
             {
+                if (!string.IsNullOrEmpty(rtpcName))
+                {
+                    AkSoundEngine.SetRTPCValue(rtpcName, rtpcValue, target);
+                }
+
                 AkSoundEngine.PostEvent(wwiseEvent, target);
             }
         }
