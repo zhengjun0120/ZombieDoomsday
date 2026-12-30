@@ -9,11 +9,76 @@ namespace ZombieDoomsday.PlayModeTests
     using UnityEngine.UI;
     using ZombieDoomsday.Boot;
     using ZombieDoomsday.Gameplay.Combat;
+    using ZombieDoomsday.Gameplay.Interaction;
     using ZombieDoomsday.Gameplay.Weapons;
     using ZombieDoomsday.Gameplay.Zombies;
+    using ZombieDoomsday.Input;
 
     public sealed class CombatPolishTests
     {
+        [UnityTest]
+        public IEnumerator HeldWeapons_StayUprightAndMatchMuzzleInEightDirections()
+        {
+            yield return SceneManager.LoadSceneAsync("Combat");
+            yield return null;
+            var player = Object.FindObjectOfType<PlayerView>();
+            var gun = player.transform.Find("Visual/Weapon").GetComponent<SpriteRenderer>();
+            var configs = Resources.FindObjectsOfTypeAll<WeaponConfigAsset>();
+            foreach (var id in new[] { "weapon.pistol", "weapon.rifle" })
+            {
+                var weapon = configs.First(c => c.ConfigId == id).ToDefinition();
+                player.SetWeaponVisual(id);
+                for (int i = 0; i < 8; i++)
+                {
+                    Vector2 dir = Quaternion.Euler(0f, 0f, i * 45f) * Vector2.right;
+                    player.Tick(0f, InputSnapshot.Empty, player.Position + dir, 0f, true);
+                    if (Mathf.Abs(dir.x) > 0.1f) Assert.AreEqual(dir.x < 0, gun.flipX);
+                    if (id == "weapon.rifle")
+                        Assert.AreEqual(dir.y < -0.35f ? "wpn_rifle_front" : "wpn_rifle", gun.sprite.name);
+
+                    float tip = (gun.sprite.rect.height - gun.sprite.pivot.y) / gun.sprite.pixelsPerUnit;
+                    Vector2 muzzle = gun.transform.TransformPoint(Vector3.up * tip);
+                    Assert.Less(Vector2.Distance(player.Position + dir * weapon.MuzzleOffset, muzzle), 0.001f, id);
+                }
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator ShotThroughClosedHatch_KillsOutsideZombieButLeavesBoardsIntact()
+        {
+            yield return SceneManager.LoadSceneAsync("Combat");
+            yield return null;
+            var run = CombatDirector.Instance;
+            Assert.IsTrue(run.RequestStartNextRound());
+            float deadline = Time.realtimeSinceStartup + 10f;
+            while (run.ActiveZombieCount == 0 && Time.realtimeSinceStartup < deadline) yield return null;
+            var zombie = run.ActiveZombies.First();
+            Assert.IsTrue(zombie.IsTearing);
+            var hatch = Object.FindObjectsOfType<SpawnHatchView>().Single(h => h.HatchId == zombie.HatchId);
+            Vector2 center = hatch.BlockerCollider.bounds.center;
+            Vector2 direction = (zombie.Position - center).normalized;
+            int boards = run.GetHatchBoards(hatch.HatchId);
+            Assert.Greater(boards, 0);
+            var prefab = Resources.FindObjectsOfTypeAll<BulletView>().First(b => !b.gameObject.scene.IsValid());
+            var bullet = Object.Instantiate(prefab);
+            try
+            {
+                bullet.gameObject.SetActive(true);
+                bullet.Launch(center - direction * 2f, direction, 36f, 9999f, 0.8f,
+                    CompositionRoot.Instance.Clock, null);
+                deadline = Time.realtimeSinceStartup + 2f;
+                while (bullet.IsLaunched && Time.realtimeSinceStartup < deadline) yield return null;
+                Assert.IsFalse(bullet.IsLaunched);
+                Assert.AreEqual(1, run.Kills);
+                Assert.AreEqual(boards, run.GetHatchBoards(hatch.HatchId));
+                Assert.IsTrue(hatch.BlockerCollider.enabled);
+            }
+            finally
+            {
+                Object.Destroy(bullet.gameObject);
+            }
+        }
+
         [UnityTest]
         public IEnumerator FastBullets_StopAtThinWallBetweenPhysicsSteps()
         {

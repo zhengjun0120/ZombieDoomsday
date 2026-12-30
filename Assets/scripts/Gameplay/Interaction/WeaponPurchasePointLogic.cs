@@ -16,7 +16,7 @@ namespace ZombieDoomsday.Gameplay.Interaction
 
     /// <summary>
     /// Business logic of one weapon purchase point (pure C#). Not owned -> buy; owned ->
-    /// refill reserve. All gold spending goes through TransactionService and never touches
+    /// refill magazine and reserve. All gold spending goes through TransactionService and never touches
     /// score. Acquired weapons follow FR-03-06 via WeaponInventory.AddOrReplaceCurrent.
     /// </summary>
     public sealed class WeaponPurchasePointLogic
@@ -28,7 +28,8 @@ namespace ZombieDoomsday.Gameplay.Interaction
         private readonly TransactionService transactions;
         private readonly EconomyWallet wallet;
         private readonly Action<WeaponRuntime> onWeaponCreated;
-        private WeaponRuntime ownedWeapon;
+        // The same weapon can also be obtained from a mystery box, or replaced later.
+        private WeaponRuntime OwnedWeapon => inventory.FindById(offer.WeaponId);
 
         public WeaponPurchasePointLogic(
             WeaponDefinition offer,
@@ -51,7 +52,7 @@ namespace ZombieDoomsday.Gameplay.Interaction
         public string OfferLabel => offer.DisplayName ?? string.Empty;
         public int PurchasePrice => purchasePrice;
         public int RefillPrice => refillPrice;
-        public bool OwnsWeapon => ownedWeapon != null;
+        public bool OwnsWeapon => OwnedWeapon != null;
 
         public WeaponOfferState Evaluate()
         {
@@ -62,7 +63,7 @@ namespace ZombieDoomsday.Gameplay.Interaction
                     : WeaponOfferState.BuyInsufficientGold;
             }
 
-            if (ownedWeapon.IsReserveFull)
+            if (OwnedWeapon.IsAmmoFull)
             {
                 return WeaponOfferState.RefillNotNeeded;
             }
@@ -92,7 +93,6 @@ namespace ZombieDoomsday.Gameplay.Interaction
         {
             var runtime = new WeaponRuntime(offer);
             inventory.AddOrReplaceCurrent(runtime);
-            ownedWeapon = runtime;
             if (onWeaponCreated != null)
             {
                 onWeaponCreated(runtime);
@@ -106,12 +106,12 @@ namespace ZombieDoomsday.Gameplay.Interaction
                 return "not_owned";
             }
 
-            return ownedWeapon.IsReserveFull ? "ammo_full" : null;
+            return OwnedWeapon.IsAmmoFull ? "ammo_full" : null;
         }
 
         private void CommitRefill()
         {
-            ownedWeapon.RefillReserve();
+            OwnedWeapon.RefillAllAmmo();
         }
     }
 }

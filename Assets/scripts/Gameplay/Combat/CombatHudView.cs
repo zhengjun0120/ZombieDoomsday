@@ -79,6 +79,7 @@ namespace ZombieDoomsday.Gameplay.Combat
         private float damageTime;
         private float markerTime;
         private bool revived;
+        private Vector2 restingCrosshairSize;
         private bool ownsCursor;
         private bool cursorWasVisible;
         private Color healthy;
@@ -106,6 +107,7 @@ namespace ZombieDoomsday.Gameplay.Combat
             edge.rectTransform.anchorMax = Vector2.one;
             edge.rectTransform.sizeDelta = Vector2.zero;
             edge.transform.SetAsFirstSibling();
+            restingCrosshairSize = crosshair.sizeDelta;
             hitMarker = Overlay("Hit confirmation", "fx_marker", crosshair);
             hitMarker.rectTransform.sizeDelta = new Vector2(60, 60);
         }
@@ -380,6 +382,9 @@ namespace ZombieDoomsday.Gameplay.Combat
                 ownsCursor = true;
             }
             crosshair.position = position;
+            // Resize the reticle only. Hit confirmation keeps its own pixel size.
+            float expansion = 2 * Mathf.RoundToInt(12f * director.MovementSpread01);
+            crosshair.sizeDelta = restingCrosshairSize + Vector2.one * expansion;
         }
 
         private void ReleaseCursor()

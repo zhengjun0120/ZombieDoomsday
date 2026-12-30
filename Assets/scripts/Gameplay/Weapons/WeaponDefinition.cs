@@ -13,6 +13,8 @@ namespace ZombieDoomsday.Gameplay.Weapons
         public readonly float BulletSpeed;
         public readonly float BulletLifetimeSeconds;
         public readonly float MuzzleOffset;
+        public readonly float StandingSpread;
+        public readonly float MovingSpread;
 
         public WeaponDefinition(
             string displayName,
@@ -24,7 +26,9 @@ namespace ZombieDoomsday.Gameplay.Weapons
             float bulletSpeed,
             float bulletLifetimeSeconds,
             float muzzleOffset,
-            string weaponId = null)
+            string weaponId = null,
+            float standingSpread = 0f,
+            float movingSpread = 0f)
         {
             WeaponId = string.IsNullOrEmpty(weaponId) ? (displayName ?? string.Empty) : weaponId;
             DisplayName = displayName;
@@ -36,6 +40,8 @@ namespace ZombieDoomsday.Gameplay.Weapons
             BulletSpeed = bulletSpeed;
             BulletLifetimeSeconds = bulletLifetimeSeconds;
             MuzzleOffset = muzzleOffset;
+            StandingSpread = System.Math.Max(0f, standingSpread);
+            MovingSpread = System.Math.Max(StandingSpread, movingSpread);
         }
     }
 }

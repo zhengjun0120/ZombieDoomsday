@@ -122,6 +122,7 @@ namespace ZombieDoomsday.Gameplay.Combat
         private StatBlock playerStats;
         private PlayerSurvival player;
         private WeaponInventory inventory;
+        private WeaponSpread spread;
         private RoundFlow roundFlow;
 
         private EconomyWallet wallet;
@@ -162,6 +163,7 @@ namespace ZombieDoomsday.Gameplay.Combat
         public int RemainingEnemies => roundFlow?.RemainingEnemies ?? 0;
         public int MagazineSize => inventory?.Current?.MagazineSize ?? 0;
         public bool CanSwapWeapon => inventory != null && inventory.Count > 1;
+        public float MovementSpread01 => spread?.Movement01 ?? 0f;
         public float ReloadProgress => inventory?.Current?.ReloadProgress01 ?? 0f;
         public float RepairProgress => interactionController != null && interactionController.CurrentTarget is SpawnHatchView hatch
             ? hatch.RepairProgress01 : 0f;
@@ -493,6 +495,10 @@ namespace ZombieDoomsday.Gameplay.Combat
                 }
             }
 
+            // Sample movement before firing, including the first frame of a strafe.
+            bool playerMoved = input.Move.sqrMagnitude > 0.0001f;
+            spread.Tick(dt, playerMoved);
+
             // 6. Weapon: cooldown, swap, reload, fire (infinite ammo skips consumption).
             WeaponRuntime weapon = inventory.Current;
             if (weapon != null)
@@ -547,7 +553,6 @@ namespace ZombieDoomsday.Gameplay.Combat
             // 8. Interactions (purchases go through TransactionService; gold only).
             if (interactionController != null && playerView != null)
             {
-                bool playerMoved = input.Move.sqrMagnitude > 0.0001f;
                 TransactionOutcome outcome = interactionController.Tick(
                     playerView.Position, input.InteractPressed, input.InteractHeld, dt, playerMoved);
                 if (outcome.IsSuccess)
@@ -777,6 +782,7 @@ namespace ZombieDoomsday.Gameplay.Combat
             reloadWeaponName = string.Empty;
             playerStats = new StatBlock();
             inventory = new WeaponInventory(2);
+            spread = new WeaponSpread();
             weaponStats = new WeaponStatService(inventory, playerStats);
             upgrades = new WeaponUpgradeRegistry();
             drinks = new DrinkLoadout();
@@ -1494,13 +1500,7 @@ namespace ZombieDoomsday.Gameplay.Combat
                     ShowToast(HudText.ToastInfiniteAmmoDrop);
                     break;
                 case DropKind.AmmoRefill:
-                    if (inventory != null)
-                    {
-                        for (int i = 0; i < inventory.Weapons.Count; i++)
-                        {
-                            inventory.Weapons[i].RefillAllAmmo();
-                        }
-                    }
+                    inventory?.RefillAllAmmo();
 
                     ShowToast(HudText.ToastAmmoRefilled);
                     break;
@@ -1539,7 +1539,10 @@ namespace ZombieDoomsday.Gameplay.Combat
             }
 
             Vector2 muzzle = origin + aimDir * weapon.Definition.MuzzleOffset;
-            SpawnBullet(muzzle, aimDir, weapon);
+            float halfAngle = spread.HalfAngle(weapon.Definition);
+            float deviation = Random.Range(-halfAngle, halfAngle);
+            Vector2 shotDir = Quaternion.Euler(0f, 0f, deviation) * aimDir;
+            SpawnBullet(muzzle, shotDir, weapon);
             bool rifle = weapon.Definition.WeaponId == "weapon.rifle";
             feedback.Fire(muzzle, aimDir, rifle);
             playerView.Kick(rifle);

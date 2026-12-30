@@ -7,7 +7,7 @@
 | `Assets/Art/Menu/ui_menu_bg.png` | 640×360 | 92 | [dusk.py](dusk.py) |
 | `Assets/Art/Menu/ui_logo_zombiedoomsday.png` | 256×80 | 13 | [title.py](title.py) |
 | `Assets/Art/Hud/ui_survivor.png` | 48×48 | 15 | [gear.py](gear.py) |
-| `Assets/Art/Hud/ui_weapons.png` | 64×64 | 10 | [gear.py](gear.py) |
+| `Assets/Art/Hud/ui_weapons.png` | 64×64 | 13 | [gear.py](gear.py) |
 | `Assets/Art/Results/ui_results_bg.png` | 640×360 | 60 | [results.py](results.py) |
 | `Assets/Art/Results/ui_results_title.png` | 224×60 | 11 | [results.py](results.py) |
 | `Assets/Art/Results/ui_icon_stat_round.png` | 32×32 | 5 | [results.py](results.py) |
@@ -21,6 +21,10 @@
 - [fx.py](fx.py) 绘制 `Assets/Art/Combat/Resources/CombatFx/` 中的光迹、火花、烟雾、污迹、阴影、准星提示和屏幕边缘遮罩。光迹原图为 64×7 像素，亮端朝右，运行时按弹头方向旋转。
 
 ![角色方向预览](../../docs/art/combat_roster_preview.png)
+
+手持图用独立的像素网格绘制，沿用图标的枪托、瞄具、护木和弹匣配色。`district.py` 里的侧视图朝右，导出时枪口朝上。手枪的原点距底边 5 像素，MK18 侧视图为 12 像素，朝下时使用枪托缩短的正视图，原点距底边 4 像素。武器层缩放为 0.8 时，枪口离角色中心分别为 0.55 和 0.6 世界单位，与武器配置一致。
+
+![Unity 中的 MK18 八方向持枪效果](../../docs/art/mk18_preview.png)
 
 ## 重新绘制
 
@@ -41,5 +45,5 @@ python -B Tools/PixelArt/fx.py
 ## 导入和检查
 
 - 世界素材沿用 16 PPU。优先复用 [P0 调色板](../../Assets/Art/P0/README.md)，使用 Point 过滤、无压缩，关闭 Mipmap。尽量以整数倍显示，分别检查 720p 与 1080p。
-- 武器图集上半格为手枪，下半格为步枪。Unity 使用左下角原点，两格的矩形分别为 `(0,32,64,32)` 和 `(0,0,64,32)`。
+- 武器图集上半格为手枪，下半格为 MK18。Unity 使用左下角原点，两格的矩形分别为 `(0,32,64,32)` 和 `(0,0,64,32)`。
 - 在主菜单检查标题可读性和场景裁切。进入战斗后检查头像、初始手枪以及购买和切换步枪后的图标。

@@ -30002,6 +30002,7 @@ MonoBehaviour:
   - {fileID: -5758759656041850517, guid: f996159ab891fe044807c6fdca4b931d, type: 3}
   weaponPistol: {fileID: 21300000, guid: 9d71579cb5e92e94bbf54ea507a29f09, type: 3}
   weaponRifle: {fileID: 21300000, guid: 9cdd912331fa125468dc6002cde32a8a, type: 3}
+  weaponRifleFront: {fileID: 21300000, guid: eb28acd962074839b4f0e4d5e10ff937, type: 3}
   weaponShotgun: {fileID: 21300000, guid: a80d4059da4c36e44ad32b2133664bcc, type: 3}
 --- !u!4 &1739094133
 Transform:

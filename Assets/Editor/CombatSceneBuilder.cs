@@ -469,7 +469,7 @@ namespace ZombieDoomsday.EditorTools
             var asset = ScriptableObject.CreateInstance<WeaponConfigAsset>();
             var serialized = new SerializedObject(asset);
             serialized.FindProperty("configId").stringValue = "weapon.rifle";
-            serialized.FindProperty("displayName").stringValue = "步枪";
+            serialized.FindProperty("displayName").stringValue = "MK18";
             serialized.FindProperty("damage").floatValue = 25f;
             serialized.FindProperty("fireInterval").floatValue = 0.12f;
             serialized.FindProperty("reloadSeconds").floatValue = 1.6f;
@@ -478,6 +478,8 @@ namespace ZombieDoomsday.EditorTools
             serialized.FindProperty("bulletSpeed").floatValue = 36f;
             serialized.FindProperty("bulletLifetimeSeconds").floatValue = 0.8f;
             serialized.FindProperty("muzzleOffset").floatValue = 0.6f;
+            serialized.FindProperty("standingSpread").floatValue = 0.35f;
+            serialized.FindProperty("movingSpread").floatValue = 4.5f;
             serialized.FindProperty("purchasePrice").intValue = 500;
             serialized.FindProperty("refillPrice").intValue = 100;
             serialized.ApplyModifiedPropertiesWithoutUndo();

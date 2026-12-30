@@ -82,26 +82,78 @@ for name in ("lobby","storage"):
             line("8a4d33",x+3,y+3,x+7,y+4)
     save("tile_"+name,6,20)
 
-# Weapons point up, with the butt anchored at the bottom edge.
-for kind in ("pistol","rifle","shotgun"):
-    setup(16,16)
-    short = kind=="pistol"
-    y = 6 if short else 2
-    rect(dark,6,y,9,15)
-    rect("56657b",7,y+1,8,14)
-    rect("c3d8da",7,y+1,7,y+4)
-    rect(shadow,6,y+4,9,y+5)
-    if not short:
-        rect(dark,5,6,10,12)
-        rect(mid,6,7,9,11)
-        rect("b46339" if kind=="rifle" else "c29a68",6,6,9,8)
-        line(orange,6,6,6,8)
-        line(edge,6,9,6,11)
-        dot(cream,7,9)
-    else:
-        rect("9ba9b4",7,11,7,13)
-        dot(cream,7,7)
-    save("wpn_"+kind,12,16)
+# Side profiles are authored facing right. Store with the muzzle up for PlayerView.
+# Each row is one pixel high. The bore sits between rows 4 and 5.
+def held_weapon(name, rows):
+    length = len(rows[0])
+    setup(16,length)
+    palette = dict(zip("#ndmshbctlag", (
+        "0a0d1a","182032","303b52","546985","92aec6","e3eddf",
+        "a66641","e9b573","57e3d9","904131","c5743d","fdb95e")))
+    for y,row in enumerate(rows):
+        assert len(row)==length, row
+        for x,ch in enumerate(row):
+            if ch!=".":
+                dot(palette[ch], y+3, length-1-x)
+    save("wpn_"+name,16,16)
+
+held_weapon("rifle", [
+    "..........####..........",
+    "..........#mt#....##....",
+    "#......##.#dt#....#s#.##",
+    "##########mmm###########",
+    "#mssss#mhssmms#hcccc#ms#",
+    "#mndd##ndmnnmd#bnbnb#nd#",
+    "#dm###.##dhddm#cbggc#.##",
+    "#m#.....#gg##dm##aa#....",
+    "##.....#da#.#dm#.##.....",
+    ".......###..#ndm#.......",
+    ".............#dm#.......",
+    "..............##........",
+])
+
+# Looking down the length of the rifle, the butt is tucked under the
+# shoulder. Keep the same 12 pixels ahead of the pivot as the side view.
+held_weapon("rifle_front", [
+    "................",
+    "..####..........",
+    ".##mt#....##....",
+    "##mmd######s####",
+    "#hssmms#hccc#ms#",
+    "#dmnnmd#bnbb#nd#",
+    "#ndhdm#cbggc#.##",
+    ".#gg#dm##aa#....",
+    ".#aa#dm#.##.....",
+    "..###ndm#.......",
+    ".....###........",
+])
+
+held_weapon("pistol", [
+    "................",
+    "................",
+    "......##.....##.",
+    ".....###########",
+    ".....#hssmsshms#",
+    ".....#mdmdmmmdm#",
+    ".....##nddn#####",
+    ".....#ga##.#....",
+    ".....#al###.....",
+    "....#al#........",
+    "....####........",
+])
+
+# Unused shotgun placeholder.
+setup(16,16)
+rect(dark,6,2,9,15)
+rect("56657b",7,3,8,14)
+rect("c3d8da",7,3,7,6)
+rect(dark,5,6,10,12)
+rect(mid,6,7,9,11)
+rect("c29a68",6,6,9,8)
+line(orange,6,6,6,8)
+line(edge,6,9,6,11)
+dot(cream,7,9)
+save("wpn_shotgun",12,16)
 
 # Vending machines use a common steel cabinet, glass and bottle silhouette.
 for name, base, glow, symbol in [

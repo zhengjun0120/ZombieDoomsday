@@ -22,3 +22,5 @@ MonoBehaviour:
   bulletSpeed: 30
   bulletLifetimeSeconds: 0.6666667
   muzzleOffset: 0.55
+  standingSpread: 0.65
+  movingSpread: 6

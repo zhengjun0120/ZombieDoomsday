@@ -90,6 +90,13 @@ namespace ZombieDoomsday.Gameplay.Weapons
             return true;
         }
 
+        /// <summary>Ammo pickups restore every slot, including a weapon mid-reload.</summary>
+        public void RefillAllAmmo()
+        {
+            foreach (var weapon in slots)
+                weapon.RefillAllAmmo();
+        }
+
         public void Reset()
         {
             slots.Clear();
