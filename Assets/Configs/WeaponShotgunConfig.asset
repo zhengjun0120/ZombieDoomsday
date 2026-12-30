@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cc6b5e62fb7141f4b945a9e5124fb34c, type: 3}
+  m_Name: WeaponShotgunConfig
+  m_EditorClassIdentifier: 
+  configId: weapon.shotgun
+  displayName: "\u9730\u5F39\u67AA"
+  damage: 18
+  fireInterval: 0.6666667
+  reloadSeconds: 2.4
+  magazineSize: 6
+  reserveAmmo: 36
+  bulletSpeed: 28
+  bulletLifetimeSeconds: 0.42
+  muzzleOffset: 0.65
+  standingSpread: 10
+  movingSpread: 16
+  pelletCount: 8
+  shellByShellReload: 1
+  purchasePrice: 1200
+  refillPrice: 400

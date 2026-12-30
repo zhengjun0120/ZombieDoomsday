@@ -502,7 +502,17 @@ namespace ZombieDoomsday.Gameplay.Combat
             if (weapon != null)
             {
                 bool wasReloading = weapon.IsReloading;
-                weapon.Tick(dt);
+                int shellsLoaded = weapon.Tick(dt);
+                for (int i = 0; i < shellsLoaded; i++)
+                {
+                    bus.Publish(new WeaponShellLoaded(
+                        weapon.Definition.WeaponId,
+                        weapon.Definition.DisplayName,
+                        weapon.AmmoInMagazine,
+                        weapon.IsReloading,
+                        ShellSeconds(weapon)));
+                }
+
                 if (wasReloading && !weapon.IsReloading && reloadActive)
                 {
                     FinishReload(true);
@@ -535,8 +545,16 @@ namespace ZombieDoomsday.Gameplay.Combat
                     if (outcome == FireOutcome.Fired)
                     {
                         FireWeapon(weapon, input.AimWorld);
-                        bus.Publish(new WeaponFired(weapon.Definition.WeaponId, weapon.Definition.DisplayName));
+                        bus.Publish(new WeaponFired(weapon.Definition.WeaponId, weapon.Definition.DisplayName, weapon.FireInterval));
                     }
+                }
+
+                // Automatic reloads start inside TryFire (last round fired, or firing on an
+                // empty magazine); open the reload lifecycle for every path so the end cue
+                // and audio always line up.
+                if (!reloadActive && weapon.IsReloading)
+                {
+                    BeginReload(weapon);
                 }
             }
 
@@ -597,7 +615,19 @@ namespace ZombieDoomsday.Gameplay.Combat
             reloadEndCuePublished = false;
             reloadWeaponId = weapon.Definition.WeaponId;
             reloadWeaponName = weapon.Definition.DisplayName;
-            bus.Publish(new WeaponReloadStarted(reloadWeaponId, reloadWeaponName));
+            bus.Publish(new WeaponReloadStarted(reloadWeaponId, reloadWeaponName, ShellSeconds(weapon)));
+        }
+
+        /// <summary>Per-shell reload time after reload-speed modifiers; 0 for magazine reloads.</summary>
+        private static float ShellSeconds(WeaponRuntime weapon)
+        {
+            if (weapon == null || !weapon.Definition.ShellByShellReload)
+            {
+                return 0f;
+            }
+
+            int magazine = weapon.Definition.MagazineSize;
+            return magazine > 0 ? weapon.ReloadSeconds / magazine : 0f;
         }
 
         private void FinishReload(bool completed)
@@ -1536,12 +1566,31 @@ namespace ZombieDoomsday.Gameplay.Combat
 
             Vector2 muzzle = origin + aimDir * weapon.Definition.MuzzleOffset;
             float halfAngle = spread.HalfAngle(weapon.Definition);
-            float deviation = Random.Range(-halfAngle, halfAngle);
-            Vector2 shotDir = Quaternion.Euler(0f, 0f, deviation) * aimDir;
-            SpawnBullet(muzzle, shotDir, weapon);
-            bool rifle = weapon.Definition.WeaponId == "weapon.rifle";
-            feedback.Fire(muzzle, aimDir, rifle);
-            playerView.Kick(rifle);
+            int pelletCount = weapon.Definition.PelletCount;
+            if (pelletCount <= 1)
+            {
+                float deviation = Random.Range(-halfAngle, halfAngle);
+                Vector2 shotDir = Quaternion.Euler(0f, 0f, deviation) * aimDir;
+                SpawnBullet(muzzle, shotDir, weapon);
+            }
+            else
+            {
+                // Shotgun: spread the pellets evenly across the cone and add a little jitter
+                // so the pattern feels organic without collapsing into a single clump.
+                float spacing = halfAngle > 0f ? (2f * halfAngle) / pelletCount : 0f;
+                float jitterRange = spacing * 0.25f;
+                for (int i = 0; i < pelletCount; i++)
+                {
+                    float baseDeviation = -halfAngle + spacing * (i + 0.5f);
+                    float deviation = baseDeviation + (jitterRange > 0f ? Random.Range(-jitterRange, jitterRange) : 0f);
+                    Vector2 shotDir = Quaternion.Euler(0f, 0f, deviation) * aimDir;
+                    SpawnBullet(muzzle, shotDir, weapon);
+                }
+            }
+
+            string weaponId = weapon.Definition.WeaponId;
+            feedback.Fire(muzzle, aimDir, weaponId);
+            playerView.Kick(weaponId);
         }
 
         private void SpawnZombie(RoundDefinition round, SpawnRequest request)

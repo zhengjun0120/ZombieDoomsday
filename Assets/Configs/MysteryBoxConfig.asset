@@ -23,3 +23,4 @@ MonoBehaviour:
   weaponPool:
   - {fileID: 11400000, guid: f2a40bb13efe8f04d97e4559cb82992d, type: 2}
   - {fileID: 11400000, guid: 6ab12e6ed523a6a4a9166c83eef403bc, type: 2}
+  - {fileID: 11400000, guid: 912e1185714e4a09b0ad4e75a23b7ed8, type: 2}

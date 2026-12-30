@@ -56,9 +56,9 @@ namespace ZombieDoomsday.Gameplay.Combat
         public bool IsVisible => visible;
         public Vector2 AimDirection => aimDirection;
 
-        public void Kick(bool rifle)
+        public void Kick(string weaponId)
         {
-            recoil = rifle ? 0.125f : 0.16f;
+            recoil = weaponId == "weapon.shotgun" ? 0.24f : weaponId == "weapon.rifle" ? 0.125f : 0.16f;
             PositionWeapon();
         }
 

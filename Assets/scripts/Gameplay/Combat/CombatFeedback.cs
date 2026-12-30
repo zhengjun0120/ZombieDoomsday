@@ -127,18 +127,28 @@ namespace ZombieDoomsday.Gameplay.Combat
 
         public static float Angle(Vector2 dir) => Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg;
 
-        public void Fire(Vector2 muzzle, Vector2 dir, bool rifle)
+        public void Fire(Vector2 muzzle, Vector2 dir, string weaponId)
         {
+            bool shotgun = weaponId == "weapon.shotgun";
+            bool rifle = weaponId == "weapon.rifle";
             float angle = Angle(dir);
-            float size = rifle ? 0.94f : 0.72f;
+            float size = shotgun ? 1.32f : rifle ? 0.94f : 0.72f;
+            float halo = shotgun ? 2.9f : 2.25f;
             var center = muzzle + dir * (size * 0.3f);
-            Emit(art["fx_halo"], muzzle, Vector2.zero, Gold, 0.085f, 2.25f, 2.25f);
+            Emit(art["fx_halo"], muzzle, Vector2.zero, Gold, 0.085f, halo, halo);
             Emit(art["fx_blast"], center, dir * 0.3f, Color.white, 0.067f, size, size * 0.73f, angle);
             Emit(art["fx_smoke"], muzzle, Vector2.up * 0.8f + dir * 0.8f,
-                new Color(0.72f, 0.74f, 0.8f, 0.46f), 0.24f, 0.42f, 0.42f, angle, 80f);
+                new Color(0.72f, 0.74f, 0.8f, 0.46f), shotgun ? 0.34f : 0.24f, shotgun ? 0.58f : 0.42f, shotgun ? 0.58f : 0.42f, angle, 80f);
             Vector2 side = new Vector2(dir.y, -dir.x);
             Emit(art["fx_chip"], muzzle - dir * 0.34f, side * 3.3f - dir, Gold, 0.26f,
                 0.14f, 0.07f, angle, 670f);
+            if (shotgun)
+            {
+                // Extra sparks and a second smoke puff sell the wider muzzle blast.
+                Emit(art["fx_blast"], center + dir * 0.16f, dir * 0.42f, new Color(1f, 0.86f, 0.55f, 1f), 0.085f, size * 0.72f, size * 0.5f, angle);
+                Emit(art["fx_spark"], muzzle + dir * 0.12f, dir * 0.6f, Gold, 0.1f, 0.5f, 0.5f, angle);
+                Emit(art["fx_chip"], muzzle - dir * 0.28f, side * -2.8f - dir, Gold, 0.24f, 0.12f, 0.06f, angle, -540f);
+            }
         }
 
         public void Impact(Vector2 pos, Vector2 dir, float length, bool zombie, bool mutant, bool killed)
