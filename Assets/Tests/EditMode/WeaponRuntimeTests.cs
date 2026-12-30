@@ -267,8 +267,14 @@ namespace ZombieDoomsday.EditModeTests
             var weapon = new WeaponRuntime(Shotgun());
             FireTimes(weapon, 6);
             Assert.AreEqual(0, weapon.AmmoInMagazine);
-            Assert.IsTrue(weapon.IsReloading, "firing the last shell starts the auto reload");
+            Assert.IsFalse(weapon.IsReloading, "auto reload waits for the shot + pump cycle");
+
+            Assert.AreEqual(0, weapon.Tick(0.3f));
+            Assert.IsFalse(weapon.IsReloading, "still inside the fire cycle");
+            Assert.AreEqual(0, weapon.Tick(0.4f), "reload starts right when the cooldown ends");
+            Assert.IsTrue(weapon.IsReloading);
             Assert.AreEqual(2.4f, weapon.ReloadRemaining, 0.0001f);
+            Assert.AreEqual(0, weapon.AmmoInMagazine);
 
             Assert.AreEqual(0, weapon.Tick(0.2f), "no shell before the 0.4s interval elapses");
             Assert.AreEqual(0, weapon.AmmoInMagazine);
@@ -323,6 +329,8 @@ namespace ZombieDoomsday.EditModeTests
             var weapon = new WeaponRuntime(new WeaponDefinition("Short", 18f, 0.6f, 2.4f, 6, 2, 28f, 0.42f, 0.65f,
                 "weapon.short", 10f, 16f, 8, true));
             FireTimes(weapon, 6);
+            Assert.IsFalse(weapon.IsReloading, "auto reload waits for the shot + pump cycle");
+            weapon.Tick(weapon.FireInterval);
             Assert.IsTrue(weapon.IsReloading);
             Assert.AreEqual(0.8f, weapon.ReloadRemaining, 0.0001f, "only 2 shells are available from reserve");
 
@@ -363,6 +371,7 @@ namespace ZombieDoomsday.EditModeTests
         {
             var weapon = new WeaponRuntime(Shotgun());
             FireTimes(weapon, 6);
+            weapon.Tick(weapon.FireInterval);
             Assert.IsTrue(weapon.IsReloading);
             Assert.AreEqual(0, weapon.AmmoInMagazine);
 
@@ -375,10 +384,56 @@ namespace ZombieDoomsday.EditModeTests
         {
             var weapon = new WeaponRuntime(Shotgun());
             FireTimes(weapon, 6);
+            weapon.Tick(weapon.FireInterval);
+            Assert.IsTrue(weapon.IsReloading);
             Assert.AreEqual(2, weapon.Tick(1f), "1.0s covers two full 0.4s shell intervals");
             Assert.AreEqual(2, weapon.AmmoInMagazine);
             Assert.AreEqual(34, weapon.ReserveAmmo);
             Assert.IsTrue(weapon.IsReloading);
+        }
+
+        [Test]
+        public void ShellReload_ManualReloadDuringCooldown_WaitsForFireCycle()
+        {
+            var weapon = new WeaponRuntime(Shotgun());
+            FireTimes(weapon, 4);
+            Assert.AreEqual(2, weapon.AmmoInMagazine);
+            Assert.AreEqual(ReloadOutcome.Rejected, weapon.TryReload(), "queued until the shot + pump cycle ends");
+            Assert.IsFalse(weapon.IsReloading);
+
+            weapon.Tick(0.3f);
+            Assert.IsFalse(weapon.IsReloading);
+            weapon.Tick(0.4f);
+            Assert.IsTrue(weapon.IsReloading, "the queued reload starts when the cooldown ends");
+            Assert.AreEqual(1.6f, weapon.ReloadRemaining, 0.0001f, "4 missing shells x 0.4s");
+            Assert.AreEqual(2, weapon.AmmoInMagazine);
+        }
+
+        [Test]
+        public void ShellReload_FiringIntoEmpty_DefersNextAutoReloadUntilCooldownEnds()
+        {
+            var weapon = new WeaponRuntime(Shotgun());
+            FireTimes(weapon, 5);
+            weapon.Tick(10f);
+            Assert.AreEqual(1, weapon.AmmoInMagazine);
+            Assert.AreEqual(ReloadOutcome.Started, weapon.TryReload());
+            weapon.Tick(0.4f);
+            Assert.AreEqual(2, weapon.AmmoInMagazine);
+
+            Assert.AreEqual(FireOutcome.Fired, weapon.TryFire(), "firing interrupts the reload");
+            Assert.IsFalse(weapon.IsReloading);
+            Assert.AreEqual(1, weapon.AmmoInMagazine);
+            Assert.AreEqual(FireOutcome.Cooling, weapon.TryFire());
+
+            weapon.Tick(weapon.FireInterval);
+            Assert.AreEqual(FireOutcome.Fired, weapon.TryFire(), "firing the last shell empties the magazine");
+            Assert.AreEqual(0, weapon.AmmoInMagazine);
+            Assert.IsFalse(weapon.IsReloading, "auto reload waits for the new shot + pump cycle");
+            weapon.Tick(0.3f);
+            Assert.IsFalse(weapon.IsReloading);
+            weapon.Tick(0.4f);
+            Assert.IsTrue(weapon.IsReloading);
+            Assert.AreEqual(2.4f, weapon.ReloadRemaining, 0.0001f);
         }
 
         [Test]

@@ -39,6 +39,7 @@ namespace ZombieDoomsday.Gameplay.Weapons
         private float reloadShellSeconds;
         private float shellRemaining;
         private float cooldownRemaining;
+        private bool autoReloadPending;
 
         public WeaponRuntime(WeaponDefinition definition)
         {
@@ -92,6 +93,7 @@ namespace ZombieDoomsday.Gameplay.Weapons
                 changed = true;
             }
 
+            autoReloadPending = false;
             if (isReloading)
             {
                 isReloading = false;
@@ -109,6 +111,8 @@ namespace ZombieDoomsday.Gameplay.Weapons
         /// Firing the last round in the magazine automatically starts a reload when reserve
         /// ammo remains; an already empty magazine with reserve also auto-reloads on this call.
         /// A shell-by-shell reload is interrupted by firing when at least one shell is loaded.
+        /// For shell-by-shell weapons the automatic reload waits for the fire cycle (shot +
+        /// pump) to end, so the shell-insert audio never overlaps the shot or pump audio.
         /// </summary>
         public FireOutcome TryFire(bool consumeAmmo = true)
         {
@@ -141,12 +145,22 @@ namespace ZombieDoomsday.Gameplay.Weapons
                 return TryReload() == ReloadOutcome.Started ? FireOutcome.Reloading : FireOutcome.Empty;
             }
 
+            autoReloadPending = false;
             if (consumeAmmo)
             {
                 ammoInMagazine--;
                 if (ammoInMagazine <= 0 && reserveAmmo > 0)
                 {
-                    TryReload();
+                    if (definition.ShellByShellReload)
+                    {
+                        // Defer until the shot + pump cycle finishes; Tick starts the reload
+                        // as soon as the cooldown reaches zero.
+                        autoReloadPending = true;
+                    }
+                    else
+                    {
+                        TryReload();
+                    }
                 }
             }
 
@@ -161,6 +175,14 @@ namespace ZombieDoomsday.Gameplay.Weapons
                 return ReloadOutcome.Rejected;
             }
 
+            if (definition.ShellByShellReload && cooldownRemaining > 0f)
+            {
+                // Queue the reload request until the shot + pump cycle has played out.
+                autoReloadPending = true;
+                return ReloadOutcome.Rejected;
+            }
+
+            autoReloadPending = false;
             isReloading = true;
             if (definition.ShellByShellReload)
             {
@@ -197,6 +219,7 @@ namespace ZombieDoomsday.Gameplay.Weapons
             isReloading = false;
             reloadRemaining = 0f;
             shellRemaining = 0f;
+            autoReloadPending = false;
         }
 
         /// <summary>
@@ -222,6 +245,23 @@ namespace ZombieDoomsday.Gameplay.Weapons
 
             if (!isReloading)
             {
+                if (autoReloadPending)
+                {
+                    if (cooldownRemaining > 0f)
+                    {
+                        return 0;
+                    }
+
+                    autoReloadPending = false;
+                    if (ammoInMagazine < MagazineSize && reserveAmmo > 0
+                        && TryReload() == ReloadOutcome.Started)
+                    {
+                        // A deferred shell reload starts the moment the fire cycle ends;
+                        // do not advance its first shell timer on the same tick.
+                        return 0;
+                    }
+                }
+
                 return 0;
             }
 
