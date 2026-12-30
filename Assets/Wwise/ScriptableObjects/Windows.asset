@@ -73,7 +73,7 @@ MonoBehaviour:
     m_DefaultScalingFactor: 1
     m_MaximumNumberOfPositioningPaths: 255
     m_CommandQueueSize: 262144
-    m_SamplesPerFrame: 512
+    m_SamplesPerFrame: 256
     m_MainOutputSettings:
       m_AudioDeviceShareset: 
       m_DeviceID: 0
