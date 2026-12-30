@@ -231,9 +231,8 @@ def face(c, direction):
         p("N", 0,20, 12,20, 12,27, 13,28, 13,30, 9,34, 3,34, -2,30)
         p("F", 1,22, 11,21, 11,27, 12,28, 12,30, 8,33, 3,33, 0,30)
         p("S", 3,23, 10,23, 11,28, 12,29, 9,32, 5,32, 3,31)
-        c.patch(6, 24, ".NNNNN", "NNNBU.", "SLBLX.", "SLDIX.", ".FYXL.")
+        c.patch(6, 24, ".NNNNN", "NNNBL.", "SLBXL.", "SLXYL.", "FFLL..")
         c.patch(5, 29, "FPFP")
-        c.spot("P", 11,30)
         return
     shift = 3 if direction == 3 else 0
     c.x += shift
@@ -243,12 +242,12 @@ def face(c, direction):
     for sign in (-1, 1):
         c.flip = sign < 0
         if shift and sign == 1:
-            c.patch(4, 24, ".NNNN", "NNBU.", "LBLX.", "LDIX.", ".YYL.")
+            c.patch(4, 24, ".NNNN", "NNBN.", "LIXL.", "LXYL.")
         else:
-            c.patch(3, 24, ".NNNNN", "NNUBNN", "LBLBXL", "LDIIXL", ".XYYL.")
+            c.patch(3, 24, ".NNNNN", "NNBNNU", "LDBXL.", "LXIXL.", ".LLL..")
         c.patch(4, 29, "FPFP")
     c.flip = False
-    c.patch(-1, 31, "P.P", ".P.")
+    c.patch(-1, 31, "PP")
     c.x -= shift
 
 
