@@ -9,7 +9,7 @@
 	</RootPaths>
 	<DialogueEvents/>
 	<SoundBanks>
-		<SoundBank Id="1355168291" Type="User" Language="SFX" Hash="{76EE361E-89D3-3728-1FC8-68768BFB1538}">
+		<SoundBank Id="1355168291" Type="User" Language="SFX" Hash="{6F13501E-7BEE-1B06-A65A-F26242BC087F}">
 			<ShortName>Init</ShortName>
 			<Path>Init.bnk</Path>
 			<Plugins>
@@ -33,8 +33,10 @@
 				<GameParameter Id="3002758120" Name="SS_Air_Freefall"/>
 				<GameParameter Id="3074696722" Name="SS_Air_Size"/>
 				<GameParameter Id="3203397129" Name="SS_Air_TimeOfDay"/>
+				<GameParameter Id="3413208695" Name="ShotgunPumpPitch"/>
 				<GameParameter Id="3715662592" Name="SS_Air_Storm"/>
 				<GameParameter Id="3847924954" Name="SS_Air_Presence"/>
+				<GameParameter Id="3901416816" Name="ShotgunReloadPitch"/>
 				<GameParameter Id="4160247818" Name="SS_Air_Turbulence"/>
 			</GameParameters>
 			<AcousticTextures>
@@ -166,7 +168,7 @@
 				</AcousticTexture>
 			</AcousticTextures>
 		</SoundBank>
-		<SoundBank Id="3161908922" Type="User" Language="SFX" Hash="{8F2EF2BD-E47E-D9A1-E4E6-44FF05A51BE5}">
+		<SoundBank Id="3161908922" Type="User" Language="SFX" Hash="{DE045CC7-ECE9-4EB7-4F4B-B3679271B1F9}">
 			<ShortName>Main</ShortName>
 			<Path>Main.bnk</Path>
 			<Media>
@@ -192,7 +194,7 @@
 				</File>
 				<File Id="344857515" Language="SFX" Streaming="false" Location="Memory">
 					<ShortName>weapon_switch.wav</ShortName>
-					<CachePath>SFX/weapon_switch_6A00B74C.wem</CachePath>
+					<CachePath>SFX/weapon_switch_6C6F2ADD.wem</CachePath>
 				</File>
 				<File Id="404932537" Language="SFX" Streaming="false" Location="Memory">
 					<ShortName>pistol_reload_end.wav</ShortName>
@@ -228,7 +230,7 @@
 				</File>
 				<File Id="921877818" Language="SFX" Streaming="false" Location="Memory">
 					<ShortName>shotgun_fire_01.wav</ShortName>
-					<CachePath>SFX/shotgun_fire_01_FB60CFEF.wem</CachePath>
+					<CachePath>SFX/shotgun_fire_01_1C399992.wem</CachePath>
 				</File>
 				<File Id="953602912" Language="SFX" Streaming="false" Location="Memory">
 					<ShortName>shotgun_pump_01.wav</ShortName>
@@ -346,7 +348,11 @@
 					</MediaRefs>
 				</Event>
 			</Events>
+			<GameParameters>
+				<GameParameter Id="3413208695" Name="ShotgunPumpPitch"/>
+				<GameParameter Id="3901416816" Name="ShotgunReloadPitch"/>
+			</GameParameters>
 		</SoundBank>
 	</SoundBanks>
-	<FileHash>{CE14E0A8-12E1-52F6-0028-784EAAC0CB69}</FileHash>
+	<FileHash>{6A251DE3-793B-2420-B3F5-2F0B3E6B440F}</FileHash>
 </SoundBanksInfo>
