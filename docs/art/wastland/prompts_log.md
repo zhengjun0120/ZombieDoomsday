@@ -346,3 +346,21 @@ oblique 3/4 top-down pixel art game asset, camera pitched about 45 to 55 degrees
 - 保持 3 头身 CHIBI 游戏比例，新增硬汉特征提示词：`RUGGED TOUGH HARD-BOILED MALE SURVIVOR: square blocky jaw, close-cropped buzz cut hair, thick dark eyebrows, short stubble beard and mustache, small cheek scar, grim determined expression, not cute, not boyish, not anime; worn dark gray-blue tactical vest with metal shoulder pads, heavy leather utility belt with large metal buckle, fingerless gloves, bandaged forearm, big scuffed brown leather backpack with bedroll, heavy dark combat boots`。
 - 后处理：`process_survivor_male.py` 新增「只保留最大连通块」清除三分裁切边界残留线，以及正面 `fix_brows()` 把浓眉与双眼拆成 1 行眉 + 肤色间隔 + 1 行眼，避免 6 色限色后连成墨镜横杠；其余流程不变（27~37×62 居中于 48×64、脚底 y=63、6 色、左上月光轮廓光）。
 - 预检：4 个 PNG 全部通过 `check_asset.py`，6 色、PPU 32；4× 预览 `refs/char_wastland_survivor_male_3view_preview_4x.png`；原图缩小预览 `refs/char_wastland_survivor_male_hardboiled_raw_small.png`。
+
+## v2.3 男性幸存者八向图（2026-12-29）
+
+沿用已验收的 3 头身 Q 版硬汉造型与 6 色子集（`process_survivor_male.py` 的 `PALETTE_HEX`），按规范 §5 Step 2 逐方向生成 5 张 2K raw（`down/right/up` 直接复用三视图单帧作为基准），避免一次画 8 向导致方向错乱。工具：ImageGen 默认模型（未返回模型号与 seed），2048×2048（2K，1:1），纯洋红底均一次成功。
+
+| 方向（索引） | 主体提示词要点 | 原始输出 |
+| --- | --- | --- |
+| `down_left` (1) | `FACING DOWN-LEFT three-quarter, toward LOWER-LEFT of the screen, front face + screen-right side with backpack edge` | `raw/survivor_hardboiled_down_left.png` |
+| `left` (2) | `FACING LEFT, pure left side profile, square jaw in profile, bulky brown backpack protruding to the right` | `raw/survivor_hardboiled_left.png` |
+| `up_left` (3) | `FACING UP-LEFT three-quarter, back of head + full backpack with bedroll + narrow sliver of screen-right cheek` | `raw/survivor_hardboiled_up_left.png` |
+| `up_right` (5) | `FACING UP-RIGHT three-quarter, back of head + full backpack with bedroll + narrow sliver of screen-left cheek` | `raw/survivor_hardboiled_up_right.png` |
+| `down_right` (7) | `FACING DOWN-RIGHT three-quarter, toward LOWER-RIGHT of the screen, front face + screen-left side with backpack edge` | `raw/survivor_hardboiled_down_right.png` |
+
+- 后处理（`docs/art/wastland/process_survivor_8dir.py`）：抠洋红底 → bbox 裁切 → 块主色降采样到 36~40×62 并脚底对齐 y=63 居中于 48×64 → 填洞、1px 描边、左上月光轮廓光、6 色限色 → 按固定顺序拼 384×64 八向表；`up_left` 原图把背包卷铺画到头顶，已在后处理中把 y=2..9 的头部棕色改回深灰短寸。
+- 成品：`Assets/Art/wastland/characters/char_wastland_survivor_male_8dir.png`（384×64、8×48×64、6 色、PPU 32、Multiple 切片）及 8 张独立单帧 `char_wastland_survivor_male_<down|down_left|left|up_left|up|up_right|right|down_right>.png`（48×64、6 色、Bottom Center Pivot）。
+- 八向顺序：`0 down → 1 down_left → 2 left → 3 up_left → 4 up → 5 up_right → 6 right → 7 down_right`；月光统一左上，不随方向翻转、不烘焙方向性投影。
+- 预览：`docs/art/wastland/refs/char_wastland_survivor_male_8dir_preview_3x.png`；5 张新 raw 总览 `refs/survivor_8dir_new_raw_contact.png`。
+- 预检：全部 11 个 PNG 通过 `check_asset.py`；`.meta` 已按 PPU 32 / Point / Multiple 48×64 配置（八向表 8 个子 Sprite）。

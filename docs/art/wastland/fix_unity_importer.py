@@ -19,7 +19,7 @@ def cell_size(rel):
     name = os.path.basename(rel)
     if "/tiles/" in rel:
         return (32, 32)
-    if name.endswith("_3view.png"):
+    if name.endswith("_3view.png") or name.endswith("_8dir.png"):
         return (48, 64)
     if name.endswith("_8frame.png"):
         return (64, 64)
@@ -116,17 +116,21 @@ def fix(rel):
 def main():
     total, sprites = 0, 0
     roots = sys.argv[1:] or [ROOT]
+    targets = []
     for root in roots:
-        for dirpath, _, files in os.walk(root):
-            for fn in sorted(files):
-                if not fn.endswith(".png"):
-                    continue
-                rel = os.path.join(dirpath, fn).replace("\\", "/")
-                n = fix(rel)
-                total += 1
-                sprites += n
-                if n:
-                    print(f"{rel}: {n} sprites")
+        if os.path.isfile(root):
+            targets.append(root.replace("\\", "/"))
+        else:
+            for dirpath, _, files in os.walk(root):
+                for fn in sorted(files):
+                    if fn.endswith(".png"):
+                        targets.append(os.path.join(dirpath, fn).replace("\\", "/"))
+    for rel in targets:
+        n = fix(rel)
+        total += 1
+        sprites += n
+        if n:
+            print(f"{rel}: {n} sprites")
     print(f"fixed {total} .meta files, {sprites} sliced sprites")
 
 
