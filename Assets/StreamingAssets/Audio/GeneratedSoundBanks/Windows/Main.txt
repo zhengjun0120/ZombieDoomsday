@@ -8,6 +8,7 @@ Event	ID	Name			Wwise Object Path	Notes
 	1634164085	Play_Rifle_Reload_Loop			\Default Work Unit\Play_Rifle_Reload_Loop	
 	1702949728	Play_Bullet_Hit			\Default Work Unit\Play_Bullet_Hit	
 	1739984046	Play_Pistol_Reload_Loop			\Default Work Unit\Play_Pistol_Reload_Loop	
+	1817863615	Play_Zombie_Kill			\Default Work Unit\Play_Zombie_Kill	
 	2108151464	Play_Pistol_Reload_Start			\Default Work Unit\Play_Pistol_Reload_Start	
 	2304419907	Play_Ammo_Refill			\Default Work Unit\Play_Ammo_Refill	
 	2457262508	Play_Pistol_Shell_Drop			\Default Work Unit\Play_Pistol_Shell_Drop	
@@ -41,6 +42,7 @@ In Memory Audio	ID	Name	Audio source file		Wwise Object Path	Notes	Data Size
 	992432151	pistol_shell_drop_01	D:\unity\audiokinetic\ZombieDoomsdayWwise\.cache\Windows\SFX\pistol_shell_drop_01_818F3B66.wem		\Actor-Mixer Hierarchy\Default Work Unit\Pistol_Shell_Drop\pistol_shell_drop_01		117864
 	1011925054	ammo_refill	D:\unity\audiokinetic\ZombieDoomsdayWwise\.cache\Windows\SFX\ammo_refill_818F3B66.wem		\Actor-Mixer Hierarchy\Default Work Unit\Ammo_Refill\ammo_refill		184968
 	1014963245	bullet_hit	D:\unity\audiokinetic\ZombieDoomsdayWwise\.cache\Windows\SFX\bullet_hit_A348B618.wem		\Actor-Mixer Hierarchy\Default Work Unit\Bullet_Hit\bullet_hit		14516
+	1036355127	zombie_kill	D:\unity\audiokinetic\ZombieDoomsdayWwise\.cache\Windows\SFX\zombie_kill_7B5FBA11.wem		\Actor-Mixer Hierarchy\Default Work Unit\Zombie_Kill\zombie_kill		144708
 	1047473308	pistol_reload_start	D:\unity\audiokinetic\ZombieDoomsdayWwise\.cache\Windows\SFX\pistol_reload_start_818F3B66.wem		\Actor-Mixer Hierarchy\Default Work Unit\Pistol_Reload_Start\pistol_reload_start		77392
 	1053151395	shotgun_shell_drop_01	D:\unity\audiokinetic\ZombieDoomsdayWwise\.cache\Windows\SFX\shotgun_shell_drop_01_818F3B66.wem		\Actor-Mixer Hierarchy\Default Work Unit\Shotgun_Shell_Drop\shotgun_shell_drop_01		148848
 
