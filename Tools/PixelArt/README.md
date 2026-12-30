@@ -27,7 +27,7 @@
 
 - [whale.py](whale.py) 由 [fighters.py](fighters.py) 调用。上身按瞄准方向切换，六帧步态中，长发和裙摆跟随步幅摆动，尾鳍错开一帧。侧面转头时头顶保持居中，眼睛和刘海向瞄准方向偏移。下身按移动方向切换，支撑脚的鞋底固定在第 69 行（从 0 开始）。旧场景的 16×16 待机和行走图独立绘制。
 - 主角单帧 56×72，两张 336×360 图集均保持 16 PPU。战斗场景的 Player/Visual/Body 等比缩放至 0.5，局部 Y 偏移 0.09375 使鞋底保留原来的落地点。Weapon 保留在 Player/Visual 下，枪口和后坐力独立于人物缩放。
-- [portrait.py](portrait.py) 和 [gear.py](gear.py) 在 48 像素网格上绘制战斗头像。表情、发饰和尾鳍细节也参考了 [AATINF 扩展图库](https://github.com/AATINF/deepseek-whale-girl-assets)中的 C01、C14、C34。
+- [portrait.py](portrait.py) 在独立的 48×48 画布上逐像素绘制 HUD 头像，复用 [whale.py](whale.py) 的 15 色战斗角色调色板。白发带、鲸鳍、蓝色发梢和表情与斜向正面的战斗角色保持一致。运行 [gear.py](gear.py) 导出头像。
 - [fighters.py](fighters.py) 分别绘制主角上身和下身。普通僵尸和变异僵尸沿用 24×32 单帧，分别有行走和攻击动作。五个方向经游戏内镜像组成八方向。六张图集共 150 帧，保留 `Assets/Art/P0/Characters/` 中的切片 ID。
 - [district.py](district.py) 绘制 `Assets/Art/P0/` 中的武器、地面、墙体、区域地块、出怪口、饮料机和武器购买点。游戏中按地图位置绘制阴影和地面磨损，固定的随机种子让每次载入的细节一致。
 - [fx.py](fx.py) 绘制 `Assets/Art/Combat/Resources/CombatFx/` 中的光迹、火花、烟雾、污迹、阴影、准星提示和屏幕边缘遮罩。光迹原图为 64×7 像素，亮端朝右，运行时按弹头方向旋转。
