@@ -82,14 +82,20 @@ def stockings(direction, frame):
         c.poly("S", hip-2,53, hip+2,53, knee+2,58, foot+1,y-4,
                foot-1,y-4, knee-2,59)
         c.poly("L", knee-2,59, knee+2,59, foot+1,y-3, foot-2,y-3)
+        # Cool shadow under the skirt and a narrow fold on the stockings.
+        c.line("F", knee-2,57, knee+2,57)
+        c.line("W", knee-2,59, knee+2,59)
+        if not side or step >= 0:
+            c.line("W", knee-2,60, foot-2,y-5)
         if side and step == -5:
-            c.patch(foot-3, y-4, ".NNNNN...", "NUVVUNN..", "NUVVVVNN.",
+            c.patch(foot-3, y-4, ".NNNNN...", "NUVGUNN..", "NUVVHHNN.",
                     ".NNUUUUUN", "...NNNNNN")
         elif side:
-            c.patch(foot-3, y-4, "NNVVNN....", "NUUUVNNN..", "NVVVVVVVN.",
+            c.patch(foot-3, y-4, "NNVVNN....", "NUUGVNNN..", "NVVVVHHVN.",
                     "NUUUUUUUUN", ".NNNNNNNNN")
         else:
-            c.patch(foot-3, y-4, "NUWWWUN", "NNUUUNN", "NVVVVUN",
+            buckle = "NNUGUNN" if direction >= 3 else "NNUVUNN"
+            c.patch(foot-3, y-4, "NUWWWUN", buckle, "NVHHVUN",
                     "NUUUUUN", ".NNNNN.")
     return c.image
 
@@ -109,6 +115,10 @@ def tail(c, direction, swing):
     c.line("Y", 19,51, 17,55)
     c.line("X", 18,57, 22,58)
     c.line("H", 9,54, 12,57, 15,57)
+    c.line("W", 11,57, 13,58, 15,58)
+    c.line("Y", 18,57, 20,57, 22,58)
+    c.line("B", 18,56, 19,54)
+    c.spot("L", 19,51)
     c.y -= 2 + swing
     c.x -= swing
     c.flip = False
@@ -123,14 +133,27 @@ def uniform(c, direction, sway):
     p("V", -5,42, 6,42, 11,51, 8,52, -4,53, -11,51)
     for x in (-10, -6, 6, 10):
         line("U", x//2,44, x,52)
-        c.patch(x-1, 52-abs(x)//5, "GG", "GG")
+        c.patch(x-1, 52-abs(x)//5, "VG", "GG")
+    # Catch a little reflected light on the peaks of the pleats.
+    for sign in (-1, 1):
+        c.flip = sign < 0
+        line("D", 5,46, 8,50, 8,52)
+        line("W", 5,55, 8,54)
+        c.spot("W", 11,53)
+    c.flip = False
     if direction >= 2:
         dx = (0, 0, 7, 4, 0)[direction]
         w = (0, 0, 5, 7, 8)[direction]
         c.x += dx
         p("W", -w+3,41, w-3,41, w,50, w-3,53, -w+2,53, -w,50)
         p("L", -w+3,42, w-3,42, w-1,50, w-3,52, -w+2,52, -w+1,50)
-        c.patch(-1, 47, "....I", "XXXX.", ".II..")
+        line("W", -w+3,45, -w+4,47)
+        line("W", w-3,45, w-4,46)
+        # A whale in six pixels of width, foreshortened in profile.
+        if direction == 2:
+            c.patch(-1, 47, "...X", ".IIX", "IXI.", ".D..")
+        else:
+            c.patch(-2, 47, "....XX", ".II.X.", "ILIIX.", ".DDD..")
         c.x -= dx
     c.x -= sway
     p("N", -7,31, 7,31, 9,37, 7,44, -8,44, -10,37)
@@ -140,7 +163,7 @@ def uniform(c, direction, sway):
     dx = (0, 0, 5, 3, 0)[direction]
     c.x += dx
     p("L", -5,33, 4,33, 4,43, -4,43)
-    c.patch(-4, 33, "WWLLSLLWW", "LWWWLWWWL", "LLUBXBULL", ".UBBYBBU.", "..UB.BU..")
+    c.patch(-4, 33, "WWLLSLLWW", "LWWWLWWWL", "LLUBGBULL", ".UBGYGBU.", "..UBIBU..")
     if direction == 2:
         line("N", 5,36, 5,42, 7,46)
         line("W", 4,37, 4,42, 6,46)
@@ -152,7 +175,8 @@ def uniform(c, direction, sway):
         p("N", 5,33, 9,34, 11,39, 9,43, 3,43, 1,39, 5,37)
         p("V", 6,34, 8,35, 10,39, 8,42, 4,42, 4,38)
         line("W", 5,34, 7,34, 8,35)
-        c.patch(1, 38, ".NNWL.", "NSSLWL", "NSFFWW", ".NNWU.")
+        line("U", 9,37, 9,40, 7,41)
+        c.patch(1, 38, ".NNWL.", "NSSLWG", "NSFFWW", ".NNWU.")
     c.flip = False
     c.x -= dx
 
@@ -181,6 +205,8 @@ def hair(c, direction, sweep):
         line("H", a+2,39, a+1,42, a-1,44)
         p("X", a-8,44, a-6,46, a-3,46, a-6,47, a-8,46)
         line("B", a-4,36, a-6,39, a-6,41)
+        line("Y", a,40, a-1,42)
+        line("H", a-3,37, a-4,39, a-4,40)
     c.flip = False
     if direction == 2:
         p("B", -2,25, -3,34, -6,42, wind-5,46, wind-8,44, -12,28)
@@ -194,6 +220,9 @@ def hair(c, direction, sweep):
         line("Y", wind-6,42, wind-3,44)
         line("B", wind+4,37, wind+2,41, wind+3,43)
         line("B", wind-8,34, wind-5,38, wind-5,40)
+        line("Y", wind+6,41, wind+4,43)
+        line("H", wind-4,35, wind-3,37, wind-1,38)
+        line("I", wind,40, wind+1,42)
 
 
 def face(c, direction):
@@ -202,8 +231,9 @@ def face(c, direction):
         p("N", 0,20, 12,20, 12,27, 13,28, 13,30, 9,34, 3,34, -2,30)
         p("F", 1,22, 11,21, 11,27, 12,28, 12,30, 8,33, 3,33, 0,30)
         p("S", 3,23, 10,23, 11,28, 12,29, 9,32, 5,32, 3,31)
-        c.patch(6, 24, ".NNNNN", "NNNBL.", "SLBXL.", "SLXYL.", "FFLL..")
-        c.patch(5, 29, "FPPF")
+        c.patch(6, 24, ".NNNNN", "NNNBU.", "SLBLX.", "SLDIX.", ".FYXL.")
+        c.patch(5, 29, "FPFP")
+        c.spot("P", 11,30)
         return
     shift = 3 if direction == 3 else 0
     c.x += shift
@@ -213,12 +243,12 @@ def face(c, direction):
     for sign in (-1, 1):
         c.flip = sign < 0
         if shift and sign == 1:
-            c.patch(4, 24, ".NNNN", "NNBN.", "LIXL.", "LXYL.")
+            c.patch(4, 24, ".NNNN", "NNBU.", "LBLX.", "LDIX.", ".YYL.")
         else:
-            c.patch(3, 24, ".NNNNN", "NNBNNU", "LDBXL.", "LXIXL.", ".LLL..")
-        c.patch(5, 29, "FPF")
+            c.patch(3, 24, ".NNNNN", "NNUBNN", "LBLBXL", "LDIIXL", ".XYYL.")
+        c.patch(4, 29, "FPFP")
     c.flip = False
-    c.patch(-1, 31, "PP")
+    c.patch(-1, 31, "P.P", ".P.")
     c.x -= shift
 
 
@@ -228,12 +258,18 @@ def fringe(c, direction):
         p("B", 1,11, 8,12, 12,16, 15,21, 14,24, 9,24, 4,26, 2,30, -3,31, -5,19)
         p("D", 1,10, 7,12, 11,16, 14,21, 13,23, 11,22, 7,23, 3,25, 2,29, -3,29)
         line("N", 7,11, 11,14, 13,17, 15,21, 15,23, 12,24)
-        line("H", 3,14, 6,14, 8,16)
+        p("H", 2,16, 4,14, 7,15, 9,17, 6,16, 4,17)
+        line("X", 3,15, 4,15)
+        line("B", 10,18, 12,21, 12,22)
+        c.spot("H", 10,17)
+        line("H", 2,19, 2,21)
         line("B", 6,19, 5,22, 5,24)
         line("B", 2,27, 3,31, 1,33)
         p("D", -7,28, 1,27, 0,31, -5,36, -9,38)
         line("I", -2,31, -6,36, -9,37)
         line("X", -4,35, -7,37, -9,37)
+        line("H", -1,29, -2,32, -4,33)
+        line("Y", -7,37, -8,37)
         return
     offset = 3 if direction == 3 else 0
     c.x += offset
@@ -242,13 +278,18 @@ def fringe(c, direction):
     p("D", -11,16, -6,11, 4,11, 9,16, 9,24, 7,23, 3,19,
       2,23, -2,22, -3,18, -6,23, -9,24, -9,28, -12,26)
     p("H", -8,17, -6,14, -3,14, -4,16, -6,16, -6,18)
-    line("H", 4,14, 6,15, 7,17)
+    line("X", -6,15, -5,15)
+    p("H", -2,15, 1,16, 3,15, 3,17, 1,18, 0,17, -2,17)
+    p("H", 4,14, 7,15, 8,18, 6,16, 5,17)
+    line("B", -5,18, -6,21, -8,23)
+    line("B", 5,19, 6,21, 8,22)
     line("B", 0,18, 1,21, 2,23)
     for sign in (-1, 1):
         c.flip = sign < 0
         p("B", 10,22, 12,25, 11,31, 8,34, 9,30, 8,28)
         p("D", 10,23, 11,26, 10,31, 9,29)
-        line("I", 10,29, 10,31, 9,32)
+        line("H", 11,27, 10,30)
+        line("X", 10,30, 9,32)
         if sign < 0 and direction == 3:
             p("D", 11,25, 15,28, 15,33, 11,36, 13,32)
             line("X", 14,31, 13,34, 11,36)
@@ -265,13 +306,23 @@ def head(c, direction, swing):
         p("D", -12,23, 12,23, 11,32, 8,36, -8,36, -12,32)
         line("B", -9,29, -7,32, -7,35)
         line("B", 9,28, 7,31, 7,34)
-        line("H", -11,18, -9,15, -7,14)
-        line("H", 6,13, 8,14)
+        # Continue the highlight across the back without outlining every lock.
+        p("H", -11,18, -9,15, -7,14, -7,16, -9,16)
+        p("H", -6,15, -3,16, 0,16, 3,15, 2,17, -2,18, -4,17, -6,18)
+        line("X", -5,16, -4,16)
+        p("H", 5,14, 8,15, 10,18, 7,16, 6,17)
+        line("B", -7,19, -8,23, -7,27)
+        line("B", 6,18, 7,21, 7,24)
+        p("B", 1,24, 2,28, 1,31, -2,34, -5,34, -1,31)
+        line("H", 0,29, -2,32, -4,33)
+        line("H", 5,30, 4,33, 5,35)
+        line("B", 3,31, 3,34, 5,36)
         if direction == 1:
             p("N", 11,20, 14,22, 14,29, 10,32, 8,32)
             p("S", 11,24, 13,24, 13,29, 10,31, 9,31)
             p("D", 8,22, 11,22, 10,29, 9,32, 7,31)
             line("B", 10,27, 9,30)
+            c.spot("P", 11,29)
     else:
         face(c, direction)
         fringe(c, direction)
@@ -282,12 +333,15 @@ def head(c, direction, swing):
         p("W", -4,17, -3,20, -1,20, 0,24, -5,23)
         line("X", -6,21, -5,23, -2,24)
         line("H", -11,17, -9,15, -7,15)
+        line("W", -3,15, -2,12, 1,9)
+        line("B", -10,21, -10,24, -8,27)
     else:
         edge = 11 if direction in (1, 3) else 13
         p("L", -edge,19, -edge+1,14, -7,10, -3,8, 4,8, 10,12, 13,16,
           13,20, 10,16, 7,13, 3,11, -3,11, -8,14)
         line("W", -edge,19, -9,15, -6,13)
         line("W", 9,14, 12,18)
+        line("W", -5,11, -3,10, 3,10, 6,12)
         line("N", -edge,15, -9,12, -4,8, 4,8, 9,11, 12,14)
 
     for sign in (-1, 1):
@@ -300,6 +354,9 @@ def head(c, direction, swing):
         p("D", 0,24, 5,25, 3,27, 0,27)
         line("W", 0,26, 3,26, 5,25)
         line("X", 0,23, 0,25)
+        c.patch(-1, 23, ".XH", "IGB", "YXB")
+        line("H", 2,27, 4,26)
+        c.spot("W", 4,25)
         c.x -= sign * ear
     c.flip = False
     # Swept cowlick with a small loop of negative space.
@@ -309,6 +366,7 @@ def head(c, direction, swing):
     line("D", 3,8, 1,6, 2,4, 4,3, t,3, t+2,5, t+2,7)
     line("B", 3,4, t-1,4, t+1,5)
     line("H", 2,4, 4,3)
+    line("X", 4,3, 6,3)
 
 
 def heroine(direction, frame, lower):
