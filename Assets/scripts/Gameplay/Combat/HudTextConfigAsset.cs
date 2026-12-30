@@ -75,6 +75,7 @@ namespace ZombieDoomsday.Gameplay.Combat
         public const string DefaultToastInfiniteAmmoDrop = "Infinite ammo";
         public const string DefaultToastAmmoRefilled = "Ammo refilled";
         public const string DefaultToastRevived = "Revived! ({0} left)";
+        public const string DefaultToastBossSpawned = "Boss incoming!";
 
         // ---- Debug HUD ----------------------------------------------------------------
         public const string DefaultDebugPhaseFormat = "Phase: {0}";
@@ -142,6 +143,7 @@ namespace ZombieDoomsday.Gameplay.Combat
         [SerializeField] private string toastInfiniteAmmoDrop = DefaultToastInfiniteAmmoDrop;
         [SerializeField] private string toastAmmoRefilled = DefaultToastAmmoRefilled;
         [SerializeField] private string toastRevived = DefaultToastRevived;
+        [SerializeField] private string toastBossSpawned = DefaultToastBossSpawned;
 
         [Header("Debug HUD")]
         [SerializeField] private string debugPhaseFormat = DefaultDebugPhaseFormat;
@@ -225,6 +227,7 @@ namespace ZombieDoomsday.Gameplay.Combat
         public string ToastInfiniteAmmoDrop => OrDefault(toastInfiniteAmmoDrop, DefaultToastInfiniteAmmoDrop);
         public string ToastAmmoRefilled => OrDefault(toastAmmoRefilled, DefaultToastAmmoRefilled);
         public string ToastRevived => OrDefault(toastRevived, DefaultToastRevived);
+        public string ToastBossSpawned => OrDefault(toastBossSpawned, DefaultToastBossSpawned);
 
         public string DebugPhaseFormat => OrDefault(debugPhaseFormat, DefaultDebugPhaseFormat);
         public string DebugPausedHint => OrDefault(debugPausedHint, DefaultDebugPausedHint);
@@ -339,6 +342,7 @@ namespace ZombieDoomsday.Gameplay.Combat
             toastInfiniteAmmoDrop = DefaultToastInfiniteAmmoDrop;
             toastAmmoRefilled = DefaultToastAmmoRefilled;
             toastRevived = DefaultToastRevived;
+            toastBossSpawned = DefaultToastBossSpawned;
 
             debugPhaseFormat = DefaultDebugPhaseFormat;
             debugPausedHint = DefaultDebugPausedHint;

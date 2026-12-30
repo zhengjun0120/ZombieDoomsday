@@ -48,6 +48,8 @@ namespace ZombieDoomsday.EditorTools
         private const string RifleConfigPath = ConfigsFolder + "/WeaponRifleConfig.asset";
         private const string ZombieConfigPath = ConfigsFolder + "/ZombieNormalConfig.asset";
         private const string ZombieMutantConfigPath = ConfigsFolder + "/ZombieMutantConfig.asset";
+        private const string ZombieExploderConfigPath = ConfigsFolder + "/ZombieExploderConfig.asset";
+        private const string ZombieBossConfigPath = ConfigsFolder + "/ZombieBossConfig.asset";
         private const string RoundConfigPath = ConfigsFolder + "/RoundConfig.asset";
 
         private const string DrinkHealthConfigPath = ConfigsFolder + "/DrinkHealthConfig.asset";
@@ -152,7 +154,14 @@ namespace ZombieDoomsday.EditorTools
             var zombieConfigs = new ZombieConfigAsset[]
             {
                 EnsureMeleeZombieConfig(ZombieConfigPath, "zombie.normal", "普通僵尸", 50f, 1.8f, 50, 50, 10f, 0.85f, 1f),
-                EnsureRangedZombieConfig(ZombieMutantConfigPath, "zombie.mutant", "变异僵尸", 80f, 1.5f, 80, 80, 12f, 7f, 2f, 4f, 8f, 3f)
+                EnsureRangedZombieConfig(ZombieMutantConfigPath, "zombie.mutant", "变异僵尸", 80f, 1.5f, 80, 80, 12f, 7f, 2f, 4f, 8f, 3f),
+                EnsureExploderZombieConfig(ZombieExploderConfigPath, "zombie.exploder", "自爆僵尸", 60f, 1.7f, 60, 60, 12f, 0.85f, 1.1f, 1.5f, 2.5f, 40f),
+                EnsureBossZombieConfig(
+                    ZombieBossConfigPath, "zombie.boss", "首领僵尸", 600f, 1.4f, 500, 500,
+                    20f, 1f, 1.2f, 2.2f,
+                    3.5f, 8f, 9f, 14f, 0.8f, 9f, 3f,
+                    10f, 25f, 7f, 9f, 3f,
+                    2f, 3.5f, 45f, 12f, 5f)
             };
             var roundConfig = EnsureRoundConfig();
             var drinkConfigs = new[]
@@ -420,6 +429,86 @@ namespace ZombieDoomsday.EditorTools
             return asset;
         }
 
+        private static ExploderZombieConfigAsset EnsureExploderZombieConfig(
+            string path, string configId, string displayName, float maxHealth, float moveSpeed, int killScore, int killGold,
+            float attackDamage, float attackRange, float attackIntervalSeconds,
+            float bodyScale, float explosionRadius, float explosionDamage)
+        {
+            var existing = AssetDatabase.LoadAssetAtPath<ExploderZombieConfigAsset>(path);
+            if (existing != null)
+            {
+                return existing;
+            }
+
+            EnsureFolder(ConfigsFolder);
+            var asset = ScriptableObject.CreateInstance<ExploderZombieConfigAsset>();
+            var serialized = new SerializedObject(asset);
+            serialized.FindProperty("configId").stringValue = configId;
+            serialized.FindProperty("displayName").stringValue = displayName;
+            serialized.FindProperty("maxHealth").floatValue = maxHealth;
+            serialized.FindProperty("moveSpeed").floatValue = moveSpeed;
+            serialized.FindProperty("killScore").intValue = killScore;
+            serialized.FindProperty("killGold").intValue = killGold;
+            serialized.FindProperty("attackDamage").floatValue = attackDamage;
+            serialized.FindProperty("attackRange").floatValue = attackRange;
+            serialized.FindProperty("attackIntervalSeconds").floatValue = attackIntervalSeconds;
+            serialized.FindProperty("bodyScale").floatValue = bodyScale;
+            serialized.FindProperty("explosionRadius").floatValue = explosionRadius;
+            serialized.FindProperty("explosionDamage").floatValue = explosionDamage;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            AssetDatabase.CreateAsset(asset, path);
+            return asset;
+        }
+
+        private static BossZombieConfigAsset EnsureBossZombieConfig(
+            string path, string configId, string displayName, float maxHealth, float moveSpeed, int killScore, int killGold,
+            float attackDamage, float attackRange, float attackIntervalSeconds, float bodyScale,
+            float rangedDuration, float rangedCooldown, float rangedAttackRange, float rangedDamage, float rangedAttackInterval, float rangedProjectileSpeed, float rangedProjectileLifetime,
+            float dashSpeed, float dashDamage, float dashCooldown, float dashTriggerRange, float dashMaxDuration,
+            float explodeChargeSeconds, float explodeRadius, float explodeDamage, float explodeCooldown, float explodeTriggerRange)
+        {
+            var existing = AssetDatabase.LoadAssetAtPath<BossZombieConfigAsset>(path);
+            if (existing != null)
+            {
+                return existing;
+            }
+
+            EnsureFolder(ConfigsFolder);
+            var asset = ScriptableObject.CreateInstance<BossZombieConfigAsset>();
+            var serialized = new SerializedObject(asset);
+            serialized.FindProperty("configId").stringValue = configId;
+            serialized.FindProperty("displayName").stringValue = displayName;
+            serialized.FindProperty("maxHealth").floatValue = maxHealth;
+            serialized.FindProperty("moveSpeed").floatValue = moveSpeed;
+            serialized.FindProperty("tearSecondsPerPlank").floatValue = 1.5f;
+            serialized.FindProperty("killScore").intValue = killScore;
+            serialized.FindProperty("killGold").intValue = killGold;
+            serialized.FindProperty("attackDamage").floatValue = attackDamage;
+            serialized.FindProperty("attackRange").floatValue = attackRange;
+            serialized.FindProperty("attackIntervalSeconds").floatValue = attackIntervalSeconds;
+            serialized.FindProperty("bodyScale").floatValue = bodyScale;
+            serialized.FindProperty("rangedDuration").floatValue = rangedDuration;
+            serialized.FindProperty("rangedCooldown").floatValue = rangedCooldown;
+            serialized.FindProperty("rangedAttackRange").floatValue = rangedAttackRange;
+            serialized.FindProperty("rangedDamage").floatValue = rangedDamage;
+            serialized.FindProperty("rangedAttackInterval").floatValue = rangedAttackInterval;
+            serialized.FindProperty("rangedProjectileSpeed").floatValue = rangedProjectileSpeed;
+            serialized.FindProperty("rangedProjectileLifetime").floatValue = rangedProjectileLifetime;
+            serialized.FindProperty("dashSpeed").floatValue = dashSpeed;
+            serialized.FindProperty("dashDamage").floatValue = dashDamage;
+            serialized.FindProperty("dashCooldown").floatValue = dashCooldown;
+            serialized.FindProperty("dashTriggerRange").floatValue = dashTriggerRange;
+            serialized.FindProperty("dashMaxDuration").floatValue = dashMaxDuration;
+            serialized.FindProperty("explodeChargeSeconds").floatValue = explodeChargeSeconds;
+            serialized.FindProperty("explodeRadius").floatValue = explodeRadius;
+            serialized.FindProperty("explodeDamage").floatValue = explodeDamage;
+            serialized.FindProperty("explodeCooldown").floatValue = explodeCooldown;
+            serialized.FindProperty("explodeTriggerRange").floatValue = explodeTriggerRange;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            AssetDatabase.CreateAsset(asset, path);
+            return asset;
+        }
+
         private static RoundConfigAsset EnsureRoundConfig()
         {
             var existing = AssetDatabase.LoadAssetAtPath<RoundConfigAsset>(RoundConfigPath);
@@ -631,6 +720,13 @@ namespace ZombieDoomsday.EditorTools
             var floorMap = floorGo.AddComponent<Tilemap>();
             var floorRenderer = floorGo.AddComponent<TilemapRenderer>();
             floorRenderer.sortingOrder = -10;
+
+            // Purely visual decal layer for blood stains painted from the wasteland palette.
+            var bloodGo = new GameObject("Blood");
+            bloodGo.transform.SetParent(gridGo.transform, false);
+            bloodGo.AddComponent<Tilemap>();
+            var bloodRenderer = bloodGo.AddComponent<TilemapRenderer>();
+            bloodRenderer.sortingOrder = -8;
 
             var wallsGo = new GameObject("Walls");
             wallsGo.transform.SetParent(gridGo.transform, false);

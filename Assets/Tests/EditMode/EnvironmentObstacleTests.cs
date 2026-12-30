@@ -205,7 +205,11 @@ namespace ZombieDoomsday.EditModeTests
             var env = Track(new GameObject(EnvironmentObstacles.ObjectName));
             var counter = new GameObject("Counter");
             counter.transform.SetParent(env.transform, false);
-            counter.transform.position = new Vector3(1.5f, 0.5f, 0f);
+            // 2x1 sprite centred at (1.75, 0.5): the full sprite bounds span x [0.75, 2.75] and
+            // would block cell 0; the opaque pixels span x [1.25, 2.25] and Unity's generated
+            // physics shape hugs them (it can pad the outline by a pixel or two), so only cells
+            // 1 and 2 are blocked and the transparent margins never reach cells 0 and 3.
+            counter.transform.position = new Vector3(1.75f, 0.5f, 0f);
             var renderer = counter.AddComponent<SpriteRenderer>();
             renderer.sprite = sprite;
 
@@ -213,17 +217,16 @@ namespace ZombieDoomsday.EditModeTests
 
             Assert.IsTrue(tiles.Valid);
             Assert.IsNotNull(counter.GetComponent<PolygonCollider2D>());
-            // Full sprite bounds would span x [0.5, 2.5] and block cells 0..2; the opaque pixels
-            // span x [1, 2] so only cell (1,0) is blocked (no air blocking).
             Assert.IsFalse(tiles.HasWall(0, 0), "transparent margin of the sprite must not block cell 0");
-            Assert.IsTrue(tiles.HasWall(1, 0), "the opaque body of the sprite blocks cell 1");
-            Assert.IsFalse(tiles.HasWall(2, 0), "transparent margin of the sprite must not block cell 2");
-            Assert.AreEqual(1, tiles.ObstacleCellCount);
+            Assert.IsTrue(tiles.HasWall(1, 0), "opaque body covers part of cell 1");
+            Assert.IsTrue(tiles.HasWall(2, 0), "opaque body covers part of cell 2");
+            Assert.IsFalse(tiles.HasWall(3, 0), "transparent margin of the sprite must not block cell 3");
+            Assert.AreEqual(2, tiles.ObstacleCellCount);
 
             NavigationGrid grid = tiles.CreateNavigationGrid(null);
             Assert.IsTrue(grid.IsWalkable(0, 0));
             Assert.IsFalse(grid.IsWalkable(1, 0));
-            Assert.IsTrue(grid.IsWalkable(2, 0));
+            Assert.IsFalse(grid.IsWalkable(2, 0));
             Assert.IsTrue(grid.IsWalkable(3, 0));
         }
 

@@ -4,9 +4,20 @@ namespace ZombieDoomsday.Gameplay.Map
     using UnityEngine;
 
     /// <summary>
+    /// How a door opens. Paid doors are unlocked by paying gold through the interaction
+    /// prompt; FixedRound (special) doors have no interaction and open automatically when the
+    /// configured round starts.
+    /// </summary>
+    public enum DoorOpeningMode
+    {
+        Paid = 0,
+        FixedRound = 1
+    }
+
+    /// <summary>
     /// Runtime door definition built by MapObjectSystem from a scene door object (DoorView):
-    /// id/label/price come from the component, GridCells are the navigation-grid index cells
-    /// covered by the door's blocking collider bounds.
+    /// id/label/price/opening mode come from the component, GridCells are the navigation-grid
+    /// index cells covered by the door's blocking collider bounds.
     /// </summary>
     public readonly struct DoorDefinition
     {
@@ -14,13 +25,24 @@ namespace ZombieDoomsday.Gameplay.Map
         public readonly string Label;
         public readonly int Price;
         public readonly Vector2Int[] GridCells;
+        public readonly DoorOpeningMode Mode;
+
+        /// <summary>1-based round that opens a FixedRound door; 0 for Paid doors.</summary>
+        public readonly int OpenRound;
 
         public DoorDefinition(string id, string label, int price, Vector2Int[] gridCells)
+            : this(id, label, price, gridCells, DoorOpeningMode.Paid, 0)
+        {
+        }
+
+        public DoorDefinition(string id, string label, int price, Vector2Int[] gridCells, DoorOpeningMode mode, int openRound)
         {
             Id = id ?? string.Empty;
             Label = label ?? string.Empty;
             Price = price;
             GridCells = gridCells ?? new Vector2Int[0];
+            Mode = mode;
+            OpenRound = mode == DoorOpeningMode.FixedRound ? (openRound < 1 ? 1 : openRound) : 0;
         }
     }
 

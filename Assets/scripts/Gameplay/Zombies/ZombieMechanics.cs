@@ -13,7 +13,9 @@ namespace ZombieDoomsday.Gameplay.Zombies
     public enum ZombieMechanicKind
     {
         Melee = 0,
-        Ranged = 1
+        Ranged = 1,
+        Exploder = 2,
+        Boss = 3
     }
 
     /// <summary>View-side bridge a mechanic uses to act on the world (implemented by ZombieView).</summary>
@@ -121,6 +123,88 @@ namespace ZombieDoomsday.Gameplay.Zombies
     }
 
     /// <summary>
+    /// Exploder: walks up and melee-attacks like a normal zombie while alive; its real threat
+    /// is the death explosion, triggered by CombatDirector when the killing hit lands
+    /// (ExplosionRadius / ExplosionDamage on the definition).
+    /// </summary>
+    public sealed class ExploderZombieMechanic : IZombieMechanic
+    {
+        public ZombieMechanicKind Kind => ZombieMechanicKind.Exploder;
+
+        public float StopDistance(ZombieDefinition definition)
+        {
+            return definition.AttackRange;
+        }
+
+        public float MaxAttackDistance(ZombieDefinition definition)
+        {
+            return definition.AttackRange;
+        }
+
+        public bool CanEngage(ZombieDefinition definition, IZombieAttackHost host)
+        {
+            return host != null && host.DistanceToTarget <= MaxAttackDistance(definition);
+        }
+
+        public bool TryAttack(ZombieDefinition definition, ZombieRuntime runtime, IZombieAttackHost host)
+        {
+            if (host == null || host.DistanceToTarget > MaxAttackDistance(definition))
+            {
+                return false;
+            }
+
+            if (!runtime.TryAttack())
+            {
+                return false;
+            }
+
+            host.DealMeleeDamage(runtime.AttackDamage);
+            return true;
+        }
+    }
+
+    /// <summary>
+    /// Boss default state: behaves like a melee zombie (approach and swing). Its three
+    /// special skills (ranged mode, dash, explode) are driven by <see cref="BossZombieSkills"/>
+    /// in the view while this mechanic handles the normal melee chase between skills.
+    /// </summary>
+    public sealed class BossZombieMechanic : IZombieMechanic
+    {
+        public ZombieMechanicKind Kind => ZombieMechanicKind.Boss;
+
+        public float StopDistance(ZombieDefinition definition)
+        {
+            return definition.AttackRange;
+        }
+
+        public float MaxAttackDistance(ZombieDefinition definition)
+        {
+            return definition.AttackRange;
+        }
+
+        public bool CanEngage(ZombieDefinition definition, IZombieAttackHost host)
+        {
+            return host != null && host.DistanceToTarget <= MaxAttackDistance(definition);
+        }
+
+        public bool TryAttack(ZombieDefinition definition, ZombieRuntime runtime, IZombieAttackHost host)
+        {
+            if (host == null || host.DistanceToTarget > MaxAttackDistance(definition))
+            {
+                return false;
+            }
+
+            if (!runtime.TryAttack())
+            {
+                return false;
+            }
+
+            host.DealMeleeDamage(runtime.AttackDamage);
+            return true;
+        }
+    }
+
+    /// <summary>
     /// Built-in mechanic registry. Register additional mechanics here (or from a bootstrap
     /// initializer); unknown kinds fall back to melee so a misconfigured asset never freezes.
     /// </summary>
@@ -133,6 +217,8 @@ namespace ZombieDoomsday.Gameplay.Zombies
         {
             Register(new MeleeZombieMechanic());
             Register(new RangedZombieMechanic());
+            Register(new ExploderZombieMechanic());
+            Register(new BossZombieMechanic());
         }
 
         public static void Register(IZombieMechanic mechanic)

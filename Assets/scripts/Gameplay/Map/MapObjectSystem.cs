@@ -19,8 +19,11 @@ namespace ZombieDoomsday.Gameplay.Map
     /// object geometry itself (door blocking-collider bounds, hatch transform cell), creates
     /// the per-session rule objects (DoorLogic / HatchBoardRuntime), binds the views, and
     /// keeps the navigation grid and door→hatch unlock links in sync:
-    /// - door opened: its blocking collider is disabled by the view and its cells become
-    ///   walkable here; hatches whose LinkedDoor is that door become spawn-eligible next round;
+    /// - door opened (paid or FixedRound/automatic at round start): its blocking collider is
+    ///   disabled by the view and its cells become walkable here; hatches whose LinkedDoor is
+    ///   that door become spawn-eligible next round;
+    /// - round N starts (NotifyRoundStarted): closed FixedRound (special) doors whose Open
+    ///   Round is due open automatically, charging no gold and unlocking their linked hatches;
     /// - hatch boards reach zero: its exit cell becomes walkable; repaired boards block it again.
     /// No world coordinates are authored in any config asset.
     /// </summary>
@@ -135,9 +138,15 @@ namespace ZombieDoomsday.Gameplay.Map
                     return false;
                 }
 
-                if (view.Price < 1)
+                if (view.OpeningMode == DoorOpeningMode.Paid && view.Price < 1)
                 {
                     error = "door '" + id + "' must have a positive price";
+                    return false;
+                }
+
+                if (view.OpeningMode == DoorOpeningMode.FixedRound && view.OpenRound < 1)
+                {
+                    error = "door '" + id + "' must have an Open Round of at least 1";
                     return false;
                 }
 
@@ -335,7 +344,13 @@ namespace ZombieDoomsday.Gameplay.Map
                 }
 
                 record.GridCells = gridCells;
-                var definition = new DoorDefinition(record.Id, record.View.Label, record.View.Price, gridCells);
+                var definition = new DoorDefinition(
+                    record.Id,
+                    record.View.Label,
+                    record.View.Price,
+                    gridCells,
+                    record.View.OpeningMode,
+                    record.View.OpenRound);
                 DoorRecord capturedDoor = record;
                 record.Logic = new DoorLogic(definition, transactions, wallet, () => OnDoorOpened(capturedDoor));
                 record.View.Bind(record.Logic);
@@ -416,6 +431,39 @@ namespace ZombieDoomsday.Gameplay.Map
         }
 
         // ---------------------------------------------------------------- callbacks
+
+        /// <summary>
+        /// Round transition hook: FixedRound (special) doors whose configured Open Round has
+        /// been reached open automatically - no gold is charged and there is no interaction.
+        /// Each opened door goes through the same <see cref="OnDoorOpened"/> path as a paid
+        /// opening (navigation cells open, linked hatches unlock, DoorOpened is published).
+        /// Returns how many doors opened on this call.
+        /// </summary>
+        public int NotifyRoundStarted(int roundNumber)
+        {
+            int opened = 0;
+            for (int i = 0; i < doorRecords.Count; i++)
+            {
+                DoorRecord record = doorRecords[i];
+                if (record.Logic == null || !record.Logic.OpenIfDue(roundNumber))
+                {
+                    continue;
+                }
+
+                opened++;
+                if (record.View != null)
+                {
+                    record.View.RefreshOpenState();
+                }
+            }
+
+            if (opened > 0)
+            {
+                GameLog.Info(GameLog.Session, "round " + roundNumber + " started: fixed-round doors opened=" + opened);
+            }
+
+            return opened;
+        }
 
         private void OnDoorOpened(DoorRecord door)
         {

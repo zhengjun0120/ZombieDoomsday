@@ -97,6 +97,55 @@ namespace ZombieDoomsday.EditorTools
                 DrawFloatSlider(serializedObject.FindProperty("projectileSpeed"), "Projectile Speed", 1f, 40f, 10f);
                 DrawFloatSlider(serializedObject.FindProperty("projectileLifetime"), "Projectile Lifetime (s)", 0.2f, 10f, 10f);
             }
+            else if (target is ExploderZombieConfigAsset)
+            {
+                EditorGUILayout.Space();
+                EditorGUILayout.LabelField("Melee Attack (while alive)", EditorStyles.boldLabel);
+                DrawFloatSlider(serializedObject.FindProperty("attackDamage"), "Attack Damage", 0f, 200f, 1f);
+                DrawFloatSlider(serializedObject.FindProperty("attackRange"), "Attack Range", 0.2f, 3f, 20f);
+                DrawFloatSlider(serializedObject.FindProperty("attackIntervalSeconds"), "Attack Interval (s)", 0.1f, 5f, 10f);
+
+                EditorGUILayout.Space();
+                EditorGUILayout.LabelField("Explosion (on death)", EditorStyles.boldLabel);
+                DrawFloatSlider(serializedObject.FindProperty("bodyScale"), "Body Scale", 0.5f, 3f, 20f);
+                DrawFloatSlider(serializedObject.FindProperty("explosionRadius"), "Explosion Radius", 0.5f, 10f, 10f);
+                DrawFloatSlider(serializedObject.FindProperty("explosionDamage"), "Explosion Damage", 0f, 300f, 1f);
+            }
+            else if (target is BossZombieConfigAsset)
+            {
+                EditorGUILayout.Space();
+                EditorGUILayout.LabelField("Melee (default state)", EditorStyles.boldLabel);
+                DrawFloatSlider(serializedObject.FindProperty("attackDamage"), "Attack Damage", 0f, 200f, 1f);
+                DrawFloatSlider(serializedObject.FindProperty("attackRange"), "Attack Range", 0.2f, 3f, 20f);
+                DrawFloatSlider(serializedObject.FindProperty("attackIntervalSeconds"), "Attack Interval (s)", 0.1f, 5f, 10f);
+                DrawFloatSlider(serializedObject.FindProperty("bodyScale"), "Body Scale", 0.5f, 4f, 20f);
+
+                EditorGUILayout.Space();
+                EditorGUILayout.LabelField("Skill 1 — Ranged Mode", EditorStyles.boldLabel);
+                DrawFloatSlider(serializedObject.FindProperty("rangedDuration"), "Duration (s)", 0f, 15f, 10f);
+                DrawFloatSlider(serializedObject.FindProperty("rangedCooldown"), "Cooldown (s)", 0f, 60f, 10f);
+                DrawFloatSlider(serializedObject.FindProperty("rangedAttackRange"), "Attack Range", 1f, 20f, 10f);
+                DrawFloatSlider(serializedObject.FindProperty("rangedDamage"), "Shot Damage", 0f, 300f, 1f);
+                DrawFloatSlider(serializedObject.FindProperty("rangedAttackInterval"), "Shot Interval (s)", 0.1f, 5f, 10f);
+                DrawFloatSlider(serializedObject.FindProperty("rangedProjectileSpeed"), "Projectile Speed", 1f, 40f, 10f);
+                DrawFloatSlider(serializedObject.FindProperty("rangedProjectileLifetime"), "Projectile Lifetime (s)", 0.2f, 10f, 10f);
+
+                EditorGUILayout.Space();
+                EditorGUILayout.LabelField("Skill 2 — Dash", EditorStyles.boldLabel);
+                DrawFloatSlider(serializedObject.FindProperty("dashSpeed"), "Dash Speed", 1f, 30f, 10f);
+                DrawFloatSlider(serializedObject.FindProperty("dashDamage"), "Dash Damage", 0f, 300f, 1f);
+                DrawFloatSlider(serializedObject.FindProperty("dashCooldown"), "Cooldown (s)", 0f, 60f, 10f);
+                DrawFloatSlider(serializedObject.FindProperty("dashTriggerRange"), "Trigger Range", 1f, 20f, 10f);
+                DrawFloatSlider(serializedObject.FindProperty("dashMaxDuration"), "Max Duration (s)", 0.2f, 10f, 10f);
+
+                EditorGUILayout.Space();
+                EditorGUILayout.LabelField("Skill 3 — Explode", EditorStyles.boldLabel);
+                DrawFloatSlider(serializedObject.FindProperty("explodeChargeSeconds"), "Charge Time (s)", 0f, 10f, 10f);
+                DrawFloatSlider(serializedObject.FindProperty("explodeRadius"), "Explosion Radius", 0.5f, 15f, 10f);
+                DrawFloatSlider(serializedObject.FindProperty("explodeDamage"), "Explosion Damage", 0f, 300f, 1f);
+                DrawFloatSlider(serializedObject.FindProperty("explodeCooldown"), "Cooldown (s)", 0f, 60f, 10f);
+                DrawFloatSlider(serializedObject.FindProperty("explodeTriggerRange"), "Trigger Range", 1f, 20f, 10f);
+            }
             else
             {
                 // Unknown zombie kind: draw its own serialized fields generically so new kinds

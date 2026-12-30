@@ -296,4 +296,16 @@ namespace ZombieDoomsday.Gameplay.Combat
             RevivesRemaining = revivesRemaining;
         }
     }
+
+    /// <summary>Published once when a boss spawn zone triggered and its boss appeared.</summary>
+    public readonly struct BossSpawned
+    {
+        public readonly string ZombieTypeId;
+        public readonly Vector2 Position;
+        public BossSpawned(string zombieTypeId, Vector2 position)
+        {
+            ZombieTypeId = zombieTypeId ?? string.Empty;
+            Position = position;
+        }
+    }
 }

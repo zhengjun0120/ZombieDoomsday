@@ -77,6 +77,24 @@ namespace ZombieDoomsday.EditModeTests
         }
 
         [Test]
+        public void CrowdTearRange_AllowsTwoExplodersToTearFromTheSpawnPoint()
+        {
+            // Exploder body scale is 1.5x: collider radius 0.48, so two touching exploders
+            // sit about 0.96 apart (far more than the old 0.8 crowd radius / 0.9 reach).
+            Assert.GreaterOrEqual(HatchTearSlots.CrowdRadius, 0.96f, "crowd detection must see a second exploder body");
+            Assert.GreaterOrEqual(HatchTearSlots.CrowdReachDistance, HatchTearSlots.CrowdRadius, "reach must cover the crowd radius");
+
+            for (int i = 0; i < HatchTearSlots.SlotCount; i++)
+            {
+                Vector2 slot = HatchTearSlots.PositionFor(TearA, ExitCenterA, SpawnA, i);
+                Assert.LessOrEqual(
+                    Vector2.Distance(SpawnA, slot),
+                    HatchTearSlots.CrowdReachDistance,
+                    "slot " + i + " must be reachable while crowded from the spawn point");
+            }
+        }
+
+        [Test]
         public void CentreSlot_IsTheTearPosition_AndBackSlot_IsAwayFromTheHatch()
         {
             Vector2 centre = HatchTearSlots.PositionFor(TearA, ExitCenterA, SpawnA, 1);
