@@ -4,7 +4,7 @@
 
 | 文件 | 原生画布 | 不透明颜色数 | 绘图源文件 |
 | --- | --- | ---: | --- |
-| `Assets/Art/Menu/ui_menu_bg.png` | 640×360 | 92 | [dusk.py](dusk.py) |
+| `Assets/Art/Menu/ui_menu_bg.png` | 640×360 | 90 | [dusk.py](dusk.py) |
 | `Assets/Art/Menu/ui_logo_zombiedoomsday.png` | 256×80 | 13 | [title.py](title.py) |
 | `Assets/Art/Hud/ui_survivor.png` | 48×48 | 15 | [gear.py](gear.py) |
 | `Assets/Art/Hud/ui_weapons.png` | 64×64 | 10 | [gear.py](gear.py) |
@@ -15,6 +15,10 @@
 | `Assets/Art/Results/ui_icon_stat_score.png` | 32×32 | 8 | [results.py](results.py) |
 
 ## 角色、地图与特效
+
+主角按项目提供的[鲸鱼娘成熟版设定图](https://github.com/TreapGoGo/deepseek-whale-girl/blob/main/characters/dafeiyu/reference-sheets/dafeiyu-mature-character-sheet.png)逐像素重绘。原图来自社区维护的[鲸鱼娘开源资产库](https://github.com/TreapGoGo/deepseek-whale-girl#代码内容与素材许可)，未打包进游戏。该仓库的 MIT 许可仅覆盖网站代码，图片使用请单独核对来源说明。
+
+- [whale.py](whale.py) 由 [fighters.py](fighters.py) 调用。长发、裙摆和鲸尾跟随上身瞄准，脚步单独跟随移动。旧场景的 16×16 待机和行走图独立绘制。主菜单背影与 HUD 头像分别在 [dusk.py](dusk.py) 和 [gear.py](gear.py) 中绘制。
 
 - [fighters.py](fighters.py) 以 24×32 像素为一帧。主角的上身、下身分别绘制，普通僵尸和变异僵尸分别有行走和攻击动作。五个方向经游戏内镜像组成八方向。六张图集共 150 帧，沿用 `Assets/Art/P0/Characters/` 中的切片。
 - [district.py](district.py) 绘制 `Assets/Art/P0/` 中的武器、地面、墙体、区域地块、出怪口、饮料机和武器购买点。游戏中按地图位置绘制阴影和地面磨损，固定的随机种子让每次载入的细节一致。
