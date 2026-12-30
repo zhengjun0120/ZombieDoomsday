@@ -124,6 +124,47 @@ namespace ZombieDoomsday.PlayModeTests
         }
 
         [UnityTest]
+        public IEnumerator Bullets_PassThroughTriggerVolumes()
+        {
+            yield return SceneManager.LoadSceneAsync("Combat");
+            yield return null;
+            var prefab = Resources.FindObjectsOfTypeAll<BulletView>().First(b => !b.gameObject.scene.IsValid());
+            var bullet = Object.Instantiate(prefab);
+            bullet.gameObject.SetActive(true);
+            var body = bullet.GetComponent<Rigidbody2D>();
+            var zone = new GameObject("Trigger zone");
+            var trigger = zone.AddComponent<BoxCollider2D>();
+            trigger.isTrigger = true;
+            trigger.size = new Vector2(0.5f, 4f);
+            var origin = new Vector2(500f, 500f);
+            zone.transform.position = origin + Vector2.right * 1.5f;
+            try
+            {
+                var weapon = Resources.FindObjectsOfTypeAll<WeaponConfigAsset>()
+                    .Select(w => w.ToDefinition()).First(w => w.WeaponId == "weapon.pistol");
+                Physics2D.SyncTransforms();
+                bool despawned = false;
+                bullet.Launch(origin, Vector2.right, weapon.BulletSpeed, weapon.Damage,
+                    weapon.BulletLifetimeSeconds, CompositionRoot.Instance.Clock, _ => despawned = true);
+                float deadline = Time.realtimeSinceStartup + 2f;
+                while (bullet.IsLaunched && Time.realtimeSinceStartup < deadline
+                       && body.position.x < zone.transform.position.x + 1.5f)
+                {
+                    yield return null;
+                }
+
+                Assert.IsTrue(bullet.IsLaunched, "a trigger volume such as the boss spawn zone must not stop shots");
+                Assert.Greater(body.position.x, zone.transform.position.x, "bullet crossed the trigger area");
+                Assert.IsFalse(despawned, "passing a trigger must not despawn the bullet");
+            }
+            finally
+            {
+                Object.Destroy(bullet.gameObject);
+                Object.Destroy(zone.gameObject);
+            }
+        }
+
+        [UnityTest]
         public IEnumerator DamageFlashAndReward_FollowCombatAndResetOnRestart()
         {
             yield return SceneManager.LoadSceneAsync("Combat");

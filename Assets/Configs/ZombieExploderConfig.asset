@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ff7b2884d34343e18691fbb8f4a020a0, type: 3}
+  m_Name: ZombieExploderConfig
+  m_EditorClassIdentifier: 
+  configId: zombie.exploder
+  displayName: "\u81EA\u7206\u50F5\u5C38"
+  maxHealth: 60
+  moveSpeed: 1.7
+  tearSecondsPerPlank: 2.5
+  killScore: 60
+  killGold: 60
+  attackDamage: 12
+  attackRange: 0.85
+  attackIntervalSeconds: 1.1
+  bodyScale: 1.5
+  explosionRadius: 6.1
+  explosionDamage: 40

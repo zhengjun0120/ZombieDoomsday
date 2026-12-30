@@ -7,6 +7,8 @@ namespace ZombieDoomsday.Gameplay.Combat
     using ZombieDoomsday.Core.Clock;
     using ZombieDoomsday.Core.Diagnostics;
     using ZombieDoomsday.Gameplay.Boards;
+    using ZombieDoomsday.Gameplay.Interaction;
+    using ZombieDoomsday.Gameplay.Map;
     using ZombieDoomsday.Gameplay.Navigation;
     using ZombieDoomsday.Gameplay.Zombies;
 
@@ -39,8 +41,8 @@ namespace ZombieDoomsday.Gameplay.Combat
         private const float TearArriveDistance = 0.12f;
         private const float WaypointArriveDistance = 0.1f;
         private const float PathClearance = NavigationPathSmoother.DefaultClearance;
-        private const float TearCrowdReachDistance = 0.9f;
-        private const float TearCrowdRadius = 0.8f;
+        private const float TearCrowdReachDistance = HatchTearSlots.CrowdReachDistance;
+        private const float TearCrowdRadius = HatchTearSlots.CrowdRadius;
         private const float StuckCrowdRadius = 0.75f;
         private const int DirectionCount = CharacterVisualMath.UniqueDirectionCount;
         private const int WalkFramesPerDirection = 6;
@@ -65,6 +67,12 @@ namespace ZombieDoomsday.Gameplay.Combat
         [SerializeField] private float frameSeconds = 0.14f;
         [SerializeField] private float flashSeconds = 0.08f;
         [SerializeField] private Color flashColor = Color.white;
+        [Tooltip("Tint of the exploder zombie placeholder square (uses the prefab's built-in Sprite material).")]
+        [SerializeField] private Color exploderPlaceholderColor = new Color(1f, 0.42f, 0.12f, 1f);
+        [Tooltip("Tint of the boss zombie placeholder square (uses the prefab's built-in Sprite material).")]
+        [SerializeField] private Color bossPlaceholderColor = new Color(0.78f, 0.16f, 0.72f, 1f);
+        [Tooltip("Tint the boss pulses to while charging its explosion skill.")]
+        [SerializeField] private Color bossChargeColor = new Color(1f, 0.38f, 0.22f, 1f);
         [SerializeField] private float repathInterval = 0.25f;
 
         private readonly List<Vector2> path = new List<Vector2>();
@@ -77,7 +85,14 @@ namespace ZombieDoomsday.Gameplay.Combat
         private Action<ZombieView> onDamaged;
         private Action<float> onAttackPlayer;
         private Action<Vector2, Vector2, float, float, float> onFireProjectile;
+        private Action<Vector2, float, float> onBossExplode;
         private IZombieMechanic attackMechanic;
+        private BossZombieSkills bossSkills;
+        private Vector2 bossDashDirection = Vector2.right;
+        private Vector2 bossLastDashPos;
+        private float bossDashBlockedTimer;
+        private float bossChargePulse;
+        private bool bossCharging;
         private StuckDetector stuck;
         private HatchBoardRuntime hatch;
         private NavigationGrid grid;
@@ -94,7 +109,16 @@ namespace ZombieDoomsday.Gameplay.Combat
         private Vector2 facingDirection = Vector2.down;
         internal Material HitMaterial { get; set; }
         internal bool IsMutant { get; private set; }
+        public bool IsExploder { get; private set; }
+        public bool IsBoss { get; private set; }
+        /// <summary>True when this zombie is part of the round alive count (death decrements the round).</summary>
+        public bool CountsTowardRound { get; private set; }
+        public BossSkillState BossSkill => bossSkills != null ? bossSkills.State : BossSkillState.None;
         private Material normalMaterial;
+        private Color activeSpriteColor = Color.white;
+        private Vector3 baseVisualScale = Vector3.zero;
+        private CircleCollider2D circleCollider;
+        private float baseColliderRadius = -1f;
         private float flashTimer;
         private int pathIndex;
         private int lastGridVersion = -1;
@@ -115,6 +139,9 @@ namespace ZombieDoomsday.Gameplay.Combat
         public int KillScore => runtime != null ? runtime.KillScore : 0;
         public int KillGold => runtime != null ? runtime.KillGold : 0;
         public float TearSecondsPerPlank => runtime != null ? runtime.TearSecondsPerPlank : 0f;
+        public float ExplosionRadius => runtime != null ? runtime.Definition.ExplosionRadius : 0f;
+        public float ExplosionDamage => runtime != null ? runtime.Definition.ExplosionDamage : 0f;
+        public float BodyScale => runtime != null ? runtime.Definition.BodyScale : 1f;
 
         public void Activate(
             ZombieDefinition definition,
@@ -131,7 +158,9 @@ namespace ZombieDoomsday.Gameplay.Combat
             IGameClock gameClock,
             Action<ZombieView> damageCallback,
             Action<float> attackCallback,
-            Action<Vector2, Vector2, float, float, float> fireProjectileCallback = null)
+            Action<Vector2, Vector2, float, float, float> fireProjectileCallback = null,
+            Action<Vector2, float, float> bossExplodeCallback = null,
+            bool countsTowardRound = true)
         {
             EnsureVisualRoot();
             runtime = new ZombieRuntime(definition, healthMultiplier, speedMultiplier);
@@ -141,7 +170,9 @@ namespace ZombieDoomsday.Gameplay.Combat
             onDamaged = damageCallback;
             onAttackPlayer = attackCallback;
             onFireProjectile = fireProjectileCallback;
+            onBossExplode = bossExplodeCallback;
             spawnUid = spawnId;
+            CountsTowardRound = countsTowardRound;
             hatchId = assignedHatchId ?? "";
             tearSlot = assignedTearSlot;
             tearPosition = tearSpot;
@@ -162,15 +193,25 @@ namespace ZombieDoomsday.Gameplay.Combat
             flashTimer = 0f;
             active = true;
             facingDirection = Vector2.down;
-            bool mutant = string.Equals(definition.Id, "zombie.mutant", StringComparison.OrdinalIgnoreCase);
+            bool exploder = definition.Mechanic == ZombieMechanicKind.Exploder;
+            IsExploder = exploder;
+            bool boss = definition.Mechanic == ZombieMechanicKind.Boss;
+            IsBoss = boss;
+            bossSkills = boss ? new BossZombieSkills(definition.Boss) : null;
+            bossCharging = false;
+            bossChargePulse = 0f;
+            bossDashBlockedTimer = 0f;
+            bool placeholderArt = exploder || boss;
+            bool mutant = !placeholderArt && string.Equals(definition.Id, "zombie.mutant", StringComparison.OrdinalIgnoreCase);
             IsMutant = mutant;
             Sprite[] directionalWalk = mutant ? mutantWalkSprites : normalWalkSprites;
             Sprite[] directionalAttack = mutant ? mutantAttackSprites : normalAttackSprites;
-            directionalSprites = directionalWalk != null && directionalAttack != null
+            directionalSprites = !placeholderArt && directionalWalk != null && directionalAttack != null
                 && directionalWalk.Length >= DirectionCount * WalkFramesPerDirection
                 && directionalAttack.Length >= DirectionCount * AttackFramesPerDirection;
-            activeWalkSprites = directionalSprites ? directionalWalk : walkSprites;
-            activeAttackSprites = directionalSprites ? directionalAttack : attackSprites;
+            activeWalkSprites = placeholderArt ? null : (directionalSprites ? directionalWalk : walkSprites);
+            activeAttackSprites = placeholderArt ? null : (directionalSprites ? directionalAttack : attackSprites);
+            ApplyBodyScale(definition.BodyScale <= 0f ? 1f : definition.BodyScale, placeholderArt);
 
             gameObject.SetActive(true);
             if (body != null)
@@ -189,8 +230,17 @@ namespace ZombieDoomsday.Gameplay.Combat
             {
                 if (normalMaterial == null) normalMaterial = spriteRenderer.sharedMaterial;
                 spriteRenderer.sharedMaterial = normalMaterial;
-                spriteRenderer.color = Color.white;
-                if (directionalSprites)
+                activeSpriteColor = Color.white;
+                if (placeholderArt)
+                {
+                    // Placeholder art: the prefab's built-in Sprites/Default material plus a
+                    // runtime square sprite (orange for exploders, purple for the boss) scaled
+                    // by BodyScale in ApplyBodyScale.
+                    spriteRenderer.flipX = false;
+                    spriteRenderer.sprite = RuntimePlaceholderSprite.GetSquare();
+                    activeSpriteColor = exploder ? exploderPlaceholderColor : bossPlaceholderColor;
+                }
+                else if (directionalSprites)
                 {
                     ApplyDirectionalSprite(activeWalkSprites, WalkFramesPerDirection, 0);
                 }
@@ -199,6 +249,8 @@ namespace ZombieDoomsday.Gameplay.Combat
                     spriteRenderer.flipX = false;
                     spriteRenderer.sprite = walkSprites != null && walkSprites.Length > 0 ? walkSprites[0] : null;
                 }
+
+                spriteRenderer.color = activeSpriteColor;
             }
 
             RegisterActiveZombie();
@@ -207,6 +259,49 @@ namespace ZombieDoomsday.Gameplay.Combat
         private void Awake()
         {
             EnsureVisualRoot();
+            CacheBaseBodyMetrics();
+        }
+
+        /// <summary>Remembers the prefab's normal body size so pooled zombies can switch between normal and scaled kinds.</summary>
+        private void CacheBaseBodyMetrics()
+        {
+            if (visualRoot != null && baseVisualScale == Vector3.zero)
+            {
+                baseVisualScale = visualRoot.localScale;
+            }
+
+            if (circleCollider == null)
+            {
+                circleCollider = GetComponent<CircleCollider2D>();
+            }
+
+            if (circleCollider != null && baseColliderRadius <= 0f)
+            {
+                baseColliderRadius = circleCollider.radius;
+            }
+        }
+
+        private void ApplyBodyScale(float scale, bool exploderPlaceholder)
+        {
+            CacheBaseBodyMetrics();
+            if (visualRoot != null)
+            {
+                if (exploderPlaceholder)
+                {
+                    // The placeholder square is 1x1 world unit; match the normal zombie frame
+                    // footprint (24x32 px at 16 PPU = 1.5 x 2) times the body scale.
+                    visualRoot.localScale = new Vector3(1.5f * scale, 2f * scale, 1f);
+                }
+                else
+                {
+                    visualRoot.localScale = baseVisualScale * scale;
+                }
+            }
+
+            if (circleCollider != null)
+            {
+                circleCollider.radius = baseColliderRadius * scale;
+            }
         }
 
         /// <summary>
@@ -312,7 +407,16 @@ namespace ZombieDoomsday.Gameplay.Combat
             onDamaged = null;
             onAttackPlayer = null;
             onFireProjectile = null;
+            onBossExplode = null;
             attackMechanic = null;
+            bossSkills = null;
+            IsExploder = false;
+            IsBoss = false;
+            bossCharging = false;
+            bossChargePulse = 0f;
+            bossDashBlockedTimer = 0f;
+            bossDashDirection = Vector2.right;
+            CountsTowardRound = false;
             gameObject.SetActive(false);
         }
 
@@ -350,7 +454,7 @@ namespace ZombieDoomsday.Gameplay.Combat
                 if (flashTimer <= 0f && spriteRenderer != null)
                 {
                     spriteRenderer.sharedMaterial = normalMaterial;
-                    spriteRenderer.color = Color.white;
+                    spriteRenderer.color = activeSpriteColor;
                 }
             }
 
@@ -391,6 +495,17 @@ namespace ZombieDoomsday.Gameplay.Combat
 
             direction.Normalize();
             facingDirection = direction;
+            if (IsExploder || IsBoss)
+            {
+                // Placeholder square stays axis-aligned; rotating a non-uniform footprint would swap its width/height.
+                if (visualRoot != null)
+                {
+                    visualRoot.localRotation = Quaternion.identity;
+                }
+
+                return;
+            }
+
             if (directionalSprites)
             {
                 if (visualRoot != null)
@@ -487,6 +602,13 @@ namespace ZombieDoomsday.Gameplay.Combat
             Vector2 playerPos = target.Position;
             Vector2 toPlayer = playerPos - pos;
             float distance = toPlayer.magnitude;
+
+            // Boss skills (ranged mode / dash / explode) take over the frame while active;
+            // between skills the normal melee chase below runs unchanged.
+            if (bossSkills != null && UpdateBossSkills(dt, pos, playerPos, distance))
+            {
+                return;
+            }
 
             // Stop/attack distances come from the zombie kind's mechanic strategy (melee stops
             // at its attack range, ranged stops at its preferred shooting distance).
@@ -637,6 +759,210 @@ namespace ZombieDoomsday.Gameplay.Combat
                 // behind other zombies) is not being stuck; a grid change (door opening etc.)
                 // triggers a fresh repath.
                 stuck.Reset();
+            }
+        }
+
+        // ------------------------------------------------------------ boss skills
+
+        /// <summary>
+        /// Runs the boss skill state machine for this frame. Returns true when a skill owns
+        /// the frame (ranged mode / dash / explosion charge) and the default melee chase must
+        /// be skipped; returns false to fall through to the normal melee chase.
+        /// </summary>
+        private bool UpdateBossSkills(float dt, Vector2 pos, Vector2 playerPos, float distance)
+        {
+            BossSkillState previous = bossSkills.State;
+            bool hasLineOfSight = grid == null || (target != null && NavigationPathSmoother.HasClearLine(grid, pos, playerPos, 0f));
+            BossSkillState state = bossSkills.Tick(dt, distance, hasLineOfSight);
+
+            if (bossSkills.ConsumeExplosionTrigger())
+            {
+                TriggerBossExplosion(pos);
+            }
+
+            if (state != BossSkillState.Explode && bossCharging)
+            {
+                bossCharging = false;
+                SetBossTint(bossPlaceholderColor);
+            }
+
+            switch (state)
+            {
+                case BossSkillState.Ranged:
+                    UpdateBossRanged(dt, pos, playerPos, distance, hasLineOfSight);
+                    return true;
+                case BossSkillState.Dash:
+                    if (previous != BossSkillState.Dash)
+                    {
+                        BeginBossDash(pos, playerPos);
+                    }
+
+                    UpdateBossDash(dt, pos, playerPos);
+                    return true;
+                case BossSkillState.Explode:
+                    if (previous != BossSkillState.Explode)
+                    {
+                        bossChargePulse = 0f;
+                    }
+
+                    UpdateBossExplodeCharge(dt, pos, playerPos);
+                    return true;
+                default:
+                    return false;
+            }
+        }
+
+        private void UpdateBossRanged(float dt, Vector2 pos, Vector2 playerPos, float distance, bool hasLineOfSight)
+        {
+            BossRangedSkillDefinition ranged = runtime.Definition.Boss.Ranged;
+            mode = ZombieMode.Attacking;
+            if (body != null)
+            {
+                body.velocity = Vector2.zero;
+            }
+
+            ApplyFacing(playerPos - pos);
+            UpdateAttackAnimation(dt);
+            if (stuck != null)
+            {
+                stuck.Reset();
+            }
+
+            if (distance > ranged.AttackRange || !hasLineOfSight || !bossSkills.RangedAttackReady)
+            {
+                return;
+            }
+
+            bossSkills.NotifyRangedShot();
+            if (onFireProjectile == null)
+            {
+                return;
+            }
+
+            Vector2 delta = playerPos - pos;
+            if (delta.sqrMagnitude > 0.0001f)
+            {
+                onFireProjectile(pos, delta.normalized, ranged.ProjectileSpeed, ranged.Damage, ranged.ProjectileLifetime);
+            }
+        }
+
+        private void BeginBossDash(Vector2 pos, Vector2 playerPos)
+        {
+            Vector2 delta = playerPos - pos;
+            bossDashDirection = delta.sqrMagnitude > 0.0001f ? delta.normalized : facingDirection;
+            bossLastDashPos = pos;
+            bossDashBlockedTimer = 0f;
+            if (stuck != null)
+            {
+                stuck.Reset();
+            }
+        }
+
+        private void UpdateBossDash(float dt, Vector2 pos, Vector2 playerPos)
+        {
+            BossDashSkillDefinition dash = runtime.Definition.Boss.Dash;
+            mode = ZombieMode.Moving;
+            if (body != null)
+            {
+                body.velocity = bossDashDirection * dash.Speed;
+            }
+
+            ApplyFacing(bossDashDirection);
+            UpdateWalkAnimation(dt);
+
+            float bodyRadius = circleCollider != null ? circleCollider.radius : 0.32f * BodyScale;
+            float hitDistance = bodyRadius + 0.35f;
+            if ((playerPos - pos).sqrMagnitude <= hitDistance * hitDistance && bossSkills.TryMarkDashHitPlayer())
+            {
+                onAttackPlayer?.Invoke(dash.Damage);
+            }
+
+            bool hitWall = false;
+            if (grid != null)
+            {
+                Vector2 ahead = pos + bossDashDirection * (bodyRadius * 0.9f + 0.1f);
+                Vector2Int cell = grid.WorldToCell(ahead);
+                if (!grid.IsWalkable(cell.x, cell.y))
+                {
+                    hitWall = true;
+                }
+            }
+
+            float moved = Vector2.Dot(pos - bossLastDashPos, bossDashDirection);
+            bossLastDashPos = pos;
+            if (moved < dash.Speed * dt * 0.3f)
+            {
+                bossDashBlockedTimer += dt;
+                if (bossDashBlockedTimer >= 0.12f)
+                {
+                    hitWall = true;
+                }
+            }
+            else
+            {
+                bossDashBlockedTimer = 0f;
+            }
+
+            if (hitWall)
+            {
+                if (body != null)
+                {
+                    body.velocity = Vector2.zero;
+                }
+
+                bossDashBlockedTimer = 0f;
+                bossSkills.EndDash();
+                repathTimer = 0f;
+                lastGridVersion = -1;
+            }
+        }
+
+        private void UpdateBossExplodeCharge(float dt, Vector2 pos, Vector2 playerPos)
+        {
+            mode = ZombieMode.Attacking;
+            if (body != null)
+            {
+                body.velocity = Vector2.zero;
+            }
+
+            ApplyFacing(playerPos - pos);
+            if (stuck != null)
+            {
+                stuck.Reset();
+            }
+
+            bossCharging = true;
+            bossChargePulse += dt;
+            float pulse = Mathf.PingPong(bossChargePulse * 4f, 1f);
+            SetBossTint(Color.Lerp(bossPlaceholderColor, bossChargeColor, pulse));
+        }
+
+        private void TriggerBossExplosion(Vector2 pos)
+        {
+            BossExplodeSkillDefinition explode = runtime.Definition.Boss.Explode;
+            if (onBossExplode != null)
+            {
+                onBossExplode(pos, explode.Radius, explode.Damage);
+                return;
+            }
+
+            ZombieExplosionFx.Play(pos, explode.Radius);
+            if (target != null)
+            {
+                float dealt;
+                if (ZombieExplosionRules.TryGetPlayerDamage(explode.Radius, explode.Damage, pos, target.Position, out dealt))
+                {
+                    onAttackPlayer?.Invoke(dealt);
+                }
+            }
+        }
+
+        private void SetBossTint(Color color)
+        {
+            activeSpriteColor = color;
+            if (spriteRenderer != null)
+            {
+                spriteRenderer.color = color;
             }
         }
 

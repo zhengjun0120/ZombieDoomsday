@@ -21,7 +21,7 @@ MonoBehaviour:
     maxAlive: 4
     healthMultiplier: 1
     speedMultiplier: 1
-    defaultZombieTypeId: zombie.normal
+    defaultZombieTypeId: zombie.exploder
     allowedHatchIds:
     - hatch_a_1
     - hatch_a_2
@@ -41,6 +41,11 @@ MonoBehaviour:
       useCustomTime: 1
       spawnTime: 5
       zombieTypeId: zombie.mutant
+      hatchId: 
+    - zombieIndex: 1
+      useCustomTime: 0
+      spawnTime: 0
+      zombieTypeId: zombie.exploder
       hatchId: 
   - zombieCount: 10
     spawnInterval: 0.8
@@ -76,4 +81,9 @@ MonoBehaviour:
     speedMultiplier: 1.15
     defaultZombieTypeId: zombie.normal
     allowedHatchIds: []
-    overrides: []
+    overrides:
+    - zombieIndex: 0
+      useCustomTime: 0
+      spawnTime: 0
+      zombieTypeId: zombie.boss
+      hatchId: 

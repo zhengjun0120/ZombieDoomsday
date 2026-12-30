@@ -32,7 +32,14 @@ namespace ZombieDoomsday.Menu
         private void Start()
         {
             var root = CompositionRoot.Instance;
-            var session = root.Session;
+            var session = root != null ? root.Session : null;
+            if (session == null || root.Bus == null)
+            {
+                // Scripts recompiled while Play mode was running (domain reload) can leave the
+                // root without a session; skip wiring instead of throwing every frame.
+                return;
+            }
+
             resume.onClick.AddListener(() => session.ResumeSession());
             restart.onClick.AddListener(() => session.RestartSession());
             resultsRestart.onClick.AddListener(() => session.RestartSession());

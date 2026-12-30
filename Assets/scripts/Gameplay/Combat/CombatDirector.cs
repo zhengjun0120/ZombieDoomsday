@@ -3,6 +3,7 @@ namespace ZombieDoomsday.Gameplay.Combat
 {
     using System.Collections.Generic;
     using UnityEngine;
+    using UnityEngine.SceneManagement;
     using ZombieDoomsday.Boot;
     using ZombieDoomsday.Config;
     using ZombieDoomsday.Core.Diagnostics;
@@ -103,6 +104,8 @@ namespace ZombieDoomsday.Gameplay.Combat
         private readonly Dictionary<string, DrinkMachineLogic> drinkLogics = new Dictionary<string, DrinkMachineLogic>();
         private readonly MapSpawnSelector spawnSelector = new MapSpawnSelector();
         private readonly Dictionary<string, int> hatchTearCursors = new Dictionary<string, int>();
+        private readonly List<BossSpawnZoneView> bossSpawnZones = new List<BossSpawnZoneView>();
+        private readonly List<BossSpawnZoneLogic> bossSpawnLogics = new List<BossSpawnZoneLogic>();
 
         private CompositionRoot root;
         private IEventBus bus;
@@ -157,7 +160,15 @@ namespace ZombieDoomsday.Gameplay.Combat
         public int ActiveBulletCount => activeBullets.Count;
         public Vector2 PlayerPosition => playerView != null ? playerView.Position : Vector2.zero;
 
-        public SessionPhase Phase => root != null ? root.Session.CurrentPhase : SessionPhase.Ready;
+        public SessionPhase Phase => root != null && root.Session != null ? root.Session.CurrentPhase : SessionPhase.Ready;
+
+        /// <summary>
+        /// True only when the composition root is present WITH a live session. After a domain
+        /// reload in the middle of Play mode (scripts recompiled while playing) the root object
+        /// survives while its session is gone; treat that as "not running" instead of throwing.
+        /// </summary>
+        private bool IsSessionRunning =>
+            root != null && root.Session != null && root.Session.CurrentPhase == SessionPhase.Running;
         public int RemainingEnemies => roundFlow?.RemainingEnemies ?? 0;
         public int MagazineSize => inventory?.Current?.MagazineSize ?? 0;
         public bool CanSwapWeapon => inventory != null && inventory.Count > 1;
@@ -242,7 +253,7 @@ namespace ZombieDoomsday.Gameplay.Combat
         /// </summary>
         public bool RequestStartNextRound()
         {
-            if (!runActive || roundFlow == null || root == null || root.Session.CurrentPhase != SessionPhase.Running)
+            if (!runActive || roundFlow == null || !IsSessionRunning)
             {
                 return false;
             }
@@ -379,9 +390,9 @@ namespace ZombieDoomsday.Gameplay.Combat
         private void Start()
         {
             root = CompositionRoot.Instance;
-            if (root == null)
+            if (root == null || root.Session == null || root.Bus == null)
             {
-                GameLog.Error(GameLog.Session, "CombatDirector requires CompositionRoot in the scene; disabled");
+                GameLog.Error(GameLog.Session, "CombatDirector requires an initialized CompositionRoot in the scene; disabled");
                 enabled = false;
                 return;
             }
@@ -412,6 +423,7 @@ namespace ZombieDoomsday.Gameplay.Combat
                 return;
             }
 
+            CollectBossSpawnZones();
             FloorDetail.Draw(mapTiles, runtimeRoot);
             subscriptions.Add(bus.Subscribe<HatchBoardsChanged>(OnBoardsChanged));
             EnsureCameraFollow();
@@ -419,7 +431,7 @@ namespace ZombieDoomsday.Gameplay.Combat
             subscriptions.Add(bus.Subscribe<SessionCleanedUp>(_ => Teardown()));
             subscriptions.Add(bus.Subscribe<SessionStarted>(_ => BeginRun()));
 
-            if (root.Session.CurrentPhase == SessionPhase.Running)
+            if (root.Session != null && root.Session.CurrentPhase == SessionPhase.Running)
             {
                 BeginRun();
             }
@@ -432,7 +444,7 @@ namespace ZombieDoomsday.Gameplay.Combat
                 return;
             }
 
-            if (root.Session.CurrentPhase != SessionPhase.Running)
+            if (!IsSessionRunning)
             {
                 if (playerView != null)
                 {
@@ -593,6 +605,23 @@ namespace ZombieDoomsday.Gameplay.Combat
             for (int i = 0; i < spawnCount && i < spawnRequests.Count; i++)
             {
                 SpawnZombie(roundFlow.CurrentDefinition, spawnRequests[i]);
+            }
+
+            // 9b. Boss spawn zones: the first time the player walks into a zone its boss
+            //     appears at the zone's Spawn Point (one trigger per run).
+            if (bossSpawnLogics.Count > 0 && playerView != null && !player.IsDead)
+            {
+                Vector2 playerPos = playerView.Position;
+                for (int i = 0; i < bossSpawnLogics.Count; i++)
+                {
+                    BossSpawnZoneLogic zoneLogic = bossSpawnLogics[i];
+                    if (zoneLogic == null || !zoneLogic.TryTrigger(playerPos))
+                    {
+                        continue;
+                    }
+
+                    SpawnBoss(bossSpawnZones[i], zoneLogic);
+                }
             }
 
             // 10. Reload lifecycle: catch every cancellation path (weapon swap, weapon
@@ -891,6 +920,7 @@ namespace ZombieDoomsday.Gameplay.Combat
             reviveJustTriggered = false;
 
             BuildMapRuntime();
+            BuildBossSpawnLogics();
 
             if (interactionController != null)
             {
@@ -1004,6 +1034,58 @@ namespace ZombieDoomsday.Gameplay.Combat
                 + " obstacleColliders=" + mapTiles.EnvironmentColliderCount
                 + " obstacleCells=" + mapTiles.ObstacleCellCount);
             return true;
+        }
+
+        /// <summary>
+        /// Finds every BossSpawnZoneView in the active scene once at startup (root objects
+        /// and their children, including inactive ones). Zones stay scene-authored; the
+        /// director only reads their trigger collider bounds and Spawn Point each run.
+        /// </summary>
+        private void CollectBossSpawnZones()
+        {
+            bossSpawnZones.Clear();
+            var scene = SceneManager.GetActiveScene();
+            if (scene.IsValid())
+            {
+                GameObject[] roots = scene.GetRootGameObjects();
+                for (int i = 0; i < roots.Length; i++)
+                {
+                    if (roots[i] == null)
+                    {
+                        continue;
+                    }
+
+                    bossSpawnZones.AddRange(roots[i].GetComponentsInChildren<BossSpawnZoneView>(true));
+                }
+            }
+
+            if (bossSpawnZones.Count > 0)
+            {
+                GameLog.Info(GameLog.Session, "boss spawn zones discovered: " + bossSpawnZones.Count);
+            }
+        }
+
+        /// <summary>Builds one fresh trigger rule per discovered zone at the start of every run.</summary>
+        private void BuildBossSpawnLogics()
+        {
+            bossSpawnLogics.Clear();
+            if (bossSpawnZones.Count == 0)
+            {
+                return;
+            }
+
+            Physics2D.SyncTransforms();
+            for (int i = 0; i < bossSpawnZones.Count; i++)
+            {
+                BossSpawnZoneView zone = bossSpawnZones[i];
+                BossSpawnZoneLogic logic = zone != null ? zone.CreateLogic() : null;
+                if (zone != null && logic == null)
+                {
+                    GameLog.Warning(GameLog.Config, "boss spawn zone '" + zone.name + "' has no sized Collider2D; ignored");
+                }
+
+                bossSpawnLogics.Add(logic);
+            }
         }
 
         private void RebuildInteractables()
@@ -1206,6 +1288,7 @@ namespace ZombieDoomsday.Gameplay.Combat
             drinkLogics.Clear();
             spawnSelector.Clear();
             hatchTearCursors.Clear();
+            bossSpawnLogics.Clear();
             navigation = null;
 
             if (playerView != null)
@@ -1237,6 +1320,13 @@ namespace ZombieDoomsday.Gameplay.Combat
 
         private void OnRoundStarted(int round)
         {
+            // FixedRound (special) doors open automatically when their round starts; do this
+            // before the hatch snapshot so their linked hatches can join this round already.
+            if (mapObjects != null)
+            {
+                mapObjects.NotifyRoundStarted(round);
+            }
+
             // Doors unlock immediately. Freeze eligible hatches for this round only.
             if (mapObjects != null && roundFlow != null)
             {
@@ -1656,8 +1746,68 @@ namespace ZombieDoomsday.Gameplay.Combat
                 root.Clock,
                 HandleZombieDamaged,
                 HandleZombieAttack,
-                SpawnEnemyProjectile);
+                SpawnEnemyProjectile,
+                ExplodeZombie);
             activeZombies.Add(view);
+        }
+
+        /// <summary>
+        /// Spawns a boss at a zone's Spawn Point (no hatch, no boards: the boss starts in
+        /// Moving mode and paths straight to the player). While a round is in combat the
+        /// boss joins its alive counter, so the round cannot clear before the boss dies.
+        /// </summary>
+        private void SpawnBoss(BossSpawnZoneView zone, BossSpawnZoneLogic zoneLogic)
+        {
+            if (zone == null || zoneLogic == null || zombiePool == null || zombiePrefab == null
+                || playerView == null || navigation == null || root == null)
+            {
+                return;
+            }
+
+            ZombieDefinition definition = ResolveZombieDefinition(zone.BossTypeId);
+            if (definition.Mechanic != ZombieMechanicKind.Boss)
+            {
+                GameLog.Warning(
+                    GameLog.Config,
+                    "boss spawn zone '" + zone.name + "': zombie type '" + zone.BossTypeId + "' is not a Boss kind; spawning anyway");
+            }
+
+            RoundDefinition round = roundFlow != null ? roundFlow.CurrentDefinition : new RoundDefinition(1, 1f, 1, 1f, 1f);
+            Vector2 spawnPosition = zoneLogic.SpawnPoint;
+            long spawnUid = ++nextZombieUid;
+            bool counted = roundFlow != null && roundFlow.NotifyExternalSpawn();
+            ZombieView view = zombiePool.Get();
+            view.Activate(
+                definition,
+                round.HealthMultiplier,
+                round.SpeedMultiplier,
+                spawnPosition,
+                spawnPosition,
+                null,
+                navigation,
+                spawnUid,
+                string.Empty,
+                0,
+                playerView,
+                root.Clock,
+                HandleZombieDamaged,
+                HandleZombieAttack,
+                SpawnEnemyProjectile,
+                ExplodeZombie,
+                counted);
+            activeZombies.Add(view);
+
+            bus?.Publish(new BossSpawned(definition.Id, spawnPosition));
+            GameLog.Info(
+                GameLog.Session,
+                "boss spawned: " + definition.Id + " at " + spawnPosition.x.ToString("0.0") + "," + spawnPosition.y.ToString("0.0")
+                + " zone=" + zone.name + " countedInRound=" + counted);
+            if (cameraFollow != null)
+            {
+                cameraFollow.Shake(0.2f, 0.3f);
+            }
+
+            ShowToast(HudText.ToastBossSpawned);
         }
 
         /// <summary>
@@ -1738,6 +1888,9 @@ namespace ZombieDoomsday.Gameplay.Combat
             long spawnUid = view.SpawnUid;
             int killScore = view.KillScore;
             int killGold = view.KillGold;
+            float explosionRadius = view.ExplosionRadius;
+            float explosionDamage = view.ExplosionDamage;
+            bool countsTowardRound = view.CountsTowardRound;
             Kills++;
             feedback.Death(position, view.IsMutant);
             zombiePool?.Release(view);
@@ -1757,7 +1910,40 @@ namespace ZombieDoomsday.Gameplay.Combat
             }
 
             TryDropLoot(position);
-            roundFlow?.NotifyZombieDied();
+            if (countsTowardRound)
+            {
+                roundFlow?.NotifyZombieDied();
+            }
+
+            if (explosionRadius > 0f && explosionDamage > 0f)
+            {
+                ExplodeZombie(position, explosionRadius, explosionDamage);
+            }
+        }
+
+        /// <summary>
+        /// Area explosion: particle burst + light camera shake, then constant area damage to
+        /// the player when inside the radius. Used by the exploder's death explosion and by
+        /// the boss zombie's timed explode skill.
+        /// </summary>
+        private void ExplodeZombie(Vector2 position, float radius, float damage)
+        {
+            ZombieExplosionFx.Play(position, radius);
+            if (cameraFollow != null)
+            {
+                cameraFollow.Shake(0.22f, 0.24f);
+            }
+
+            if (playerView == null)
+            {
+                return;
+            }
+
+            float dealt;
+            if (ZombieExplosionRules.TryGetPlayerDamage(radius, damage, position, playerView.Position, out dealt))
+            {
+                ApplyPlayerDamage(dealt);
+            }
         }
 
         private void HandleZombieAttack(float damage)
@@ -1803,7 +1989,11 @@ namespace ZombieDoomsday.Gameplay.Combat
             {
                 int round = roundFlow != null ? roundFlow.RoundNumber : 1;
                 bus.Publish(new PlayerDied(round));
-                root.Session.EndSession("playerDeath");
+                if (root != null && root.Session != null)
+                {
+                    root.Session.EndSession("playerDeath");
+                }
+
                 if (interactionController != null)
                 {
                     interactionController.Clear();

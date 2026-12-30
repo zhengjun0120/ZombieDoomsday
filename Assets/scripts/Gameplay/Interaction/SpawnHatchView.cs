@@ -24,6 +24,8 @@ namespace ZombieDoomsday.Gameplay.Interaction
         [SerializeField] private int repairScore = 10;
         [SerializeField] private SpriteRenderer spriteRenderer;
         [SerializeField] private SpriteRenderer[] boardRenderers;
+        [Tooltip("Optional progressive board sprites (s0 intact .. s5 broken). When set, boardRenderers[0] shows the matching state for the current board count and the hatch base renderer is hidden.")]
+        [SerializeField] private Sprite[] boardStateSprites;
         [SerializeField] private Collider2D boardBlockerCollider;
         [SerializeField] private Sprite closedSprite;
         [SerializeField] private Sprite openSprite;
@@ -126,6 +128,12 @@ namespace ZombieDoomsday.Gameplay.Interaction
                     boardBlockerCollider.enabled = true;
                 }
 
+                if (UsesBoardStateSprites)
+                {
+                    ApplyBoardStateVisuals(maxBoards);
+                    return;
+                }
+
                 if (boardRenderers != null)
                 {
                     for (int i = 0; i < boardRenderers.Length; i++)
@@ -157,6 +165,12 @@ namespace ZombieDoomsday.Gameplay.Interaction
             if (boardBlockerCollider != null)
             {
                 boardBlockerCollider.enabled = !open;
+            }
+
+            if (UsesBoardStateSprites)
+            {
+                ApplyBoardStateVisuals(runtime.Boards);
+                return;
             }
 
             if (boardRenderers != null)
@@ -213,7 +227,8 @@ namespace ZombieDoomsday.Gameplay.Interaction
             Sprite closed,
             Sprite open,
             float radius,
-            Transform spawnMarker = null)
+            Transform spawnMarker = null,
+            Sprite[] boardStates = null)
         {
             hatchId = id ?? string.Empty;
             linkedDoor = unlocksWhenDoorOpens;
@@ -224,6 +239,7 @@ namespace ZombieDoomsday.Gameplay.Interaction
             repairScore = score;
             spriteRenderer = renderer;
             boardRenderers = planks ?? new SpriteRenderer[0];
+            boardStateSprites = boardStates ?? new Sprite[0];
             boardBlockerCollider = blocker;
             closedSprite = closed;
             openSprite = open;
@@ -256,11 +272,19 @@ namespace ZombieDoomsday.Gameplay.Interaction
 
         private void InitializeVisuals()
         {
+            if (UsesBoardStateSprites)
+            {
+                usingPlaceholder = false;
+                ApplyBoardStateVisuals(maxBoards);
+                return;
+            }
+
             if (spriteRenderer != null)
             {
                 if (closedSprite != null)
                 {
                     usingPlaceholder = false;
+                    spriteRenderer.enabled = true;
                     spriteRenderer.sprite = closedSprite;
                     spriteRenderer.color = Color.white;
                 }
@@ -271,12 +295,84 @@ namespace ZombieDoomsday.Gameplay.Interaction
                         spriteRenderer.sprite = RuntimePlaceholderSprite.GetSquare();
                     }
 
+                    spriteRenderer.enabled = true;
                     usingPlaceholder = true;
                     spriteRenderer.color = closedPlaceholderColor;
                 }
             }
 
             ApplyBoardPlaceholders();
+        }
+
+        private bool UsesBoardStateSprites
+        {
+            get
+            {
+                return boardStateSprites != null && boardStateSprites.Length > 0
+                    && boardRenderers != null && boardRenderers.Length > 0
+                    && boardRenderers[0] != null;
+            }
+        }
+
+        /// <summary>
+        /// Maps the current board count onto the progressive state sprites: s0 = full
+        /// (maxBoards), each torn board advances one step, and the final sprite (fully
+        /// broken) is reserved for 0 boards so the last plank never shows an empty hole.
+        /// </summary>
+        private int ResolveBoardStateIndex(int boards)
+        {
+            int last = boardStateSprites.Length - 1;
+            if (last <= 0)
+            {
+                return 0;
+            }
+
+            if (boards <= 0)
+            {
+                return last;
+            }
+
+            if (maxBoards <= 0)
+            {
+                return 0;
+            }
+
+            int damage = maxBoards - Mathf.Clamp(boards, 0, maxBoards);
+            int index = Mathf.Clamp(damage, 0, last);
+            if (index >= last)
+            {
+                index = last - 1;
+            }
+
+            return index;
+        }
+
+        private void ApplyBoardStateVisuals(int boards)
+        {
+            if (!UsesBoardStateSprites)
+            {
+                return;
+            }
+
+            // Wasteland board states include the hatch frame and open hole; keep the
+            // legacy placeholder base renderer hidden so it does not show underneath.
+            if (spriteRenderer != null)
+            {
+                spriteRenderer.enabled = false;
+            }
+
+            SpriteRenderer stateRenderer = boardRenderers[0];
+            stateRenderer.enabled = true;
+            stateRenderer.sprite = boardStateSprites[ResolveBoardStateIndex(boards)];
+            stateRenderer.color = Color.white;
+
+            for (int i = 1; i < boardRenderers.Length; i++)
+            {
+                if (boardRenderers[i] != null)
+                {
+                    boardRenderers[i].enabled = false;
+                }
+            }
         }
 
         private void ApplyBoardPlaceholders()

@@ -19,6 +19,9 @@ def cell_size(rel):
     name = os.path.basename(rel)
     if "/tiles/" in rel:
         return (32, 32)
+    # decals 中 4x4 贴花瓦片集（透明底、每格 32x32）；96x96 光池为单张贴花保持 Single
+    if name in ("decal_wastland_ground.png", "decal_wastland_blood.png"):
+        return (32, 32)
     if name.endswith("_3view.png") or name.endswith("_8dir.png"):
         return (48, 64)
     if name.endswith("_8frame.png"):

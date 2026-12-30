@@ -36,7 +36,11 @@ namespace ZombieDoomsday.Gameplay.Zombies
             float attackIntervalSeconds,
             float preferredRange,
             float projectileSpeed,
-            float projectileLifetime)
+            float projectileLifetime,
+            float bodyScale = 1f,
+            float explosionRadius = 0f,
+            float explosionDamage = 0f,
+            BossSkillDefinition boss = default)
         {
             return new ZombieDefinition(
                 ConfigId,
@@ -52,7 +56,11 @@ namespace ZombieDoomsday.Gameplay.Zombies
                 preferredRange,
                 projectileSpeed,
                 projectileLifetime,
-                tearSecondsPerPlank);
+                tearSecondsPerPlank,
+                bodyScale,
+                explosionRadius,
+                explosionDamage,
+                boss);
         }
     }
 }

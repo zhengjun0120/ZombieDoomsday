@@ -1,6 +1,7 @@
 // @trace DR-98 DR-105 DR-106 DR-108 DR-127 SYS-05 SYS-07
 namespace ZombieDoomsday.Gameplay.Combat
 {
+    using System;
     using System.Collections.Generic;
     using UnityEngine;
     using UnityEngine.SceneManagement;
@@ -90,6 +91,14 @@ namespace ZombieDoomsday.Gameplay.Combat
                 {
                     Tilemap map = maps[m];
                     if (map == null)
+                    {
+                        continue;
+                    }
+
+                    // Decoration layers (blood decals etc.) are painted over the map but are
+                    // neither floor nor walls: never let them expand the navigation grid or
+                    // count as walkable ground.
+                    if (IsDecorationLayerName(map.name))
                     {
                         continue;
                     }
@@ -186,6 +195,24 @@ namespace ZombieDoomsday.Gameplay.Combat
             Vector3Int cell = map.WorldToCell(center);
             cell.z = 0;
             return cell;
+        }
+
+        /// <summary>
+        /// True for purely visual Tilemap layers that must be ignored by navigation capture.
+        /// Matches common decoration names (Blood / Decal / Stain / 血迹) so a decal layer under
+        /// the Grid can be painted freely without becoming floor or walls.
+        /// </summary>
+        public static bool IsDecorationLayerName(string layerName)
+        {
+            if (string.IsNullOrEmpty(layerName))
+            {
+                return false;
+            }
+
+            return layerName.IndexOf("blood", StringComparison.OrdinalIgnoreCase) >= 0
+                || layerName.IndexOf("decal", StringComparison.OrdinalIgnoreCase) >= 0
+                || layerName.IndexOf("stain", StringComparison.OrdinalIgnoreCase) >= 0
+                || layerName.IndexOf("血迹", StringComparison.Ordinal) >= 0;
         }
 
         public bool HasFloor(int worldX, int worldY)

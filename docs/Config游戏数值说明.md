@@ -1,6 +1,6 @@
 # Config 游戏数值说明
 
-> 适用范围：`Assets/Configs/` 下的全部配置资产（共 19 个 `.asset`）
+> 适用范围：`Assets/Configs/` 下的全部配置资产（共 21 个 `.asset`）
 > 工程版本：Unity 2022.3.62f3c1 · 数据基准：2026-12-25 当前工程内的资产文件
 > 说明：本文所有“当前值”均直接读自对应 `.asset` 的序列化字段；所有“推导值”均标注计算口径，资产改动后需同步本文。
 
@@ -13,6 +13,8 @@
 | `WeaponRifleConfig.asset` | `weapon.rifle` | 步枪数值与购买点价格 | 默认 Inspector | 重开/新一局生效 |
 | `ZombieNormalConfig.asset` | `zombie.normal` | 普通僵尸（近战）数值 | Zombie Config 面板 | 对之后新生成的僵尸生效 |
 | `ZombieMutantConfig.asset` | `zombie.mutant` | 变异僵尸（远程）数值 | Zombie Config 面板 | 对之后新生成的僵尸生效 |
+| `ZombieExploderConfig.asset` | `zombie.exploder` | 自爆僵尸（近战+死亡范围爆炸）数值 | Zombie Config 面板 | 对之后新生成的僵尸生效 |
+| `ZombieBossConfig.asset` | `zombie.boss` | Boss 僵尸（近战 + 远程模式/冲刺/站桩爆炸三技能）数值 | Zombie Config 面板 | 对之后新生成的僵尸生效 |
 | `RoundConfig.asset` | `rounds.default` | 5 个回合的波次表与出怪口/覆盖 | Round Config 面板 | 重开/新一局生效 |
 | `UpgradeStationConfig.asset` | `upgrade.station` | 强化装置价格与倍率 | 默认 Inspector | 重开/新一局生效 |
 | `MysteryBoxConfig.asset` | `mystery.box` | 神秘箱价格、权重、强化与武器池 | 默认 Inspector | 重开/新一局生效 |
@@ -88,29 +90,62 @@
 
 公共字段（所有僵尸种类）：`displayName`、`maxHealth` 生命、`moveSpeed` 移速(单位/s)、`tearSecondsPerPlank` 拆一块木板耗时(s)、`killScore` 击杀分数、`killGold` 击杀金币。击杀时分数与金币各按配置发放（命中不发放），不随回合倍率变化。
 
-### 3.1 当前两种僵尸
+### 3.1 当前四种僵尸
 
-| 字段 | `ZombieNormalConfig`（普通僵尸，近战） | `ZombieMutantConfig`（变异僵尸，远程） |
-| --- | --- | --- |
-| `configId` | `zombie.normal` | `zombie.mutant` |
-| 机制（代码） | Melee 近战 | Ranged 远程 |
-| `maxHealth` | **50** | **80** |
-| `moveSpeed` | **1.8** | **1.5** |
-| `tearSecondsPerPlank` | **2.5 s** | **2.5 s** |
-| `killScore` / `killGold` | **50 / 50** | **80 / 80** |
-| `attackDamage` | **10** | **12**（单发弹体伤害） |
-| `attackRange` | **0.85**（停步/近战距离） | **7**（最大射击距离） |
-| `attackIntervalSeconds` | **1 s** | **2 s** |
-| `preferredRange` | —（近战无此项） | **4**（靠近到该距离即停步） |
-| `projectileSpeed` | — | **8** 单位/s |
-| `projectileLifetime` | — | **3 s**（弹体最长飞行时间） |
+| 字段 | `ZombieNormalConfig`（普通僵尸，近战） | `ZombieMutantConfig`（变异僵尸，远程） | `ZombieExploderConfig`（自爆僵尸） |
+| --- | --- | --- | --- |
+| `configId` | `zombie.normal` | `zombie.mutant` | `zombie.exploder` |
+| 机制（代码） | Melee 近战 | Ranged 远程 | Exploder（存活时近战，被击杀时爆炸） |
+| `maxHealth` | **50** | **80** | **60** |
+| `moveSpeed` | **1.8** | **1.5** | **1.7** |
+| `tearSecondsPerPlank` | **2.5 s** | **2.5 s** | **2.5 s** |
+| `killScore` / `killGold` | **50 / 50** | **80 / 80** | **60 / 60** |
+| `attackDamage` | **10** | **12**（单发弹体伤害） | **12**（近战伤害） |
+| `attackRange` | **0.85**（停步/近战距离） | **7**（最大射击距离） | **0.85** |
+| `attackIntervalSeconds` | **1 s** | **2 s** | **1.1 s** |
+| `preferredRange` | —（近战无此项） | **4**（靠近到该距离即停步） | — |
+| `projectileSpeed` | — | **8** 单位/s | — |
+| `projectileLifetime` | — | **3 s**（弹体最长飞行时间） | — |
+| `bodyScale` | —（默认 1） | —（默认 1） | **1.5**（体型/碰撞半径为普通 1.5 倍） |
+| `explosionRadius` | — | — | **2.5** 世界单位 |
+| `explosionDamage` | — | — | **40**（范围内恒定伤害） |
 
 行为口径：
 
 - 近战：与玩家距离 ≤ `attackRange` 时停步并按 `attackIntervalSeconds` 冷却造成 `attackDamage` 直伤。
 - 远程：距离 ≤ `preferredRange` 且有视线时停步，若距离 ≤ `attackRange` 则按冷却发射弹体（速度 `projectileSpeed`、寿命 `projectileLifetime`，命中造成 `attackDamage`）；无视线时继续绕路靠近。
+- 自爆：存活时按近战口径攻击；被击杀时在死亡位置爆炸，播放粒子特效并小幅镜头震动，若玩家与爆炸中心距离 ≤ `explosionRadius` 则立刻造成 `explosionDamage` 伤害（圆内恒定、无衰减、无墙体遮挡）；`explosionRadius` 或 `explosionDamage` ≤ 0 时不触发爆炸。当前爆炸只伤害玩家，不伤害其他僵尸。
+- 体型：`bodyScale` 同时作用于占位外观与 `CircleCollider2D` 半径（普通 0.32 → 自爆 0.48）；自爆僵尸美术为占位（内置 Sprites/Default 材质 + 运行时橙色方块）。
 - 拆板：单只僵尸每拆一块板累计自身 `tearSecondsPerPlank` 秒；多只不同耗时僵尸按板分数（`dt / 各自耗时`）叠加。
-- 面板可调范围（UI 限幅）：Max Health 1~2000、Move Speed 0.1~10、Tear Plank 0.1~15s、Kill Score/Kill Gold 0~500；近战：攻击 0~200 / 距离 0.2~3 / 间隔 0.1~5s；远程：伤害 0~200 / 射程 1~20 / 间隔 0.1~10s / 偏好距离 0.5~20 / 弹速 1~40 / 弹体寿命 0.2~10s。
+- 面板可调范围（UI 限幅）：Max Health 1~2000、Move Speed 0.1~10、Tear Plank 0.1~15s、Kill Score/Kill Gold 0~500；近战：攻击 0~200 / 距离 0.2~3 / 间隔 0.1~5s；远程：伤害 0~200 / 射程 1~20 / 间隔 0.1~10s / 偏好距离 0.5~20 / 弹速 1~40 / 弹体寿命 0.2~10s；自爆：近战三项同上，Body Scale 0.5~3、Explosion Radius 0.5~10、Explosion Damage 0~300。
+
+#### 3.1.1 Boss 僵尸：`ZombieBossConfig.asset`（`configId = zombie.boss`）
+
+| 字段 | 当前值 | 含义 |
+| --- | --- | --- |
+| 机制（代码） | Boss（默认近战 + 三技能状态机 `BossZombieSkills`） | 技能按 Explode（近距）→ Dash（中距）→ Ranged（有视线）优先级触发；每项技能冷却从该技能结束时开始计时 |
+| `maxHealth` / `moveSpeed` | **600** / **1.4** | 生命 / 移速 |
+| `tearSecondsPerPlank` | **1.5 s** | 拆一块木板耗时 |
+| `killScore` / `killGold` | **500 / 500** | 击杀奖励 |
+| `bodyScale` | **2.2** | 体型与碰撞半径倍率（普通 0.32 → Boss 0.704）；占位美术为内置材质的紫色方块（蓄力爆炸时脉冲变红） |
+| 常态近战 `attackDamage` / `attackRange` / `attackIntervalSeconds` | **20** / **1.0** / **1.2 s** | 未释放技能时的近战三参数 |
+| 技能 1 远程模式：`rangedDuration` / `rangedCooldown` | **3.5 s** / **8 s** | 进入远程模式后的持续时间 / 两次远程模式之间的间隔（从结束起算） |
+| 技能 1：`rangedAttackRange` / `rangedDamage` / `rangedAttackInterval` | **9** / **14** / **0.8 s** | 射击距离 / 单发弹体伤害 / 射击间隔 |
+| 技能 1：`rangedProjectileSpeed` / `rangedProjectileLifetime` | **9** 单位/s / **3 s** | 弹速 / 弹体寿命 |
+| 技能 2 冲刺：`dashSpeed` / `dashDamage` | **10** 单位/s / **25** | 冲刺速度 / 冲刺途中碰到玩家的单次伤害（每次冲刺只结算一次） |
+| 技能 2：`dashCooldown` / `dashTriggerRange` / `dashMaxDuration` | **7 s** / **9** / **3 s** | 冲刺间隔（从冲刺结束起算）/ 触发距离 / 未撞墙时的最长冲刺时间（保险上限） |
+| 技能 3 爆炸：`explodeChargeSeconds` / `explodeRadius` / `explodeDamage` | **2.0 s** / **3.5** / **45** | 原地不动蓄力时间 / 爆炸半径 / 范围内恒定伤害 |
+| 技能 3：`explodeCooldown` / `explodeTriggerRange` | **12 s** / **5** | 爆炸间隔（从爆炸后起算）/ 触发距离 |
+
+行为口径：
+
+- 常态：与玩家距离 ≤ 近战 `attackRange` 时停步并按 `attackIntervalSeconds` 冷却造成近战伤害；技能激活期间停止常规追击/近战。
+- 技能 1（远程模式）：有视线且距离 ≤ `rangedAttackRange` 时原地停下并进入远程模式 `rangedDuration` 秒，每 `rangedAttackInterval` 秒朝玩家发射一枚弹体（速度 `rangedProjectileSpeed`、伤害 `rangedDamage`、寿命 `rangedProjectileLifetime`），结束后回到常态。
+- 技能 2（冲刺）：距离 ≤ `dashTriggerRange` 时朝玩家方向以 `dashSpeed` 冲刺，碰到玩家造成一次 `dashDamage`；撞到墙/障碍（导航格不可走或前进受阻）立即停下并进入冷却；`dashMaxDuration` 到了也会停下。冲刺期间不参与近战攻击。
+- 技能 3（站桩爆炸）：距离 ≤ `explodeTriggerRange` 时原地不动 `explodeChargeSeconds` 秒（占位体脉冲变红提示），蓄力结束播放粒子爆炸 + 轻震屏，玩家在 `explodeRadius` 内受到 `explodeDamage` 恒定伤害（同自爆僵尸规则，无衰减/无遮挡）；Boss 自身不会因爆炸死亡或扣血。被击杀时**不会**触发死亡爆炸（`ExplosionRadius`/`ExplosionDamage` 为 0），爆炸只来自技能 3。
+- 面板可调范围（UI 限幅）：近战：攻击 0~200 / 距离 0.2~3 / 间隔 0.1~5s / Body Scale 0.5~4；远程：Duration 0~15 / Cooldown 0~60 / Range 1~20 / Damage 0~300 / Interval 0.1~5 / Projectile Speed 1~40 / Lifetime 0.2~10；冲刺：Speed 1~30 / Damage 0~300 / Cooldown 0~60 / Trigger Range 1~20 / Max Duration 0.2~10；爆炸：Charge Time 0~10 / Radius 0.5~15 / Damage 0~300 / Cooldown 0~60 / Trigger Range 1~20。
+
+---
 
 ### 3.2 按回合倍率后的实际数值（推导）
 
@@ -119,7 +154,7 @@
 | 回合 | 出怪种类 | 实际生命 | 实际移速 | 满清奖励（分数/金币各） |
 | --- | --- | --- | --- | --- |
 | 1 | 普通 ×6 | 50 | 1.8 | 6×50 = 300 |
-| 2 | 普通 ×7、变异 ×1 | 普通 50×1.15 = **57.5**；变异 80×1.15 = **92** | 普通 1.8；变异 1.5 | 7×50 + 1×80 = 430 |
+| 2 | 普通 ×6、变异 ×1、自爆 ×1 | 普通 50×1.15 = **57.5**；变异 80×1.15 = **92**；自爆 60×1.15 = **69** | 普通 1.8；变异 1.5；自爆 1.7 | 6×50 + 1×80 + 1×60 = 440 |
 | 3 | 变异 ×10 | 80×1.3 = **104** | 1.5×1.05 = **1.575** | 10×80 = 800 |
 | 4 | 普通 ×12 | 50×1.5 = **75** | 1.8×1.1 = **1.98** | 12×50 = 600 |
 | 5 及以后 | 普通 ×14 | 50×1.75 = **87.5** | 1.8×1.15 = **2.07** | 14×50 = 700 |
@@ -140,13 +175,15 @@
 
 | 回合 | zombieCount | spawnInterval | firstSpawnDelay | maxAlive | healthMult | speedMult | defaultZombieTypeId | allowedHatchIds | overrides |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | **6** | **1 s** | 0 | **4** | 1 | 1 | `zombie.normal` | `hatch_a_1`, `hatch_a_2` | — |
-| 2 | **8** | **0.9 s** | 0 | **5** | 1.15 | 1 | `zombie.normal` | `hatch_b_1`, `hatch_b_2` | 1 条（见下） |
+| 1 | **6** | **1 s** | 0 | **4** | 1 | 1 | `zombie.exploder` | `hatch_a_1`, `hatch_a_2` | — |
+| 2 | **8** | **0.9 s** | 0 | **5** | 1.15 | 1 | `zombie.normal` | `hatch_b_1`, `hatch_b_2` | 2 条（见下） |
 | 3 | **10** | **0.8 s** | 0 | **6** | 1.3 | 1.05 | `zombie.mutant` | `hatch_c_1` | — |
-| 4 | **12** | **0.7 s** | 0 | **7** | 1.5 | 1.1 | `zombie.normal` | 全部 5 个出怪口 | — |
-| 5 | **14** | **0.6 s** | 0 | **8** | 1.75 | 1.15 | `zombie.normal` | 空（=全部已解锁） | — |
+| 4 | **16** | **0.7 s** | 0 | **7** | 1.5 | 1.1 | `zombie.normal` | `hatch_a_1/a_2/b_1/b_2/c_1/d_1/d_2` | — |
+| 5 | **22** | **0.6 s** | 0 | **8** | 1.75 | 1.15 | `zombie.normal` | 空（=全部已解锁） | 1 条（`zombieIndex=0` → `zombie.boss`） |
 
-第 2 回合覆盖项：`zombieIndex = 0`（本回合第 1 只）、`useCustomTime = true`、`spawnTime = 5 s`、`zombieTypeId = zombie.mutant`、`hatchId = 空（轮转）`。
+第 5 回合覆盖项：`zombieIndex = 0`（本回合第 1 只）、`useCustomTime = false`、`zombieTypeId = zombie.boss`、`hatchId = 空（轮转）`；因此第 5 回合为普通 ×21 + Boss ×1（Boss 实际生命 600×1.75 = **1050**、实际移速 1.4×1.15 = **1.61**）。
+
+第 2 回合覆盖项：`zombieIndex = 0`（本回合第 1 只）、`useCustomTime = true`、`spawnTime = 5 s`、`zombieTypeId = zombie.mutant`、`hatchId = 空（轮转）`；以及 `zombieIndex = 1`（本回合第 2 只）、`useCustomTime = false`（按间隔 0.9 s 计划）、`zombieTypeId = zombie.exploder`、`hatchId = 空（轮转）`。因此第 2 回合构成为普通 ×6、变异 ×1、自爆 ×1；自爆实际生命 = 60 × 1.15 = **69**、实际移速 = 1.7。
 
 调度口径（`SpawnScheduler`）：
 
@@ -167,7 +204,7 @@
 
 联动注意：
 
-- 可选出怪口 = 本回合 `allowedHatchIds`（空则不限）∩ 当前已解锁出怪口。出怪口解锁来自门：`Door1`（`door1`）`Open Round = 2` 解锁 `hatch_b_1/b_2`；`Door2`（`door2`）`Open Round = 3` 解锁 `hatch_c_1`；`hatch_a_1/a_2` 初始可用。
+- 可选出怪口 = 本回合 `allowedHatchIds`（空则不限）∩ 当前已解锁出怪口。出怪口解锁来自门：付费门 `Door1`（`door1`，500 金）解锁 `hatch_b_1`、`Door2`（`door2`，750 金）解锁 `hatch_c_1`，付费打开后从下一回合起参与刷怪；特殊门 `Door3`（`door3`，Opening Mode = FixedRound，`Open Round` 默认 3）在该回合开始时自动打开（不扣金币、无交互提示）并解锁其关联出怪口；`hatch_a_1/a_2` 初始可用。
 - 若某回合的可选口全部未解锁/被删，则本回合没有可出怪口，无法清场，因此改门回合或删出怪口时要同步检查 `allowedHatchIds`。
 - 回合表在 `BeginRun` 时转成定义，Play 中修改波次需重新 Play 或 `Ctrl+R` 才生效。
 
@@ -357,7 +394,7 @@
 
 | 数值 | 当前位置 | 当前值 |
 | --- | --- | --- |
-| 门自动打开回合 | 场景门对象 `Door1` / `Door2` 的 Door Panel → `Open Round` | `door1`=**2**（解锁 `hatch_b_1/b_2`）；`door2`=**3**（解锁 `hatch_c_1`） |
+| 门开启方式与回合 | 场景门对象 `Door1` / `Door2` / `Door3` 的 Door Panel → `Opening Mode` | `door1` 付费 500；`door2` 付费 750；`door3` 为特殊门（FixedRound），`Open Round`=**3**（到达第 3 回合自动开门、不扣金币） |
 | 出怪口木板与修板参数 | 场景 `SpawnHatch_*` 的 `SpawnHatchView` | `maxBoards`=6、`repairSecondsPerPlank`=1.5s、`repairScore`=10、`interactionRadius`=1.7；`tearSecondsPerPlank`=2.5 仅旧重载回退（实际拆板用僵尸配置的 `tearSecondsPerPlank`） |
 | 僵尸/子弹/掉落/敌人弹体物理参数 | 预制体与场景对象（`Zombie.prefab` 等） | 僵尸碰撞半径 0.32、子弹触发半径 0.12 等 |
 | 玩家出生点 | 场景 `Player` 对象位置 | 场景摆放值 |
@@ -367,7 +404,7 @@
 
 ## 16. 常见配置联动与排错
 
-1. **回合没怪/清不了场**：检查该回合 `allowedHatchIds` 里的出怪口是否存在且已解锁；`hatch_b_*` 要等 `Door1` 第 2 回合开门，`hatch_c_1` 要等 `Door2` 第 3 回合开门；`allowedHatchIds` 留空表示全部已解锁出怪口。
+1. **回合没怪/清不了场**：检查该回合 `allowedHatchIds` 里的出怪口是否存在且已解锁；`hatch_b_1` 要等 `Door1` 付费打开，`hatch_c_1` 要等 `Door2` 付费打开；`Door3` 是特殊门，到第 3 回合自动打开（可在门 Inspector 调 `Open Round`）；`allowedHatchIds` 留空表示全部已解锁出怪口。
 2. **改了波次没效果**：`RoundConfig` 只在 `BeginRun` 读取，需要重新 Play / 按 `Ctrl+R`；`Ctrl+R` 会回到第 1 回合并清零金币、分数、饮料与强化。
 3. **僵尸种类不生效**：`defaultZombieTypeId` / 覆盖项 `zombieTypeId` 必须与僵尸资产的 `configId` 完全一致（`zombie.normal` / `zombie.mutant`），且该僵尸配置需挂在 `CombatDirector.zombieConfigs` 列表中；找不到会回退首个僵尸配置。
 4. **击杀不给分/金币**：确认击杀奖励配置在僵尸面板的 `Kill Score` / `Kill Gold`（命中不结算，只有击杀结算，同一只只结算一次）。

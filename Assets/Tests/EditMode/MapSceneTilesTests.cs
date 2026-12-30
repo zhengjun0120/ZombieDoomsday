@@ -105,6 +105,23 @@ namespace ZombieDoomsday.EditModeTests
         }
 
         [Test]
+        public void BloodDecalLayer_IsIgnoredByNavigationCapture()
+        {
+            MakeLayer("Floor", 0, 0, 1, 0, 2, 0);
+            MakeLayer("Walls", 1, 0);
+            MakeLayer("Blood", 2, 0, 5, 5);
+
+            MapSceneTiles tiles = MapSceneTiles.Capture();
+            Assert.IsTrue(tiles.Valid);
+            NavigationGrid grid = tiles.CreateNavigationGrid(null);
+
+            Assert.AreEqual(3, grid.Width, "decal tiles outside the floor must not expand the navigation grid");
+            Assert.AreEqual(1, grid.Height);
+            Assert.IsFalse(tiles.HasFloor(5, 5), "blood decal tiles are not floor");
+            Assert.IsTrue(grid.IsWalkable(2, 0), "blood painted on a floor cell never blocks walking");
+        }
+
+        [Test]
         public void HasWall_WallLayerOffsetFromGrid_SamplesInWallCellSpace()
         {
             MakeLayer("Floor", 0, 0, 1, 0, 2, 0, 0, 1, 1, 1, 2, 1, 0, 2, 1, 2, 2, 2);
