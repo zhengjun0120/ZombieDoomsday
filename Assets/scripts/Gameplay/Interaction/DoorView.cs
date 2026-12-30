@@ -6,14 +6,18 @@ namespace ZombieDoomsday.Gameplay.Interaction
     using ZombieDoomsday.Gameplay.Map;
 
     /// <summary>
-    /// Scene view of a locked/unlocked door (Instant interaction). Opening goes through
-    /// DoorLogic -> TransactionService. Visuals and the blocking collider follow the open
-    /// state; missing sprites fall back to a runtime tinted rectangle.
+    /// Scene view of a locked/unlocked door (Instant interaction). Paid doors open through
+    /// DoorLogic -> TransactionService; FixedRound (special) doors have no interaction and
+    /// open automatically when their configured round starts (driven by MapObjectSystem).
+    /// Visuals and the blocking collider follow the open state; missing sprites fall back to
+    /// a runtime tinted rectangle.
     /// </summary>
     public sealed class DoorView : InteractableBehaviour
     {
         [SerializeField] private string doorId = "";
         [SerializeField] private string label = "Door";
+        [SerializeField] private DoorOpeningMode openingMode = DoorOpeningMode.Paid;
+        [SerializeField, Min(1)] private int openRound = 3;
         [SerializeField, Min(1)] private int price = 500;
         [SerializeField] private SpriteRenderer spriteRenderer;
         [SerializeField] private Collider2D blockingCollider;
@@ -27,13 +31,16 @@ namespace ZombieDoomsday.Gameplay.Interaction
 
         public string DoorId => doorId;
         public string Label => label;
+        public DoorOpeningMode OpeningMode => openingMode;
+        public int OpenRound => openRound;
         public int Price => price;
         public override string OfferLabel => Label;
 
-        // Measure from the closest edge so both ends of wide doors are usable.
+        // Measure from the closest edge so both ends of wide doors are usable. Special
+        // (FixedRound) doors never take part in interaction; they open on their own.
         public override float DistanceSquared(Vector2 playerPosition)
         {
-            if (logic == null || logic.IsOpen) return float.PositiveInfinity;
+            if (logic == null || logic.IsOpen || !logic.IsPaid) return float.PositiveInfinity;
             return (blockingCollider.ClosestPoint(playerPosition) - playerPosition).sqrMagnitude;
         }
 
@@ -43,6 +50,12 @@ namespace ZombieDoomsday.Gameplay.Interaction
         public void Bind(DoorLogic value)
         {
             logic = value;
+            ApplyOpenState();
+        }
+
+        /// <summary>Re-applies the open visuals/collider after the door opened without interaction (FixedRound).</summary>
+        public void RefreshOpenState()
+        {
             ApplyOpenState();
         }
 
@@ -77,10 +90,12 @@ namespace ZombieDoomsday.Gameplay.Interaction
         }
 
         /// <summary>Editor/test wiring hook: fills the serialized fields of a scene door object.</summary>
-        public void Configure(string id, string doorLabel, int goldPrice, SpriteRenderer renderer, Collider2D collider, Sprite closed, Sprite open)
+        public void Configure(string id, string doorLabel, int goldPrice, SpriteRenderer renderer, Collider2D collider, Sprite closed, Sprite open, DoorOpeningMode mode = DoorOpeningMode.Paid, int roundToOpen = 3)
         {
             doorId = id ?? string.Empty;
             label = doorLabel ?? string.Empty;
+            openingMode = mode;
+            openRound = Mathf.Max(1, roundToOpen);
             price = Mathf.Max(1, goldPrice);
             spriteRenderer = renderer;
             blockingCollider = collider;

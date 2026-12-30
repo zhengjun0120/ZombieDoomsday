@@ -566,7 +566,7 @@ docs/art/wastland/
 | 颜色像但不在色板 | 模型自创中间色 | Indexed 模式强制吸附；并色过度处手工补色；不得新增色 |
 | 生成尺寸不是 16 倍数 | 画布设错 | 成品只用 16 的倍数（推荐 32 的倍数）；生成尺寸用 2 的幂再整除 |
 | 角色/车辆在场景里互相穿透或遮挡错 | 缺 Y 排序 | 按脚底 Y 动态排序；武器按朝向分前后层 |
-| 瓦片集拖进 Tile Palette 只变成一个瓦片 | Texture Importer 仍是默认 `Sprite Mode = Single`，整张图只算 1 个 Sprite；或拖的是 Texture2D 而不是切片后的子 Sprite | 设 `Sprite Mode = Multiple`、PPU 32、Point、No Compression，Sprite Editor 按 `32×32` 切片（`_8frame`/`_6state` 表按 `64×64`）；在 Project 展开贴图，**多选全部子 Sprite 一起拖入 Palette**。可运行 `docs/art/wastland/fix_unity_importer.py` 批量修 `.meta`（备份在 `docs/art/wastland/meta_backup/`） |
+| 瓦片集拖进 Tile Palette 只变成一个瓦片 | Texture Importer 仍是默认 `Sprite Mode = Single`，或 `spriteSheet.sprites` 为空（如在 Inspector 切换 Sprite Mode 触发重导入后未切片），整张图只算 1 个 Sprite；或拖的是 Texture2D 而不是切片后的子 Sprite | 设 `Sprite Mode = Multiple`、PPU 32、Point、No Compression，Sprite Editor 按 `32×32` 切片（`_8frame`/`_6state` 表按 `64×64`、角色表按 `48×64`）；在 Project 展开贴图，**多选全部子 Sprite 一起拖入 Palette**。可运行 `docs/art/wastland/fix_unity_importer.py` 批量修 `.meta`（备份在 `docs/art/wastland/meta_backup/`）。`decals/` 中 `decal_wastland_ground.png`、`decal_wastland_blood.png` 同为 4×4 16 格贴花瓦片集，须按 32×32 切片；两张 96×96 光池为单张贴花保持 Single。切换 Sprite Mode 会清空切片，重导后重跑脚本即可 |
 
 ---
 

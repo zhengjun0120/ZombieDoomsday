@@ -16,6 +16,15 @@ namespace ZombieDoomsday.Gameplay.Map
         public const float BackOffset = 0.7f;
 
         /// <summary>
+        /// Crowded tearing: a zombie within CrowdReachDistance of its tear slot stops pushing
+        /// and tears from where it stands once another zombie is within CrowdRadius. Sized for
+        /// the 1.5x exploder (collider radius 0.48, two touching bodies ~0.96 apart) and the
+        /// 0.72 slot spacing, so a large pair never grinds at a hatch without tearing.
+        /// </summary>
+        public const float CrowdReachDistance = 2.0f;
+        public const float CrowdRadius = 1.5f;
+
+        /// <summary>
         /// World position of <paramref name="slotIndex"/> for a hatch. Outward is derived from
         /// the hatch exit cell centre toward the spawn position, so the layout stays data-driven.
         /// </summary>

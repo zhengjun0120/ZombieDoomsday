@@ -31,7 +31,7 @@ namespace ZombieDoomsday.EditModeTests
             spawned.Clear();
         }
 
-        private DoorView MakeDoor(string id, string label, int price, Vector2 center, Vector2Int size, bool withCollider = true)
+        private DoorView MakeDoor(string id, string label, int price, Vector2 center, Vector2Int size, bool withCollider = true, DoorOpeningMode mode = DoorOpeningMode.Paid, int openRound = 3)
         {
             var go = new GameObject("Door_" + id);
             spawned.Add(go);
@@ -44,7 +44,7 @@ namespace ZombieDoomsday.EditModeTests
             }
 
             var view = go.AddComponent<DoorView>();
-            view.Configure(id, label, price, null, collider, null, null);
+            view.Configure(id, label, price, null, collider, null, null, mode, openRound);
             return view;
         }
 
@@ -295,6 +295,75 @@ namespace ZombieDoomsday.EditModeTests
             Assert.AreEqual(5.5f, definition.SpawnPosition.y, 0.0001f);
             Assert.AreEqual(-12.5f, definition.TearPosition.x, 0.0001f, "tear spot stays on the exit-cell axis toward the spawn side");
             Assert.AreEqual(3.8f, definition.TearPosition.y, 0.0001f, "tear spot is 1.3 cells from the exit centre toward the spawn marker");
+        }
+
+        [Test]
+        public void FixedRoundDoor_OpensWhenItsRoundStarts_UnlocksHatch_AndNeverChargesGold()
+        {
+            DoorView door = MakeDoor(
+                "door3",
+                "Door3",
+                500,
+                new Vector2(12.5f, 0f),
+                new Vector2Int(1, 2),
+                true,
+                DoorOpeningMode.FixedRound,
+                3);
+            MakeHatch("hatch_d_1", door, new Vector2Int(29, 2));
+
+            List<DoorView> doors;
+            List<SpawnHatchView> hatches;
+            MapObjectSystem system = Discovered(out doors, out hatches);
+            Assert.AreEqual(DoorOpeningMode.FixedRound, doors[0].OpeningMode);
+            Assert.AreEqual(3, doors[0].OpenRound);
+
+            var wallet = new EconomyWallet();
+            wallet.Grant(1000);
+            var transactions = new TransactionService(wallet);
+            var rewards = new RewardService(wallet);
+            var bus = new EventBus();
+            int doorOpenedEvents = 0;
+            bus.Subscribe<DoorOpened>(e => doorOpenedEvents++);
+
+            NavigationGrid nav = MakeNav(true);
+            system.BeginSession(nav, transactions, wallet, rewards, bus);
+
+            BoxCollider2D blocker = door.BlockingCollider as BoxCollider2D;
+            Assert.IsNotNull(blocker);
+            Assert.IsTrue(blocker.enabled, "special door starts closed and blocks");
+            Assert.IsFalse(system.IsDoorOpen("door3"));
+            Assert.IsFalse(system.IsHatchUnlocked("hatch_d_1"), "linked hatch waits for the special door");
+            Assert.AreEqual(InteractionPromptKind.None, door.GetPrompt().Kind, "special doors never show a purchase prompt");
+            Assert.AreEqual(
+                float.PositiveInfinity,
+                door.DistanceSquared(new Vector2(12.5f, 0f)),
+                "special doors are ignored by interaction targeting");
+
+            TransactionOutcome refused = door.Interact("open:1");
+            Assert.IsFalse(refused.IsSuccess, "special doors cannot be bought open");
+            Assert.AreEqual(1000, wallet.Gold);
+
+            Assert.AreEqual(0, system.NotifyRoundStarted(1));
+            Assert.AreEqual(0, system.NotifyRoundStarted(2));
+            Assert.IsFalse(system.IsDoorOpen("door3"), "stays closed before its Open Round");
+
+            Assert.AreEqual(1, system.NotifyRoundStarted(3), "opens when round 3 starts");
+            Assert.IsTrue(system.IsDoorOpen("door3"));
+            Assert.IsFalse(blocker.enabled, "opening the special door removes the blocking volume");
+            Assert.IsTrue(nav.IsWalkable(28, 7), "door cells become walkable");
+            Assert.IsTrue(nav.IsWalkable(28, 8));
+            Assert.IsTrue(system.IsHatchUnlocked("hatch_d_1"), "linked hatch unlocks when the special door opens");
+            Assert.AreEqual(1, doorOpenedEvents);
+            Assert.AreEqual(1000, wallet.Gold, "fixed-round opening is free");
+            Assert.AreEqual(1000, wallet.Score);
+
+            Assert.AreEqual(0, system.NotifyRoundStarted(4), "an open door is not reopened on later rounds");
+            Assert.AreEqual(1, doorOpenedEvents);
+
+            system.EndSession();
+            Assert.IsTrue(blocker.enabled, "ending the session restores the blocking collider");
+            Assert.IsFalse(system.IsDoorOpen("door3"));
+            Assert.IsFalse(system.IsHatchUnlocked("hatch_d_1"));
         }
     }
 }

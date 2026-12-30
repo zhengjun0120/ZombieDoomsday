@@ -144,6 +144,12 @@ namespace ZombieDoomsday.Gameplay.Combat
             if (other.gameObject.layer == HatchExitBarrier.BarrierLayer)
                 return true;
 
+            // Trigger volumes (boss spawn zone, pickups, bullet bodies...) are gameplay
+            // markers, not obstacles: shots only stop on solid world geometry, zombies,
+            // closed doors and standing boards.
+            if (other.isTrigger)
+                return true;
+
             // Planks still block actors. Only the assigned hatch blocker lets shots through.
             var hatch = other.GetComponentInParent<SpawnHatchView>();
             return hatch != null && other == hatch.BlockerCollider;

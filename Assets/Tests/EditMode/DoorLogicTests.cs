@@ -103,5 +103,73 @@ namespace ZombieDoomsday.EditModeTests
             Assert.AreEqual(750, logic.Price);
             Assert.AreEqual(2, logic.Definition.GridCells.Length);
         }
+
+        private static DoorDefinition FixedRoundDefinition(int round)
+        {
+            return new DoorDefinition(
+                "door3",
+                "Special Door",
+                500,
+                new[] { new Vector2Int(1, 1) },
+                DoorOpeningMode.FixedRound,
+                round);
+        }
+
+        [Test]
+        public void FixedRoundDoor_OffersNoPurchase_AndRefusesTryOpen()
+        {
+            var roundLogic = new DoorLogic(FixedRoundDefinition(3), transactions, wallet, () => openedCount++);
+            wallet.Grant(5000);
+
+            Assert.AreEqual(DoorOpeningMode.FixedRound, roundLogic.OpeningMode);
+            Assert.AreEqual(3, roundLogic.OpenRound);
+            Assert.IsFalse(roundLogic.IsPaid, "fixed-round doors are not purchasable");
+            Assert.AreEqual(DoorOfferState.None, roundLogic.Evaluate(), "no prompt is offered even with enough gold");
+
+            var outcome = roundLogic.TryOpen("interact:1");
+
+            Assert.AreEqual(TransactionResult.RefusedCondition, outcome.Result);
+            Assert.AreEqual("fixed_round_door", outcome.ReasonId);
+            Assert.AreEqual(5000, wallet.Gold, "a fixed-round door never charges gold");
+            Assert.IsFalse(roundLogic.IsOpen);
+            Assert.AreEqual(0, openedCount);
+        }
+
+        [Test]
+        public void FixedRoundDoor_OpensWhenRoundStarts_WithoutCharge_AndOnlyOnce()
+        {
+            var roundLogic = new DoorLogic(FixedRoundDefinition(3), transactions, wallet, () => openedCount++);
+            wallet.Grant(1000);
+
+            Assert.IsFalse(roundLogic.OpenIfDue(1), "not due before the configured round");
+            Assert.IsFalse(roundLogic.OpenIfDue(2));
+            Assert.IsFalse(roundLogic.IsOpen);
+            Assert.AreEqual(0, openedCount);
+
+            Assert.IsTrue(roundLogic.OpenIfDue(3), "opens when the configured round starts");
+            Assert.IsTrue(roundLogic.IsOpen);
+            Assert.AreEqual(1, openedCount);
+            Assert.AreEqual(1000, wallet.Gold, "opening a fixed-round door is free");
+            Assert.AreEqual(1000, wallet.Score);
+            Assert.AreEqual(DoorOfferState.None, roundLogic.Evaluate(), "an open door offers nothing");
+
+            Assert.IsFalse(roundLogic.OpenIfDue(3), "same round never fires twice");
+            Assert.IsFalse(roundLogic.OpenIfDue(5), "later rounds never fire twice");
+            Assert.AreEqual(1, openedCount);
+        }
+
+        [Test]
+        public void PaidDoor_IgnoresRoundTransitions_AndPaidDefinitionHasNoOpenRound()
+        {
+            Assert.AreEqual(DoorOpeningMode.Paid, logic.OpeningMode);
+            Assert.IsTrue(logic.IsPaid);
+            Assert.IsFalse(logic.OpenIfDue(99), "paid doors never open by round");
+            Assert.IsFalse(logic.IsOpen);
+            Assert.AreEqual(0, openedCount);
+
+            Assert.IsFalse(logic.Definition.OpenRound > 0, "paid definitions carry no opening round");
+            Assert.AreEqual(1, new DoorDefinition("d", "D", 10, new Vector2Int[0], DoorOpeningMode.FixedRound, 0).OpenRound,
+                "fixed-round definitions clamp invalid rounds to 1");
+        }
     }
 }

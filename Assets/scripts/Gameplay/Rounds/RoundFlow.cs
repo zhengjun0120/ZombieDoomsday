@@ -100,6 +100,22 @@ namespace ZombieDoomsday.Gameplay.Rounds
             return count;
         }
 
+        /// <summary>
+        /// Registers a zombie spawned outside the round schedule (e.g. a boss spawn zone) in
+        /// the alive counter while a round is in combat, so the round cannot clear before it
+        /// dies. Returns false during intermission (the zombie is then outside round counting).
+        /// </summary>
+        public bool NotifyExternalSpawn()
+        {
+            if (Phase != RoundPhase.Combat)
+            {
+                return false;
+            }
+
+            aliveZombies++;
+            return true;
+        }
+
         public void NotifyZombieDied()
         {
             if (Phase != RoundPhase.Combat)
