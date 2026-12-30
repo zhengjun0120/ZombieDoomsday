@@ -24,11 +24,11 @@ namespace ZombieDoomsday.Gameplay.Interaction
                 case InteractionPromptKind.WeaponBuyInsufficientGold:
                     return HudTextConfigAsset.Fill(t.PromptWeaponBuyInsufficientGold, HudTextConfigAsset.DefaultPromptWeaponBuyInsufficientGold, prompt.Cost, prompt.Label);
                 case InteractionPromptKind.WeaponRefill:
-                    return HudTextConfigAsset.Fill(t.PromptWeaponRefill, HudTextConfigAsset.DefaultPromptWeaponRefill, prompt.Cost);
+                    return HudTextConfigAsset.Fill(t.PromptWeaponRefill, HudTextConfigAsset.DefaultPromptWeaponRefill, prompt.Cost, prompt.Label);
                 case InteractionPromptKind.WeaponRefillInsufficientGold:
-                    return HudTextConfigAsset.Fill(t.PromptWeaponRefillInsufficientGold, HudTextConfigAsset.DefaultPromptWeaponRefillInsufficientGold, prompt.Cost);
+                    return HudTextConfigAsset.Fill(t.PromptWeaponRefillInsufficientGold, HudTextConfigAsset.DefaultPromptWeaponRefillInsufficientGold, prompt.Cost, prompt.Label);
                 case InteractionPromptKind.WeaponAmmoFull:
-                    return t.PromptWeaponAmmoFull;
+                    return HudTextConfigAsset.Fill(t.PromptWeaponAmmoFull, HudTextConfigAsset.DefaultPromptWeaponAmmoFull, prompt.Label);
                 case InteractionPromptKind.OpenDoor:
                     return HudTextConfigAsset.Fill(t.PromptOpenDoor, HudTextConfigAsset.DefaultPromptOpenDoor, prompt.Label, prompt.Cost);
                 case InteractionPromptKind.DoorInsufficientGold:

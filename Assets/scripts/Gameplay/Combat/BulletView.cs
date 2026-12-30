@@ -3,6 +3,7 @@ namespace ZombieDoomsday.Gameplay.Combat
 {
     using System;
     using UnityEngine;
+    using ZombieDoomsday.Gameplay.Interaction;
     using ZombieDoomsday.Core.Clock;
 
     /// <summary>
@@ -136,7 +137,12 @@ namespace ZombieDoomsday.Gameplay.Combat
 
         private static bool Ignored(Collider2D other)
         {
-            return other == null || other.GetComponent<BulletView>() != null || other.GetComponent<PlayerView>() != null;
+            if (other == null || other.GetComponent<BulletView>() != null || other.GetComponent<PlayerView>() != null)
+                return true;
+
+            // Planks still block actors. Only the assigned hatch blocker lets shots through.
+            var hatch = other.GetComponentInParent<SpawnHatchView>();
+            return hatch != null && other == hatch.BlockerCollider;
         }
 
         private void OnTriggerEnter2D(Collider2D other)

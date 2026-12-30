@@ -79,6 +79,7 @@ namespace ZombieDoomsday.Gameplay.Combat
         private float damageTime;
         private float markerTime;
         private bool revived;
+        private readonly RectTransform[] aimArms = new RectTransform[4];
         private bool ownsCursor;
         private bool cursorWasVisible;
         private Color healthy;
@@ -106,6 +107,7 @@ namespace ZombieDoomsday.Gameplay.Combat
             edge.rectTransform.anchorMax = Vector2.one;
             edge.rectTransform.sizeDelta = Vector2.zero;
             edge.transform.SetAsFirstSibling();
+            BuildCrosshair();
             hitMarker = Overlay("Hit confirmation", "fx_marker", crosshair);
             hitMarker.rectTransform.sizeDelta = new Vector2(60, 60);
         }
@@ -128,6 +130,7 @@ namespace ZombieDoomsday.Gameplay.Combat
             public Text Label;
             public Vector3 World;
             public float Remaining;
+            public bool Kill;
         }
 
         private readonly ScorePopup[] popups = new ScorePopup[8];
@@ -135,27 +138,30 @@ namespace ZombieDoomsday.Gameplay.Combat
         private int popupIndex;
         private const float PopupLifetime = 0.72f;
 
-        internal void ShowKillScore(Vector2 position, int amount)
+        internal void ShowScore(Vector2 position, int amount, bool kill)
         {
             if (amount <= 0) return;
             if (!worldCamera) worldCamera = Camera.main;
             if (!worldCamera) return;
             if (popups[popupIndex] == null)
             {
-                var label = new GameObject("Kill score", typeof(RectTransform), typeof(Text), typeof(Shadow)).GetComponent<Text>();
+                var label = new GameObject("Score popup", typeof(RectTransform), typeof(Text), typeof(Shadow)).GetComponent<Text>();
                 label.gameObject.layer = gameObject.layer;
                 label.transform.SetParent(transform, false);
                 label.rectTransform.sizeDelta = new Vector2(260, 54);
                 label.alignment = TextAnchor.MiddleCenter;
                 label.font = scoreText.font;
-                label.fontSize = 36;
                 label.raycastTarget = false;
                 label.GetComponent<Shadow>().effectDistance = new Vector2(2, -3);
                 popups[popupIndex] = new ScorePopup { Label = label };
             }
             var popup = popups[popupIndex];
             popupIndex = (popupIndex + 1) % popups.Length;
-            popup.World = position + Vector2.up * 0.7f;
+            popup.Kill = kill;
+            popup.Label.fontSize = kill ? 36 : 24;
+            // Keep rapid hits clear of each other and of the larger kill total.
+            float offset = kill ? 0f : (popupIndex % 2 == 0 ? -0.45f : 0.45f);
+            popup.World = position + new Vector2(offset, kill ? 1.05f : 0.65f);
             popup.Remaining = PopupLifetime;
             popup.Label.text = "+" + amount;
             popup.Label.enabled = true;
@@ -177,7 +183,8 @@ namespace ZombieDoomsday.Gameplay.Combat
                 RectTransformUtility.ScreenPointToLocalPointInRectangle((RectTransform)transform, screen,
                     hudCanvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : hudCanvas.worldCamera, out Vector2 local);
                 popup.Label.rectTransform.anchoredPosition = local;
-                popup.Label.color = new Color(1f, 0.84f, 0.33f, Mathf.Clamp01(popup.Remaining * 4f));
+                float alpha = Mathf.Clamp01(popup.Remaining * 4f);
+                popup.Label.color = popup.Kill ? new Color(1f, 0.84f, 0.33f, alpha) : new Color(0.8f, 1f, 1f, alpha);
             }
         }
 
@@ -362,6 +369,41 @@ namespace ZombieDoomsday.Gameplay.Combat
             label.transform.parent.gameObject.SetActive(!string.IsNullOrEmpty(message));
         }
 
+        // ui_crosshair is a standalone 40x40 pixel texture. Reuse its top arm
+        // four times so movement opens the gap without scaling the two-pixel line.
+        private void BuildCrosshair()
+        {
+            var source = crosshair.GetComponent<Image>();
+            var texture = source.sprite.texture;
+            source.enabled = false;
+            RectTransform Part(string name, Rect pixels)
+            {
+                var image = new GameObject(name, typeof(RectTransform), typeof(RawImage)).GetComponent<RawImage>();
+                image.gameObject.layer = crosshair.gameObject.layer;
+                image.transform.SetParent(crosshair, false);
+                image.raycastTarget = false;
+                image.texture = texture;
+                image.uvRect = new Rect(pixels.position / 40f, pixels.size / 40f);
+                image.rectTransform.sizeDelta = pixels.size;
+                return image.rectTransform;
+            }
+
+            Part("Center", new Rect(18, 18, 4, 4));
+            for (int i = 0; i < aimArms.Length; i++)
+            {
+                aimArms[i] = Part("Arm", new Rect(18, 26, 4, 12));
+                aimArms[i].localRotation = Quaternion.Euler(0f, 0f, i * 90f);
+            }
+            SetAimGap(0);
+        }
+
+        private void SetAimGap(float movement)
+        {
+            float distance = 12 + Mathf.RoundToInt(12 * movement);
+            for (int i = 0; i < aimArms.Length; i++)
+                aimArms[i].anchoredPosition = aimArms[i].localRotation * (Vector3.up * distance);
+        }
+
         private void UpdateAim(bool playing)
         {
             Vector3 position = Input.mousePosition;
@@ -380,6 +422,7 @@ namespace ZombieDoomsday.Gameplay.Combat
                 ownsCursor = true;
             }
             crosshair.position = position;
+            SetAimGap(director.MovementSpread01);
         }
 
         private void ReleaseCursor()

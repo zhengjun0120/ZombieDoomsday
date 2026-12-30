@@ -15,6 +15,29 @@ namespace ZombieDoomsday.EditModeTests
             return new WeaponRuntime(new WeaponDefinition(name, 20f, 0.2f, 1.2f, 12, 60, 20f, 1f, 0.55f));
         }
 
+        [TestCase(true)]
+        [TestCase(false)]
+        public void SuccessfulUpgrade_RefillsOnlyOnSuccess(bool device)
+        {
+            var registry = new WeaponUpgradeRegistry();
+            var weapon = Weapon("Pistol");
+            weapon.TryFire();
+            weapon.TryReload();
+            weapon.Tick(2f);
+            weapon.TryFire();
+            weapon.TryReload();
+            Assert.IsTrue(device ? registry.TryAddDeviceUpgrade(weapon, DeviceMods)
+                                 : registry.AddMysteryUpgrade(weapon, MysteryMods));
+            Assert.IsFalse(weapon.IsReloading);
+            Assert.AreEqual(12, weapon.AmmoInMagazine);
+            Assert.AreEqual(60, weapon.ReserveAmmo);
+            weapon.Tick(1f);
+            weapon.TryFire();
+            Assert.IsFalse(device ? registry.TryAddDeviceUpgrade(weapon, DeviceMods)
+                                  : registry.AddMysteryUpgrade(weapon, null));
+            Assert.AreEqual(11, weapon.AmmoInMagazine);
+        }
+
         [Test]
         public void DeviceUpgrade_AppliedOnce_ThenRefused()
         {

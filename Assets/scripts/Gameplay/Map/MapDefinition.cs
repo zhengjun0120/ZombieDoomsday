@@ -5,21 +5,21 @@ namespace ZombieDoomsday.Gameplay.Map
 
     /// <summary>
     /// Runtime door definition built by MapObjectSystem from a scene door object (DoorView):
-    /// id/label and the round at which the door opens automatically come from the component;
-    /// GridCells are the navigation-grid index cells covered by the door's blocking collider bounds.
+    /// id/label/price come from the component, GridCells are the navigation-grid index cells
+    /// covered by the door's blocking collider bounds.
     /// </summary>
     public readonly struct DoorDefinition
     {
         public readonly string Id;
         public readonly string Label;
-        public readonly int OpenRound;
+        public readonly int Price;
         public readonly Vector2Int[] GridCells;
 
-        public DoorDefinition(string id, string label, int openRound, Vector2Int[] gridCells)
+        public DoorDefinition(string id, string label, int price, Vector2Int[] gridCells)
         {
             Id = id ?? string.Empty;
             Label = label ?? string.Empty;
-            OpenRound = openRound < 1 ? 1 : openRound;
+            Price = price;
             GridCells = gridCells ?? new Vector2Int[0];
         }
     }

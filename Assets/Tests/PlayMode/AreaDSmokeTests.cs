@@ -82,8 +82,8 @@ namespace ZombieDoomsday.PlayModeTests
             DoorView door4 = FindDoor("door4");
             Assert.IsNotNull(door3, "Area D1 must have Door3");
             Assert.IsNotNull(door4, "Area D2 must have Door4");
-            Assert.AreEqual(4, door3.OpenRound, "Door3 opens at round 4");
-            Assert.AreEqual(5, door4.OpenRound, "Door4 opens at round 5");
+            Assert.AreEqual(1000, door3.Price);
+            Assert.AreEqual(1250, door4.Price);
             Assert.IsFalse(director.IsDoorOpen("door3"), "Door3 starts closed");
             Assert.IsFalse(director.IsDoorOpen("door4"), "Door4 starts closed");
 

@@ -9,6 +9,7 @@ namespace ZombieDoomsday.PlayModeTests
     using ZombieDoomsday.Boot;
     using ZombieDoomsday.Gameplay.Combat;
     using ZombieDoomsday.Gameplay.Interaction;
+    using ZombieDoomsday.Gameplay.Weapons;
     using ZombieDoomsday.Session;
 
     public sealed class EconomyLoopSmokeTests
@@ -33,7 +34,43 @@ namespace ZombieDoomsday.PlayModeTests
         }
 
         [UnityTest]
-        public IEnumerator KillRewards_GrantScoreAndGold_OnlyOnKill_AndResetOnRestart()
+        public IEnumerator PistolSupply_RefillsOnlyPistolEvenWhileHoldingRifle()
+        {
+            yield return SceneManager.LoadSceneAsync(SceneName);
+            yield return null;
+            var run = CombatDirector.Instance;
+            var inventory = (WeaponInventory)typeof(CombatDirector)
+                .GetField("inventory", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+                .GetValue(run);
+            var pistol = inventory.Current;
+            pistol.TryFire();
+            pistol.TryReload();
+            pistol.Tick(2);
+            pistol.TryFire();
+            run.DebugSetGold(500);
+            var rifleShop = GameObject.Find("WeaponBuyPoint").GetComponent<WeaponPurchasePointView>();
+            Assert.IsTrue(rifleShop.Interact("buy-rifle").IsSuccess);
+            Assert.AreEqual("weapon.rifle", run.CurrentWeaponId);
+            inventory.Current.TryFire();
+            var box = GameObject.Find("PistolAmmoPoint").GetComponent<WeaponPurchasePointView>();
+            var controller = Object.FindObjectOfType<InteractionController>();
+            Assert.IsFalse(controller.Tick(box.Position, true, false, 0, false).IsSuccess);
+            Assert.AreEqual(InteractionPromptKind.WeaponRefillInsufficientGold, controller.CurrentPrompt.Kind);
+            Assert.AreEqual(50, controller.CurrentPrompt.Cost);
+            Assert.AreEqual("手枪", controller.CurrentPrompt.Label);
+            run.DebugSetGold(100);
+            Assert.IsTrue(controller.Tick(box.Position, true, false, 0, false).IsSuccess);
+            Assert.IsTrue(pistol.IsAmmoFull);
+            Assert.AreEqual("weapon.rifle", run.CurrentWeaponId);
+            Assert.AreEqual(23, run.AmmoInMagazine);
+            Assert.AreEqual(InteractionPromptKind.WeaponAmmoFull, controller.CurrentPrompt.Kind);
+            Assert.IsFalse(controller.Tick(box.Position, true, false, 0, false).IsSuccess);
+            Assert.AreEqual(50, run.Gold);
+            Assert.AreEqual(0, run.Score);
+        }
+
+        [UnityTest]
+        public IEnumerator HitsGrantScoreAndGold_KillAddsBonus_AndRestartResets()
         {
             if (!CombatSceneInBuildSettings())
             {
@@ -68,10 +105,18 @@ namespace ZombieDoomsday.PlayModeTests
             int scoreBefore = director.Score;
             int goldBefore = director.Gold;
 
-            zombie.ApplyHit(1f); // non-lethal hit
+            zombie.ApplyHit(0f);
+            zombie.ApplyHit(-1f);
+            Assert.AreEqual(scoreBefore, director.Score);
+            Assert.AreEqual(goldBefore, director.Gold);
+            zombie.ApplyHit(1f);
+            zombie.ApplyHit(1f);
             yield return null;
-            Assert.AreEqual(scoreBefore, director.Score, "a non-lethal hit must not grant score");
-            Assert.AreEqual(goldBefore, director.Gold, "a non-lethal hit must not grant gold");
+            Assert.AreEqual(scoreBefore + 20, director.Score);
+            Assert.AreEqual(0, director.Kills);
+            Assert.AreEqual(goldBefore + 20, director.Gold);
+            int expectedScore = zombie.KillScore + 10;
+            int expectedGold = zombie.KillGold + 10;
 
             int scoreBeforeKill = director.Score;
             int goldBeforeKill = director.Gold;
@@ -79,8 +124,8 @@ namespace ZombieDoomsday.PlayModeTests
             yield return null;
             int killScore = director.Score - scoreBeforeKill;
             int killGold = director.Gold - goldBeforeKill;
-            Assert.Greater(killScore, 0, "a kill must grant score");
-            Assert.Greater(killGold, 0, "a kill must grant gold");
+            Assert.AreEqual(expectedScore, killScore);
+            Assert.AreEqual(expectedGold, killGold);
 
             zombie.ApplyHit(9999f); // dead target ignores further hits
             yield return null;

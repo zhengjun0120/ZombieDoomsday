@@ -17,6 +17,7 @@ namespace ZombieDoomsday.Gameplay.Combat
     {
         private const int DirectionCount = CharacterVisualMath.UniqueDirectionCount;
         private const int WalkFramesPerDirection = 6;
+        private const float WeaponDepthThreshold = 0.35f;
 
         [SerializeField] private Rigidbody2D body;
         [SerializeField] private SpriteRenderer spriteRenderer;
@@ -32,6 +33,7 @@ namespace ZombieDoomsday.Gameplay.Combat
         [SerializeField] private Sprite[] torsoWalkSprites;
         [SerializeField] private Sprite weaponPistol;
         [SerializeField] private Sprite weaponRifle;
+        [SerializeField] private Sprite weaponRifleFront;
         [SerializeField] private Sprite weaponShotgun;
 
         private float animTimer;
@@ -112,12 +114,18 @@ namespace ZombieDoomsday.Gameplay.Combat
             }
 
             currentWeaponId = id;
+            RefreshWeaponSprite();
+        }
+
+        private void RefreshWeaponSprite()
+        {
             Sprite sprite = weaponPistol;
-            if (id == "weapon.rifle")
+            if (currentWeaponId == "weapon.rifle")
             {
-                sprite = weaponRifle;
+                // Foreshorten the stock toward the camera so it clears the face.
+                sprite = aimDirection.y < -WeaponDepthThreshold && weaponRifleFront != null ? weaponRifleFront : weaponRifle;
             }
-            else if (id == "weapon.shotgun")
+            else if (currentWeaponId == "weapon.shotgun")
             {
                 sprite = weaponShotgun;
             }
@@ -182,15 +190,18 @@ namespace ZombieDoomsday.Gameplay.Combat
             }
 
             recoil = Mathf.MoveTowards(recoil, 0f, deltaTime * 1.8f);
-            PositionWeapon();
             Vector2 pos = Position;
             Vector2 aimDir = aimWorld - pos;
             if (aimDir.sqrMagnitude > 0.0001f)
             {
                 aimDir.Normalize();
+                bool wasFacingFront = aimDirection.y < -WeaponDepthThreshold;
                 aimDirection = aimDir;
+                if (weaponRenderer != null && wasFacingFront != (aimDir.y < -WeaponDepthThreshold))
+                    RefreshWeaponSprite();
                 ApplyAimRotation(aimDir);
             }
+            PositionWeapon();
 
             if (body == null)
             {
@@ -244,11 +255,13 @@ namespace ZombieDoomsday.Gameplay.Combat
 
                 if (weaponRenderer != null)
                 {
+                    // Keep the sight above the receiver when aiming left.
+                    weaponRenderer.flipX = dir.x < 0f;
                     weaponRenderer.transform.localRotation =
-                        Quaternion.FromToRotation(Vector3.up, new Vector3(dir.x, dir.y, 0f));
+                        Quaternion.Euler(0f, 0f, Mathf.Atan2(-dir.x, dir.y) * Mathf.Rad2Deg);
                     // When facing away the gun is held in front of the body; drawing it
                     // behind the torso avoids covering the head. Otherwise keep it on top.
-                    weaponRenderer.sortingOrder = dir.y > 0.35f ? 9 : 11;
+                    weaponRenderer.sortingOrder = dir.y > WeaponDepthThreshold ? 9 : 11;
                 }
 
                 return;

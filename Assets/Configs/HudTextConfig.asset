@@ -34,9 +34,9 @@ MonoBehaviour:
   hintPrepare: 
   promptWeaponBuy: "[E]  购买{0}    {1} 金币"
   promptWeaponBuyInsufficientGold: "金币不足    购买{1}需要 {0} 金币"
-  promptWeaponRefill: "[E]  补充弹药    {0} 金币"
-  promptWeaponRefillInsufficientGold: "金币不足    补弹需要 {0} 金币"
-  promptWeaponAmmoFull: "弹药已满"
+  promptWeaponRefill: "[E]  补满{1}弹药    {0} 金币"
+  promptWeaponRefillInsufficientGold: "金币不足    补充{1}需要 {0} 金币"
+  promptWeaponAmmoFull: "{0}弹药已满"
   promptOpenDoor: "[E]  开启{0}    {1} 金币"
   promptDoorInsufficientGold: "金币不足    开门需要 {0} 金币"
   promptBoardRepair: "长按 E 修复木板    {0} / {1}"

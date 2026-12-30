@@ -82,26 +82,78 @@ for name in ("lobby","storage"):
             line("8a4d33",x+3,y+3,x+7,y+4)
     save("tile_"+name,6,20)
 
-# Weapons point up, with the butt anchored at the bottom edge.
-for kind in ("pistol","rifle","shotgun"):
-    setup(16,16)
-    short = kind=="pistol"
-    y = 6 if short else 2
-    rect(dark,6,y,9,15)
-    rect("56657b",7,y+1,8,14)
-    rect("c3d8da",7,y+1,7,y+4)
-    rect(shadow,6,y+4,9,y+5)
-    if not short:
-        rect(dark,5,6,10,12)
-        rect(mid,6,7,9,11)
-        rect("b46339" if kind=="rifle" else "c29a68",6,6,9,8)
-        line(orange,6,6,6,8)
-        line(edge,6,9,6,11)
-        dot(cream,7,9)
-    else:
-        rect("9ba9b4",7,11,7,13)
-        dot(cream,7,7)
-    save("wpn_"+kind,12,16)
+# Side profiles are authored facing right. Store with the muzzle up for PlayerView.
+# Each row is one pixel high. The bore sits between rows 4 and 5.
+def held_weapon(name, rows):
+    length = len(rows[0])
+    setup(16,length)
+    palette = dict(zip("#ndmshbctlag", (
+        "0a0d1a","182032","303b52","546985","92aec6","e3eddf",
+        "a66641","e9b573","57e3d9","904131","c5743d","fdb95e")))
+    for y,row in enumerate(rows):
+        assert len(row)==length, row
+        for x,ch in enumerate(row):
+            if ch!=".":
+                dot(palette[ch], y+3, length-1-x)
+    save("wpn_"+name,16,16)
+
+held_weapon("rifle", [
+    "..........####..........",
+    "..........#mt#....##....",
+    "#......##.#dt#....#s#.##",
+    "##########mmm###########",
+    "#mssss#mhssmms#hcccc#ms#",
+    "#mndd##ndmnnmd#bnbnb#nd#",
+    "#dm###.##dhddm#cbggc#.##",
+    "#m#.....#gg##dm##aa#....",
+    "##.....#da#.#dm#.##.....",
+    ".......###..#ndm#.......",
+    ".............#dm#.......",
+    "..............##........",
+])
+
+# Looking down the length of the rifle, the butt is tucked under the
+# shoulder. Keep the same 12 pixels ahead of the pivot as the side view.
+held_weapon("rifle_front", [
+    "................",
+    "..####..........",
+    ".##mt#....##....",
+    "##mmd######s####",
+    "#hssmms#hccc#ms#",
+    "#dmnnmd#bnbb#nd#",
+    "#ndhdm#cbggc#.##",
+    ".#gg#dm##aa#....",
+    ".#aa#dm#.##.....",
+    "..###ndm#.......",
+    ".....###........",
+])
+
+held_weapon("pistol", [
+    "................",
+    "................",
+    "......##.....##.",
+    ".....###########",
+    ".....#hssmsshms#",
+    ".....#mdmdmmmdm#",
+    ".....##nddn#####",
+    ".....#ga##.#....",
+    ".....#al###.....",
+    "....#al#........",
+    "....####........",
+])
+
+# Unused shotgun placeholder.
+setup(16,16)
+rect(dark,6,2,9,15)
+rect("56657b",7,3,8,14)
+rect("c3d8da",7,3,7,6)
+rect(dark,5,6,10,12)
+rect(mid,6,7,9,11)
+rect("c29a68",6,6,9,8)
+line(orange,6,6,6,8)
+line(edge,6,9,6,11)
+dot(cream,7,9)
+save("wpn_shotgun",12,16)
 
 # Vending machines use a common steel cabinet, glass and bottle silhouette.
 for name, base, glow, symbol in [
@@ -138,26 +190,42 @@ for name, base, glow, symbol in [
     rect(dark,11,29,13,30)
     save("fac_drink_"+name,8,16)
 
-# Ammunition case with an illuminated stencil.
-setup(32,32)
-rect(dark,1,6,30,26)
-rect(steel,2,7,29,24)
-rect(edge,3,7,28,8)
-rect(shadow,4,10,27,21)
-rect(dark,5,11,26,20)
-for x in (2,26):
-    rect(mid,x,7,x+3,25)
-    rect(yellow,x,8,x+3,10)
-    rect(orange,x,21,x+3,23)
-    line(bright,x,7,x+2,7)
-line("66d9de",7,9,24,9)
-rect("53b4bf",8,13,22,15)
-rect("d7ffed",8,13,22,13)
-poly("53b4bf",10,15,13,15,11,19,8,19)
-line("53b4bf",12,17,15,17,16,15)
-rect(edge,10,22,21,23)
-rect(dark,13,23,18,25)
-save("prop_weapon_buy",8,16)
+# An amber sidearm supply crate and a cyan rifle counter.
+for pistol in (False,True):
+    setup(32,32)
+    glow, stencil = ("ffb132","fff2b0") if pistol else ("53b4bf","d7ffed")
+    rect(dark,1,6,30,26)
+    rect(steel,2,7,29,24)
+    rect(edge,3,7,28,8)
+    rect(shadow,4,10,27,21)
+    rect(dark,5,11,26,20)
+    for x in (2,26):
+        rect(mid,x,7,x+3,25)
+        rect(yellow,x,8,x+3,10)
+        rect(orange,x,21,x+3,23)
+        line(bright,x,7,x+2,7)
+    line(glow,7,9,24,9)
+    if pistol:
+        rect(glow,8,13,18,15)
+        rect(stencil,8,13,18,13)
+        poly(glow,10,15,13,15,11,19,8,19)
+        line(glow,12,17,15,17,16,15)
+        for x in (20,23):
+            rect(glow,x,14,x+1,18)
+            dot(stencil,x,13)
+            rect(stencil,x,18,x+1,18)
+    else:
+        poly(glow,7,14,12,14,7,17)
+        rect(glow,10,14,22,15)
+        rect(stencil,11,14,21,14)
+        rect(glow,13,16,14,18)
+        rect(glow,16,16,17,17)
+        rect(glow,17,18,18,19)
+        rect(stencil,14,12,16,13)
+        line(glow,22,14,24,14)
+    rect(edge,10,22,21,23)
+    rect(dark,13,23,18,25)
+    save("prop_pistol_ammo" if pistol else "prop_weapon_buy",8,16)
 
 for opened in [False,True]:
     setup(32,32)

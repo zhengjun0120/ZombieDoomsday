@@ -37,7 +37,7 @@ namespace ZombieDoomsday.PlayModeTests
             Assert.IsNotNull(initial);
             Assert.IsFalse(swap.activeSelf);
             Assert.IsTrue(director.DebugSetGold(5000));
-            var shop = Object.FindObjectOfType<WeaponPurchasePointView>();
+            var shop = GameObject.Find("WeaponBuyPoint").GetComponent<WeaponPurchasePointView>();
             Assert.IsTrue(shop.Interact("hud-buy").IsSuccess);
             var machine = Object.FindObjectOfType<DrinkMachineView>();
             Assert.IsTrue(machine.Interact("hud-drink").IsSuccess);

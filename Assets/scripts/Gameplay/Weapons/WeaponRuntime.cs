@@ -50,6 +50,7 @@ namespace ZombieDoomsday.Gameplay.Weapons
         public int AmmoInMagazine => ammoInMagazine;
         public int ReserveAmmo => reserveAmmo;
         public bool IsReserveFull => reserveAmmo >= definition.ReserveAmmo;
+        public bool IsAmmoFull => IsReserveFull && ammoInMagazine >= MagazineSize;
         public bool IsReloading => isReloading;
         public float ReloadRemaining => reloadRemaining;
         public float ReloadProgress01 => isReloading && reloadDuration > 0f ? 1f - reloadRemaining / reloadDuration : 0f;

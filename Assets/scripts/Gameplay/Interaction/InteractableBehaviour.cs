@@ -21,6 +21,7 @@ namespace ZombieDoomsday.Gameplay.Interaction
 
         public Vector2 Position => transform.position;
         public float InteractionRadius => interactionRadius;
+        public virtual float DistanceSquared(Vector2 playerPosition) => (Position - playerPosition).sqrMagnitude;
 
         /// <summary>Runtime wiring hook for interactables created from config at runtime.</summary>
         protected void SetInteractionRadius(float value)

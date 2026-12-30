@@ -52,7 +52,6 @@ namespace ZombieDoomsday.Gameplay.Combat
         [SerializeField] private WeaponConfigAsset[] initialWeapons;
         [SerializeField] private ZombieConfigAsset[] zombieConfigs;
         [SerializeField] private RoundConfigAsset roundConfig;
-        [SerializeField] private WeaponConfigAsset buyPointWeaponConfig;
 
         [Header("Growth configs")]
         [SerializeField] private DrinkConfigAsset[] drinkConfigs;
@@ -71,7 +70,7 @@ namespace ZombieDoomsday.Gameplay.Combat
         [SerializeField] private BulletView bulletPrefab;
         [SerializeField] private EnemyProjectileView enemyProjectilePrefab;
         [SerializeField] private CombatHudView hud;
-        [SerializeField] private WeaponPurchasePointView purchasePointView;
+        [SerializeField] private WeaponPurchasePointView[] purchasePointViews;
         [SerializeField] private InteractionController interactionController;
 
         [Header("Growth scene wiring")]
@@ -122,12 +121,12 @@ namespace ZombieDoomsday.Gameplay.Combat
         private StatBlock playerStats;
         private PlayerSurvival player;
         private WeaponInventory inventory;
+        private WeaponSpread spread;
         private RoundFlow roundFlow;
 
         private EconomyWallet wallet;
         private RewardService rewards;
         private TransactionService transactions;
-        private WeaponPurchasePointLogic purchaseLogic;
         private NavigationGrid navigation;
 
         private WeaponStatService weaponStats;
@@ -162,6 +161,7 @@ namespace ZombieDoomsday.Gameplay.Combat
         public int RemainingEnemies => roundFlow?.RemainingEnemies ?? 0;
         public int MagazineSize => inventory?.Current?.MagazineSize ?? 0;
         public bool CanSwapWeapon => inventory != null && inventory.Count > 1;
+        public float MovementSpread01 => spread?.Movement01 ?? 0f;
         public float ReloadProgress => inventory?.Current?.ReloadProgress01 ?? 0f;
         public float RepairProgress => interactionController != null && interactionController.CurrentTarget is SpawnHatchView hatch
             ? hatch.RepairProgress01 : 0f;
@@ -493,6 +493,10 @@ namespace ZombieDoomsday.Gameplay.Combat
                 }
             }
 
+            // Sample movement before firing, including the first frame of a strafe.
+            bool playerMoved = input.Move.sqrMagnitude > 0.0001f;
+            spread.Tick(dt, playerMoved);
+
             // 6. Weapon: cooldown, swap, reload, fire (infinite ammo skips consumption).
             WeaponRuntime weapon = inventory.Current;
             if (weapon != null)
@@ -547,7 +551,6 @@ namespace ZombieDoomsday.Gameplay.Combat
             // 8. Interactions (purchases go through TransactionService; gold only).
             if (interactionController != null && playerView != null)
             {
-                bool playerMoved = input.Move.sqrMagnitude > 0.0001f;
                 TransactionOutcome outcome = interactionController.Tick(
                     playerView.Position, input.InteractPressed, input.InteractHeld, dt, playerMoved);
                 if (outcome.IsSuccess)
@@ -641,7 +644,7 @@ namespace ZombieDoomsday.Gameplay.Combat
 
         private bool ValidateAndLoadConfigs()
         {
-            if (playerConfig == null || zombieConfigs == null || zombieConfigs.Length == 0 || roundConfig == null || buyPointWeaponConfig == null
+            if (playerConfig == null || zombieConfigs == null || zombieConfigs.Length == 0 || roundConfig == null || purchasePointViews == null || purchasePointViews.Length == 0
                 || initialWeapons == null || initialWeapons.Length == 0
                 || drinkConfigs == null || drinkConfigs.Length == 0
                 || upgradeStationConfig == null || mysteryBoxConfig == null || reviveConfig == null || dropConfig == null)
@@ -652,7 +655,7 @@ namespace ZombieDoomsday.Gameplay.Combat
 
             var assets = new List<RuntimeConfigAsset>
             {
-                playerConfig, roundConfig, buyPointWeaponConfig,
+                playerConfig, roundConfig,
                 upgradeStationConfig, mysteryBoxConfig, reviveConfig, dropConfig
             };
             if (debugConfig != null)
@@ -684,6 +687,17 @@ namespace ZombieDoomsday.Gameplay.Combat
                 }
 
                 assets.Add(initialWeapons[i]);
+            }
+
+            foreach (var point in purchasePointViews)
+            {
+                if (point == null || point.WeaponConfig == null)
+                {
+                    GameLog.Error(GameLog.Config, "Missing weapon purchase point or its weapon config");
+                    return false;
+                }
+
+                if (!assets.Contains(point.WeaponConfig)) assets.Add(point.WeaponConfig);
             }
 
             for (int i = 0; i < drinkConfigs.Length; i++)
@@ -777,6 +791,7 @@ namespace ZombieDoomsday.Gameplay.Combat
             reloadWeaponName = string.Empty;
             playerStats = new StatBlock();
             inventory = new WeaponInventory(2);
+            spread = new WeaponSpread();
             weaponStats = new WeaponStatService(inventory, playerStats);
             upgrades = new WeaponUpgradeRegistry();
             drinks = new DrinkLoadout();
@@ -798,17 +813,12 @@ namespace ZombieDoomsday.Gameplay.Combat
             transactions = new TransactionService(wallet);
             PublishWallet();
 
-            purchaseLogic = new WeaponPurchasePointLogic(
-                buyPointWeaponConfig.ToDefinition(),
-                buyPointWeaponConfig.PurchasePrice,
-                buyPointWeaponConfig.RefillPrice,
-                inventory,
-                transactions,
-                wallet,
-                runtime => weaponStats.AttachWeapon(runtime));
-            if (purchasePointView != null)
+            foreach (var point in purchasePointViews)
             {
-                purchasePointView.BindLogic(purchaseLogic);
+                var config = point.WeaponConfig;
+                point.BindLogic(new WeaponPurchasePointLogic(
+                    config.ToDefinition(), config.PurchasePrice, config.RefillPrice,
+                    inventory, transactions, wallet, runtime => weaponStats.AttachWeapon(runtime)));
             }
 
             BindDrinkMachines();
@@ -968,15 +978,11 @@ namespace ZombieDoomsday.Gameplay.Combat
             }
 
             var items = new List<InteractableBehaviour>();
-            if (purchasePointView != null)
-            {
-                items.Add(purchasePointView);
-            }
+            items.AddRange(purchasePointViews);
 
             if (mapObjects != null)
             {
-                // Doors are automatic (no purchase prompt), so only hatches join the
-                // interactable set used for board repair.
+                items.AddRange(mapObjects.DoorViews);
                 for (int i = 0; i < mapObjects.HatchViews.Count; i++)
                 {
                     if (mapObjects.HatchViews[i] != null)
@@ -1032,7 +1038,7 @@ namespace ZombieDoomsday.Gameplay.Combat
                 return;
             }
 
-            mapObjects.BeginSession(navigation, rewards, bus);
+            mapObjects.BeginSession(navigation, transactions, wallet, rewards, bus);
             spawnSelector.Clear();
             hatchTearCursors.Clear();
         }
@@ -1118,9 +1124,9 @@ namespace ZombieDoomsday.Gameplay.Combat
                 interactionController.Clear();
             }
 
-            if (purchasePointView != null)
+            foreach (var point in purchasePointViews)
             {
-                purchasePointView.BindLogic(null);
+                if (point != null) point.BindLogic(null);
             }
 
             if (drinkMachineViews != null)
@@ -1177,7 +1183,6 @@ namespace ZombieDoomsday.Gameplay.Combat
             wallet = null;
             rewards = null;
             transactions = null;
-            purchaseLogic = null;
             weaponStats = null;
             upgrades = null;
             drinks = null;
@@ -1196,13 +1201,7 @@ namespace ZombieDoomsday.Gameplay.Combat
 
         private void OnRoundStarted(int round)
         {
-            // Doors whose Open Round is due open automatically before the eligible-hatch
-            // snapshot, so hatches linked to them can spawn in this same round.
-            if (mapObjects != null)
-            {
-                mapObjects.NotifyRoundStarted(round);
-            }
-
+            // Doors unlock immediately. Freeze eligible hatches for this round only.
             if (mapObjects != null && roundFlow != null)
             {
                 spawnSelector.BeginRound(
@@ -1494,13 +1493,7 @@ namespace ZombieDoomsday.Gameplay.Combat
                     ShowToast(HudText.ToastInfiniteAmmoDrop);
                     break;
                 case DropKind.AmmoRefill:
-                    if (inventory != null)
-                    {
-                        for (int i = 0; i < inventory.Weapons.Count; i++)
-                        {
-                            inventory.Weapons[i].RefillAllAmmo();
-                        }
-                    }
+                    inventory?.RefillAllAmmo();
 
                     ShowToast(HudText.ToastAmmoRefilled);
                     break;
@@ -1539,7 +1532,10 @@ namespace ZombieDoomsday.Gameplay.Combat
             }
 
             Vector2 muzzle = origin + aimDir * weapon.Definition.MuzzleOffset;
-            SpawnBullet(muzzle, aimDir, weapon);
+            float halfAngle = spread.HalfAngle(weapon.Definition);
+            float deviation = Random.Range(-halfAngle, halfAngle);
+            Vector2 shotDir = Quaternion.Euler(0f, 0f, deviation) * aimDir;
+            SpawnBullet(muzzle, shotDir, weapon);
             bool rifle = weapon.Definition.WeaponId == "weapon.rifle";
             feedback.Fire(muzzle, aimDir, rifle);
             playerView.Kick(rifle);
@@ -1588,7 +1584,7 @@ namespace ZombieDoomsday.Gameplay.Combat
                 tearSlot,
                 playerView,
                 root.Clock,
-                HandleZombieDied,
+                HandleZombieDamaged,
                 HandleZombieAttack,
                 SpawnEnemyProjectile);
             activeZombies.Add(view);
@@ -1651,9 +1647,18 @@ namespace ZombieDoomsday.Gameplay.Combat
             activeBullets.Add(bullet);
         }
 
-        private void HandleZombieDied(ZombieView view)
+        private void HandleZombieDamaged(ZombieView view)
         {
-            if (view == null || !activeZombies.Remove(view))
+            if (!runActive || view == null) return;
+            if (view.IsAlive)
+            {
+                rewards.GrantHit();
+                if (hud != null) hud.ShowScore(view.Position, RewardService.HitReward, false);
+                PublishWallet();
+                return;
+            }
+
+            if (!activeZombies.Remove(view))
             {
                 return;
             }
@@ -1671,10 +1676,11 @@ namespace ZombieDoomsday.Gameplay.Combat
 
             if (rewards != null)
             {
-                RewardOutcome outcome = rewards.TryGrant("kill:" + spawnUid, killScore, killGold);
+                RewardOutcome outcome = rewards.TryGrant("kill:" + spawnUid,
+                    killScore + RewardService.HitReward, killGold + RewardService.HitReward);
                 if (outcome.Granted)
                 {
-                    if (hud != null) hud.ShowKillScore(position, outcome.ScoreAmount);
+                    if (hud != null) hud.ShowScore(position, outcome.ScoreAmount, true);
                     PublishWallet();
                 }
             }
