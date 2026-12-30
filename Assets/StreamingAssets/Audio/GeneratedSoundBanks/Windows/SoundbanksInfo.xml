@@ -168,7 +168,7 @@
 				</AcousticTexture>
 			</AcousticTextures>
 		</SoundBank>
-		<SoundBank Id="3161908922" Type="User" Language="SFX" Hash="{1358CF09-D945-D95E-F86E-FF987FD9610B}">
+		<SoundBank Id="3161908922" Type="User" Language="SFX" Hash="{F8E6C282-BE07-E7F1-C6EE-71AD0998944D}">
 			<ShortName>Main</ShortName>
 			<Path>Main.bnk</Path>
 			<Media>
@@ -247,6 +247,10 @@
 				<File Id="1014963245" Language="SFX" Streaming="false" Location="Memory">
 					<ShortName>bullet_hit.wav</ShortName>
 					<CachePath>SFX/bullet_hit_A348B618.wem</CachePath>
+				</File>
+				<File Id="1036355127" Language="SFX" Streaming="false" Location="Memory">
+					<ShortName>zombie_kill.wav</ShortName>
+					<CachePath>SFX/zombie_kill_818F3B66.wem</CachePath>
 				</File>
 				<File Id="1047473308" Language="SFX" Streaming="false" Location="Memory">
 					<ShortName>pistol_reload_start.wav</ShortName>
@@ -347,6 +351,11 @@
 						<MediaRef Id="344857515"/>
 					</MediaRefs>
 				</Event>
+				<Event Id="1817863615" Name="Play_Zombie_Kill" DurationType="OneShot" DurationMin="1" DurationMax="1">
+					<MediaRefs>
+						<MediaRef Id="1036355127"/>
+					</MediaRefs>
+				</Event>
 			</Events>
 			<GameParameters>
 				<GameParameter Id="3413208695" Name="ShotgunPumpPitch"/>
@@ -354,5 +363,5 @@
 			</GameParameters>
 		</SoundBank>
 	</SoundBanks>
-	<FileHash>{127AED2B-F2B2-4A82-605A-DB2B0ABEDF9F}</FileHash>
+	<FileHash>{A796A814-2D36-F29A-18A4-289E1A31FB30}</FileHash>
 </SoundBanksInfo>

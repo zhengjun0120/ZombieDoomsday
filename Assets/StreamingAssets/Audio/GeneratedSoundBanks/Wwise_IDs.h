@@ -30,6 +30,7 @@ namespace AK
         static const AkUniqueID PLAY_SHOTGUN_RELOAD = 1248355840U;
         static const AkUniqueID PLAY_SHOTGUN_SHELL_DROP = 3180451969U;
         static const AkUniqueID PLAY_WEAPON_SWITCH = 1005210441U;
+        static const AkUniqueID PLAY_ZOMBIE_KILL = 1817863615U;
     } // namespace EVENTS
 
     namespace GAME_PARAMETERS
