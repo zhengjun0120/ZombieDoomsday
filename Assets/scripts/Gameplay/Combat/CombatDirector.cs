@@ -524,10 +524,13 @@ namespace ZombieDoomsday.Gameplay.Combat
                     bus.Publish(new WeaponReloadEnding(reloadWeaponId, reloadWeaponName, weapon.ReloadRemaining));
                 }
 
-                if (input.SwapPressed)
+                if (input.SwapPressed && inventory.TrySwap())
                 {
-                    inventory.TrySwap();
                     weapon = inventory.Current;
+                    if (weapon != null)
+                    {
+                        bus.Publish(new WeaponSwitched(weapon.Definition.WeaponId, weapon.Definition.DisplayName));
+                    }
                 }
 
                 if (input.ReloadPressed)
@@ -1702,6 +1705,7 @@ namespace ZombieDoomsday.Gameplay.Combat
         private void HandleZombieDamaged(ZombieView view)
         {
             if (!runActive || view == null) return;
+            bus.Publish(new ZombieHit(view.Position, view.IsMutant, !view.IsAlive));
             if (view.IsAlive)
             {
                 rewards.GrantHit();

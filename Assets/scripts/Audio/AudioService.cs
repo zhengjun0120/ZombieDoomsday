@@ -45,6 +45,8 @@ namespace ZombieDoomsday.Audio
             }
 
             subscriptions.Add(bus.Subscribe<WeaponFired>(OnWeaponFired));
+            subscriptions.Add(bus.Subscribe<WeaponSwitched>(_ => Post("Play_Weapon_Switch")));
+            subscriptions.Add(bus.Subscribe<ZombieHit>(_ => Post("Play_Bullet_Hit")));
             subscriptions.Add(bus.Subscribe<WeaponShellLoaded>(OnWeaponShellLoaded));
             subscriptions.Add(bus.Subscribe<WeaponReloadStarted>(OnWeaponReloadStarted));
             subscriptions.Add(bus.Subscribe<WeaponReloadEnding>(OnWeaponReloadEnding));

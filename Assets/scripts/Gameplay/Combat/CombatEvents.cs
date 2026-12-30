@@ -71,6 +71,32 @@ namespace ZombieDoomsday.Gameplay.Combat
         }
     }
 
+    /// <summary>Published once when the player successfully switched to the other owned weapon.</summary>
+    public readonly struct WeaponSwitched
+    {
+        public readonly string WeaponId;
+        public readonly string DisplayName;
+        public WeaponSwitched(string weaponId, string displayName)
+        {
+            WeaponId = weaponId ?? string.Empty;
+            DisplayName = displayName ?? string.Empty;
+        }
+    }
+
+    /// <summary>Published once for every damaging hit on a zombie, including the lethal hit.</summary>
+    public readonly struct ZombieHit
+    {
+        public readonly Vector2 Position;
+        public readonly bool Mutant;
+        public readonly bool Killed;
+        public ZombieHit(Vector2 position, bool mutant, bool killed)
+        {
+            Position = position;
+            Mutant = mutant;
+            Killed = killed;
+        }
+    }
+
     /// <summary>Published once for every shell inserted into the magazine during a shell-by-shell reload.</summary>
     public readonly struct WeaponShellLoaded
     {
