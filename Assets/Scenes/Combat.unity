@@ -3221,7 +3221,7 @@ Camera:
   far clip plane: 1000
   field of view: 60
   orthographic: 1
-  orthographic size: 7.5
+  orthographic size: 6.5
   m_Depth: 0
   m_CullingMask:
     serializedVersion: 2
@@ -18073,7 +18073,7 @@ MonoBehaviour:
   target: {fileID: 0}
   smoothTime: 0.12
   offset: {x: 0, y: 0}
-  defaultOrthographicSize: 7.5
+  defaultOrthographicSize: 6.5
   minOrthographicSize: 5
   maxOrthographicSize: 16
   mouseWheelZoomStep: 0.8
