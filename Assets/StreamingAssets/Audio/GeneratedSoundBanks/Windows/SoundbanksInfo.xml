@@ -168,7 +168,7 @@
 				</AcousticTexture>
 			</AcousticTextures>
 		</SoundBank>
-		<SoundBank Id="3161908922" Type="User" Language="SFX" Hash="{F8E6C282-BE07-E7F1-C6EE-71AD0998944D}">
+		<SoundBank Id="3161908922" Type="User" Language="SFX" Hash="{48E7634E-FBB3-D916-4AA7-71944A1F9AD1}">
 			<ShortName>Main</ShortName>
 			<Path>Main.bnk</Path>
 			<Media>
@@ -250,7 +250,7 @@
 				</File>
 				<File Id="1036355127" Language="SFX" Streaming="false" Location="Memory">
 					<ShortName>zombie_kill.wav</ShortName>
-					<CachePath>SFX/zombie_kill_818F3B66.wem</CachePath>
+					<CachePath>SFX/zombie_kill_7B5FBA11.wem</CachePath>
 				</File>
 				<File Id="1047473308" Language="SFX" Streaming="false" Location="Memory">
 					<ShortName>pistol_reload_start.wav</ShortName>
@@ -351,7 +351,7 @@
 						<MediaRef Id="344857515"/>
 					</MediaRefs>
 				</Event>
-				<Event Id="1817863615" Name="Play_Zombie_Kill" DurationType="OneShot" DurationMin="1" DurationMax="1">
+				<Event Id="1817863615" Name="Play_Zombie_Kill" DurationType="OneShot" DurationMin="0.8197916" DurationMax="0.8197916">
 					<MediaRefs>
 						<MediaRef Id="1036355127"/>
 					</MediaRefs>
@@ -363,5 +363,5 @@
 			</GameParameters>
 		</SoundBank>
 	</SoundBanks>
-	<FileHash>{A796A814-2D36-F29A-18A4-289E1A31FB30}</FileHash>
+	<FileHash>{76D5644F-F9AA-EE8A-732E-4023050609DB}</FileHash>
 </SoundBanksInfo>
