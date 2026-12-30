@@ -2,7 +2,9 @@
 namespace ZombieDoomsday.EditModeTests
 {
     using NUnit.Framework;
+    using UnityEditor;
     using UnityEngine;
+    using ZombieDoomsday.Gameplay.Combat;
     using ZombieDoomsday.Gameplay.Zombies;
 
     public sealed class ZombieExplosionTests
@@ -32,6 +34,32 @@ namespace ZombieDoomsday.EditModeTests
             return new ZombieDefinition(
                 "zombie.exploder", "Exploder", 60f, 1.7f, 12f, 0.85f, 1.1f, 60, 60,
                 ZombieMechanicKind.Exploder, 0f, 0f, 0f, 2.5f, 1.5f, 2.5f, 40f);
+        }
+
+        [Test]
+        public void ExploderPrefab_UsesCompleteDirectionalSheets()
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Combat/Zombie.prefab");
+            using var view = new SerializedObject(prefab.GetComponent<ZombieView>());
+            CheckSheet(view.FindProperty("exploderWalkSprites"), "walk", 6);
+            CheckSheet(view.FindProperty("exploderAttackSprites"), "attack", 3);
+        }
+
+        private static void CheckSheet(SerializedProperty sheet, string action, int frames)
+        {
+            Assert.AreEqual(CharacterVisualMath.UniqueDirectionCount * frames, sheet.arraySize);
+            for (int i = 0; i < sheet.arraySize; i++)
+            {
+                string expected = $"exploder_{action}_d{i / frames}_f{i % frames}";
+                var sprite = sheet.GetArrayElementAtIndex(i).objectReferenceValue as Sprite;
+                Assert.IsNotNull(sprite, expected);
+                Assert.AreEqual(expected, sprite.name);
+                Assert.AreEqual(16f, sprite.pixelsPerUnit);
+                Assert.AreEqual(new Vector2(32, 32), sprite.rect.size);
+                Assert.AreEqual(new Vector2(16, 16), sprite.pivot);
+                Assert.AreEqual(FilterMode.Point, sprite.texture.filterMode);
+                Assert.AreEqual(1, sprite.texture.mipmapCount);
+            }
         }
 
         [Test]

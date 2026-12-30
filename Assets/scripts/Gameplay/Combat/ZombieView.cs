@@ -64,10 +64,12 @@ namespace ZombieDoomsday.Gameplay.Combat
         [SerializeField] private Sprite[] normalAttackSprites;
         [SerializeField] private Sprite[] mutantWalkSprites;
         [SerializeField] private Sprite[] mutantAttackSprites;
+        [SerializeField] private Sprite[] exploderWalkSprites;
+        [SerializeField] private Sprite[] exploderAttackSprites;
         [SerializeField] private float frameSeconds = 0.14f;
         [SerializeField] private float flashSeconds = 0.08f;
         [SerializeField] private Color flashColor = Color.white;
-        [Tooltip("Tint of the exploder zombie placeholder square (uses the prefab's built-in Sprite material).")]
+        [Tooltip("Fallback tint for legacy prefabs without exploder sheets.")]
         [SerializeField] private Color exploderPlaceholderColor = new Color(1f, 0.42f, 0.12f, 1f);
         [Tooltip("Tint of the boss zombie placeholder square (uses the prefab's built-in Sprite material).")]
         [SerializeField] private Color bossPlaceholderColor = new Color(0.78f, 0.16f, 0.72f, 1f);
@@ -201,14 +203,14 @@ namespace ZombieDoomsday.Gameplay.Combat
             bossCharging = false;
             bossChargePulse = 0f;
             bossDashBlockedTimer = 0f;
-            bool placeholderArt = exploder || boss;
-            bool mutant = !placeholderArt && string.Equals(definition.Id, "zombie.mutant", StringComparison.OrdinalIgnoreCase);
+            bool mutant = !exploder && !boss && string.Equals(definition.Id, "zombie.mutant", StringComparison.OrdinalIgnoreCase);
             IsMutant = mutant;
-            Sprite[] directionalWalk = mutant ? mutantWalkSprites : normalWalkSprites;
-            Sprite[] directionalAttack = mutant ? mutantAttackSprites : normalAttackSprites;
-            directionalSprites = !placeholderArt && directionalWalk != null && directionalAttack != null
+            Sprite[] directionalWalk = exploder ? exploderWalkSprites : mutant ? mutantWalkSprites : normalWalkSprites;
+            Sprite[] directionalAttack = exploder ? exploderAttackSprites : mutant ? mutantAttackSprites : normalAttackSprites;
+            directionalSprites = !boss && directionalWalk != null && directionalAttack != null
                 && directionalWalk.Length >= DirectionCount * WalkFramesPerDirection
                 && directionalAttack.Length >= DirectionCount * AttackFramesPerDirection;
+            bool placeholderArt = boss || (exploder && !directionalSprites);
             activeWalkSprites = placeholderArt ? null : (directionalSprites ? directionalWalk : walkSprites);
             activeAttackSprites = placeholderArt ? null : (directionalSprites ? directionalAttack : attackSprites);
             ApplyBodyScale(definition.BodyScale <= 0f ? 1f : definition.BodyScale, placeholderArt);
@@ -281,12 +283,12 @@ namespace ZombieDoomsday.Gameplay.Combat
             }
         }
 
-        private void ApplyBodyScale(float scale, bool exploderPlaceholder)
+        private void ApplyBodyScale(float scale, bool placeholderArt)
         {
             CacheBaseBodyMetrics();
             if (visualRoot != null)
             {
-                if (exploderPlaceholder)
+                if (placeholderArt)
                 {
                     // The placeholder square is 1x1 world unit; match the normal zombie frame
                     // footprint (24x32 px at 16 PPU = 1.5 x 2) times the body scale.
@@ -495,18 +497,8 @@ namespace ZombieDoomsday.Gameplay.Combat
 
             direction.Normalize();
             facingDirection = direction;
-            if (IsExploder || IsBoss)
-            {
-                // Placeholder square stays axis-aligned; rotating a non-uniform footprint would swap its width/height.
-                if (visualRoot != null)
-                {
-                    visualRoot.localRotation = Quaternion.identity;
-                }
-
-                return;
-            }
-
-            if (directionalSprites)
+            // Both directional art and fallback squares stay upright.
+            if (directionalSprites || IsExploder || IsBoss)
             {
                 if (visualRoot != null)
                 {

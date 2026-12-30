@@ -939,6 +939,17 @@ namespace ZombieDoomsday.EditorTools
             serialized.FindProperty("visualRoot").objectReferenceValue = visualGo.transform;
             SetSpriteArray(serialized.FindProperty("walkSprites"), walkSprites);
             SetSpriteArray(serialized.FindProperty("attackSprites"), attackSprites);
+            foreach (string kind in new[] { "normal", "mutant", "exploder" })
+            {
+                foreach (string action in new[] { "Walk", "Attack" })
+                {
+                    string prefix = kind + "_" + action.ToLowerInvariant();
+                    Sprite[] sheet = LoadSprites(ArtP0 + "/Characters/zmb_" + prefix + ".png", prefix);
+                    // Single-digit d0_f0 ... d4_f5 names sort in direction-major order.
+                    Array.Sort(sheet, (a, b) => string.CompareOrdinal(a.name, b.name));
+                    SetSpriteArray(serialized.FindProperty(kind + action + "Sprites"), sheet);
+                }
+            }
             serialized.ApplyModifiedPropertiesWithoutUndo();
 
             var prefab = PrefabUtility.SaveAsPrefabAsset(go, PrefabFolder + "/Zombie.prefab");

@@ -266,6 +266,53 @@ MonoBehaviour:
   - {fileID: -689752590561611150, guid: d640bb6b801607d4898248e19a1095dd, type: 3}
   - {fileID: 1798301931687120404, guid: d640bb6b801607d4898248e19a1095dd, type: 3}
   - {fileID: -5624093168217733410, guid: d640bb6b801607d4898248e19a1095dd, type: 3}
+  exploderWalkSprites:
+  - {fileID: 4633471363903005156, guid: f3bdc497a3114b5f932c768c2a9a60e4, type: 3}
+  - {fileID: 5858671116673125785, guid: f3bdc497a3114b5f932c768c2a9a60e4, type: 3}
+  - {fileID: -7617186931968985958, guid: f3bdc497a3114b5f932c768c2a9a60e4, type: 3}
+  - {fileID: 8522538802011594399, guid: f3bdc497a3114b5f932c768c2a9a60e4, type: 3}
+  - {fileID: -1347560821879015479, guid: f3bdc497a3114b5f932c768c2a9a60e4, type: 3}
+  - {fileID: 3552814587713925579, guid: f3bdc497a3114b5f932c768c2a9a60e4, type: 3}
+  - {fileID: -6248105464196114237, guid: f3bdc497a3114b5f932c768c2a9a60e4, type: 3}
+  - {fileID: 4199910575317977842, guid: f3bdc497a3114b5f932c768c2a9a60e4, type: 3}
+  - {fileID: -4734902031417570429, guid: f3bdc497a3114b5f932c768c2a9a60e4, type: 3}
+  - {fileID: 1463654291789289158, guid: f3bdc497a3114b5f932c768c2a9a60e4, type: 3}
+  - {fileID: -915900373722434008, guid: f3bdc497a3114b5f932c768c2a9a60e4, type: 3}
+  - {fileID: 2039378802351379771, guid: f3bdc497a3114b5f932c768c2a9a60e4, type: 3}
+  - {fileID: -4808704483437377064, guid: f3bdc497a3114b5f932c768c2a9a60e4, type: 3}
+  - {fileID: 7442057984928300516, guid: f3bdc497a3114b5f932c768c2a9a60e4, type: 3}
+  - {fileID: 7082878751389891150, guid: f3bdc497a3114b5f932c768c2a9a60e4, type: 3}
+  - {fileID: -7256328850567855556, guid: f3bdc497a3114b5f932c768c2a9a60e4, type: 3}
+  - {fileID: -7978890562824294627, guid: f3bdc497a3114b5f932c768c2a9a60e4, type: 3}
+  - {fileID: -3512695306429632382, guid: f3bdc497a3114b5f932c768c2a9a60e4, type: 3}
+  - {fileID: -50414320053945280, guid: f3bdc497a3114b5f932c768c2a9a60e4, type: 3}
+  - {fileID: -5455876440457627733, guid: f3bdc497a3114b5f932c768c2a9a60e4, type: 3}
+  - {fileID: 4847814722944412401, guid: f3bdc497a3114b5f932c768c2a9a60e4, type: 3}
+  - {fileID: -6177043800204752186, guid: f3bdc497a3114b5f932c768c2a9a60e4, type: 3}
+  - {fileID: 6865540906864038862, guid: f3bdc497a3114b5f932c768c2a9a60e4, type: 3}
+  - {fileID: 8452841995750787345, guid: f3bdc497a3114b5f932c768c2a9a60e4, type: 3}
+  - {fileID: 7803600374002695126, guid: f3bdc497a3114b5f932c768c2a9a60e4, type: 3}
+  - {fileID: 1459458876643699429, guid: f3bdc497a3114b5f932c768c2a9a60e4, type: 3}
+  - {fileID: -124091157420701206, guid: f3bdc497a3114b5f932c768c2a9a60e4, type: 3}
+  - {fileID: 1243289870412038844, guid: f3bdc497a3114b5f932c768c2a9a60e4, type: 3}
+  - {fileID: 7008420342553101755, guid: f3bdc497a3114b5f932c768c2a9a60e4, type: 3}
+  - {fileID: -2286215294616753944, guid: f3bdc497a3114b5f932c768c2a9a60e4, type: 3}
+  exploderAttackSprites:
+  - {fileID: 7368979710993733417, guid: bc355f8092f34fdcb37b09b1fd2b0d2b, type: 3}
+  - {fileID: -7403466599706121219, guid: bc355f8092f34fdcb37b09b1fd2b0d2b, type: 3}
+  - {fileID: -482220185981190676, guid: bc355f8092f34fdcb37b09b1fd2b0d2b, type: 3}
+  - {fileID: 8594592987269776787, guid: bc355f8092f34fdcb37b09b1fd2b0d2b, type: 3}
+  - {fileID: 1604784768373834944, guid: bc355f8092f34fdcb37b09b1fd2b0d2b, type: 3}
+  - {fileID: 7514470912536785396, guid: bc355f8092f34fdcb37b09b1fd2b0d2b, type: 3}
+  - {fileID: 6867715098071151500, guid: bc355f8092f34fdcb37b09b1fd2b0d2b, type: 3}
+  - {fileID: -1637598880416642451, guid: bc355f8092f34fdcb37b09b1fd2b0d2b, type: 3}
+  - {fileID: 4702397563817876777, guid: bc355f8092f34fdcb37b09b1fd2b0d2b, type: 3}
+  - {fileID: -6321003123033175590, guid: bc355f8092f34fdcb37b09b1fd2b0d2b, type: 3}
+  - {fileID: 5426424412271857458, guid: bc355f8092f34fdcb37b09b1fd2b0d2b, type: 3}
+  - {fileID: 5569862796807193169, guid: bc355f8092f34fdcb37b09b1fd2b0d2b, type: 3}
+  - {fileID: 7224435317002350911, guid: bc355f8092f34fdcb37b09b1fd2b0d2b, type: 3}
+  - {fileID: 8524555131816428554, guid: bc355f8092f34fdcb37b09b1fd2b0d2b, type: 3}
+  - {fileID: -7689506238870494777, guid: bc355f8092f34fdcb37b09b1fd2b0d2b, type: 3}
   frameSeconds: 0.11
   flashSeconds: 0.08
   flashColor: {r: 1, g: 1, b: 1, a: 1}
