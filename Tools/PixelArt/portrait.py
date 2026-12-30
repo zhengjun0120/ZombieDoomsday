@@ -1,31 +1,15 @@
-"""The same 48px portrait grid in the combat HUD and in the sunset light."""
-from ink import dot, pixel_line, poly
+"""48px combat portrait for the HUD."""
+from ink import dot as mark, pixel_line as line, poly as fill
 
 # Outline, dress, hair, ribbon, lace, blush, lips and skin.
 DAY = "100e20 181533 252560 314394 5068cf 79aaff a9efff 2497f2 695b93 bdb8e3 fffaff ae4668 ff8e95 ffccbb fff1dd".split()
-SUNSET = "090c19 111427 161e40 223466 324e91 4a73ba 81bcf3 497fd2 4a4268 796996 d8c6da 893249 ec7362 ffaf79 ffda9c".split()
 
 
-def portrait(menu=False):
-    K,N,B,C,D,H,X,Y,V,A,W,P,R,S,F = SUNSET if menu else DAY
-
-    def at(x,y):
-        return (523-x, 62+y) if menu else (x,y)
-
-    def path(seq):
-        return [v for x,y in zip(seq[::2],seq[1::2]) for v in at(x,y)]
-
-    def fill(col,*seq):
-        poly(col,*path(seq))
-
-    def line(col,*seq):
-        pixel_line(col,*path(seq))
-
-    def mark(col,x,y):
-        dot(col,*at(x,y))
+def portrait():
+    K,N,B,C,D,H,X,Y,V,A,W,P,R,S,F = DAY
 
     def grid(x,y,*rows):
-        colors = dict(zip("#nbcdhxyvawprsF", SUNSET if menu else DAY))
+        colors = dict(zip("#nbcdhxyvawprsF", DAY))
         for j,row in enumerate(rows):
             for i,k in enumerate(row):
                 if k != ".":
@@ -86,19 +70,3 @@ def portrait(menu=False):
     fill(D,11,20,12,23,5,27)
     line(W,2,29,7,27,8,27,10,25,12,25,14,23)
     grid(7,14,"nnn...nnn","bhyn.nyhb","bxyybyyxb","bdbyxybdb","byybnbyyb","bbn...nbb")
-    if menu:
-        fill("090c19",10,16,12,20,8,25,-1,27,3,22)
-        fill("324e91",10,17,11,21,6,24,1,26)
-        line("d8c6da",1,26,6,24,8,24,11,21)
-        mark("fff1b5",21,23)
-        mark("fff1b5",34,21)
-        line("81bcf3",21,26,23,26)
-        line("81bcf3",33,24,34,24)
-        # Rim light on the outward-facing edge.
-        line("ff793e",38,8,41,11,42,18,47,24)
-        line("ffad50",41,12,42,18)
-        line("ffad50",13,0,19,0,22,2)
-        line("ff793e",1,28,3,25,7,21)
-        line("ffad50",8,5,12,1)
-        line("ff793e",37,32,33,35,30,37)
-        line("ffad50",35,34,33,35)

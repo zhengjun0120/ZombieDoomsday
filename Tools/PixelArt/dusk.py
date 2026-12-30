@@ -1,692 +1,721 @@
-from portrait import portrait
-import math
-from ink import setup, poly, pixel_line, rect, ellipse, dot, band, save
+"""Dusk ambush. Integer pixel clusters on a blank 640 x 360 canvas."""
+from math import hypot
 from random import Random
-rng = Random(144)
-rand, choose = rng.randint, rng.choice
-canvas = setup(640, 360)
-K, N, Q, U, Y = '090c19 111427 1a1b31 28253d 41334b'.split()
-L, D, Z, O, B, R, A, F, I = '63374b 8a3746 bf3440 e83831 fe5232 ff793e ffad50 ffda77 fff1b5'.split()
-rose = 'e16b55'
-# Sunset. Limited ramps with thin ordered transitions at the color breaks.
-sky = '591533 751630 951934 b42132 d32b2c e83831 f24630 fe5232 ff6635 ff793e ff9251'.split()
-sun = 'fff1b5 ffe998 ffda77 ffc763 ffad50 ff9343 ff793e'.split()
-rect('a6444b', 0, 0, 639, 359)
-for y in range(225):
-    for x in range(200, 640):
-        t = int(math.hypot((x-495)*.8, (y-165)*1.32))
-        idx = max(0, 10-(t+((x+y)%2)*3)//24)
-        dot(sky[idx], x, y)
-for x in range(425, 568):
-    for y in range(33, 178):
-        if (x-496)**2+(y-105)**2<=69**2:
-            dot(band(sun, y-36+(2 if (x+y)%2 else 0), 138), x, y)
+from ink import setup, save, rect, poly, dot, pixel_line, ellipse
 
-def cloud(x, y, w, h, base, light):
-    # Long broken edges, with short fragments of light below.
-    for _ in range(w//7):
-        dx = rand(-w//2, w//2)
-        hh = max(1, int(h*(1-abs(dx*1.8/w))))
-        a, b = x+dx, y+rand(-hh, 0)
-        rect(base, a, b, a+rand(5, 22), b+rand(0, hh//2))
-    for _ in range(w//6):
-        a = x+rand(-w//2, w//2)
-        b = y+rand(0, 3)
-        pixel_line(light, a, b, a+rand(1, 17), b)
-for x, y, w, h, b, t in [
-    (319, 47, 150, 14, '951934', O), (398, 23, 85, 6, 'b42132', B),
-    (573, 19, 140, 12, '751630', 'd32b2c'), (598, 64, 119, 9, 'd32b2c', B),
-    (322, 88, 181, 9, 'd32b2c', B), (384, 62, 112, 5, O, R), (594, 76, 94, 5, O, R),
-    (436, 82, 58, 2, R, F), (561, 101, 78, 4, B, A), (309, 116, 190, 14, 'b42132', O),
-    (407, 123, 154, 6, O, R), (410, 132, 117, 2, B, A), (550, 137, 118, 6, O, R),
-    (545, 150, 202, 6, B, A), (355, 157, 165, 6, 'd32b2c', B)]:
-    cloud(x, y, w, h, b, t)
-for x, y, z in [(422, 52, 2), (437, 62, 1), (399, 36, 1), (541, 39, 1), (414, 71, 1)]:
-    poly(N, x-z*4, y-2*z, x-z, y-z, x, y, x+2*z, y-z, x+4*z, y-z, x+z, y+z, x, y+2*z, x-z, y)
+setup(640, 360)
+rng = Random(23)
+rand, pick = rng.randint, rng.choice
+K, night, plum, wine, mauve = '080720 100d2a 251339 44204b 71305d'.split()
+rose, coral, fire, sun, cream = 'c84663 fe5b57 ff9758 ffe777 fff4b3'.split()
+# The horizon opens beside the lettering. Keep the controls in quiet shadow.
+sky = '75204d 912455 b82d58 de3d57 f65251 ff684c ff8652 ffa458 ffbc62'.split()
+for y in range(360):
+    for x in range(640):
+        dist = int(hypot((x-305)*.50, y-129))
+        grain = (0,2,3,1)[(x & 1) + (y & 1)*2]
+        dot(sky[max(0, 8-(dist+grain)//19)], x, y)
+ellipse(sun, 304, 122, 49, 49)
+rect(cream, 290, 164, 315, 168)
 
-# Wildfire plume
-for i in range(44):
-    x = 377-i+int(7*math.sin(i/3))
-    y = 162-i*3
-    w = rand(4, 9)+i//4
-    for j in range(4):
-        a = x+rand(-w, w)
-        b = y+rand(-6, 6)
-        col = choose([D, '992438', '842137', 'a52837']) if i>3 else choose([B, O, 'a52837'])
-        if i>31:
-            col=choose(['951934', 'b42132', 'a52837'])
-        ellipse(col, a, b, w//2, w//3)
-        pixel_line(col, a-12, b+1, a+3, b+1)
-for _ in range(45):
-    dot(choose([B, A, F]), rand(362, 388), rand(125, 162))
+# Cloud ledges. Horizontal clusters catch the last direct sunlight.
+def cloud(x,y,w,col,lit):
+    for i in range(w//7):
+        a = x+rand(0,w)
+        h = rand(2,9)
+        rect(col,a,y-h,a+rand(5,18),y)
+        rect(col,a+2,y-h-2,a+rand(4,10),y)
+        if rand(0,3)==0:
+            rect(lit,a,y,a+rand(6,19),y+1)
 
-# Damaged towers. The bottom floors disappear into smoke.
-def tower(x, y, w, depth, ruin=False):
-    face, shade, hole, edge = [
-        ('c9514a', 'b63c43', 'af3740', 'ee7051'),
-        ('983a45', '843244', '74263c', 'e45e48'),
-        ('652b40', '4c253d', '442038', 'bd4b44'),
-        ('412039', '2e1b33', '211a2d', '9a4142'),
-        ('282036', '1a182c', '0e1121', '734052')][depth]
-    side = max(2, w//4)
-    gap = depth*2+3
-    flip = x>496
-    a, b = (x, x+w-side) if flip else (x+side, x+w)
-    rect(shade, x, y, x+w, 229)
-    rect(face, a, y, b, 229)
-    pixel_line(edge, a if flip else b, y, a if flip else b, 218)
-    for i in range(rand(1, 4)):
-        u = rand(x, x+w-2)
-        rect(shade, u, y-rand(1, gap), u+rand(0, 2), y)
-    if depth>1:
-        rect(shade, x-1, y-1, x+w+1, y+1)
-        pixel_line(edge, x, y-1, x+w, y-1)
-        for i in range(5):
-            u = rand(x+1, x+w-2)
-            pixel_line(hole, u, y-2, u, y-rand(3, gap+3))
-    for v in range(y+4, 223, gap+3):
-        if depth>=3:
-            rect(shade, a, v+gap-1, b, v+gap)
-            pixel_line(edge, a, v+gap-1, b, v+gap-1)
-        for u in range(a+2, b-gap//2, gap):
-            if rand(1, 9)==1:
-                continue
-            lit = rand(1, 13)==1
-            t = choose([R, A, B]) if lit else hole
-            rect(t, u, v, u+gap//2, v+gap-3)
-            if depth>=2:
-                pixel_line(shade, u+1, v, u+gap//2, v)
-                if lit:
-                    pixel_line(F, u, v+2, u, v+gap-3)
-                if depth>2 and rand(0, 2):
-                    pixel_line(face, u+gap//4, v, u+gap//4, v+gap-3)
-        if ruin and rand(0, 2)==1:
-            rect(hole, a, v-2, a+rand(5, 13), v+gap)
-        if depth>=3:
-            for i in range(rand(2, 6)):
-                u = rand(a, b-2)
-                pixel_line(shade, u, v+gap, u, v+gap+rand(1, 6))
-    if ruin:
-        for i in range(8):
-            u = rand(a, b)
-            pixel_line(hole, u, y, u, y+rand(1, 10))
-    for i in range(w//5):
-        u = rand(x, x+w)
-        v = rand(y+3, 219)
-        dot(edge, u, v)
-for i in range(239, 640, 11):
-    tower(i, rand(150, 195), rand(9, 18), 0)
-for args in [(335, 149, 18, 1), (383, 159, 21, 1), (406, 174, 18, 1), (442, 164, 23, 1), (530, 149, 22, 1), (549, 131, 21, 1), (567, 163, 20, 1),
-             (310, 127, 28, 2), (334, 158, 19, 2), (352, 144, 14, 2), (367, 153, 21, 2), (386, 180, 11, 2),
-             (270, 95, 34, 3, True), (300, 164, 20, 3), (568, 111, 33, 3, True), (603, 64, 49, 4, True)]:
-    tower(*args)
-for x, y in [(372, 151), (380, 154), (326, 181), (614, 143), (589, 169)]:
-    for i in range(12):
-        u = x+rand(-6, 6)
-        v = y-rand(1, 10)
-        poly(B, u-2, y, u, v, u+2, y)
-        pixel_line(A, u, y, u+1, (v+y)//2)
-        dot(F, u, y-1)
-        dot(R, u, v-4)
-for y in range(180, 229):
-    for x in range(267, 640):
-        haze = int((y-180+2*((x+y)%2))//13)
-        if haze>0:
-            col = canvas.getpixel((x, y))
-            if col[0]<160:
-                ramp = ['5c3046', '7c3745', 'a04348', 'b34b49', 'be5751']
-                dot(ramp[min(4, haze-1+col[0]//69)], x, y)
-for j in range(102):
-    x = rand(283, 630)
-    y = rand(193, 232)
-    pixel_line(choose(['a6444b', 'be5751', rose]), x, y, x+rand(1, 18), y)
+poly(wine, 0,0, 225,0, 236,10, 253,9, 246,19, 259,23, 244,29, 267,36, 236,41, 225,70, 0,110)
+poly('8c2456', 298,0, 559,0, 555,27, 525,20, 469,31, 341,19, 325,34, 320,26, 286,22)
+cloud(208,41,58,'b82d58',coral)
+cloud(265,55,44,'de3d57','ffa458')
+cloud(322,44,31,'f65251','ffa458')
+cloud(520,29,88,'b82d58',coral)
+cloud(553,50,79,'de3d57',fire)
+for x,y,w,c in [(204,91,77,coral),(208,110,52,coral),(201,118,53,fire),
+                (321,105,47,'ff8652'),(214,131,70,'ff8652'),(245,143,27,'ff9758'),
+                (298,145,16,'ffa458'),(294,176,43,fire),(572,69,32,'ff8652')]:
+    cloud(x,y,w,c,c)
+for x,y,l,c in [(260,67,58,fire),(236,72,45,coral),(320,108,51,'ffa458'),
+                (247,115,32,sun),(269,129,39,sun),(272,150,47,sun),
+                (290,152,16,sun),(305,166,19,sun),(268,160,18,'ffbc62')]:
+    rect(c,x,y,x+l,y)
 
-# Utility lines and crows
-def cable(a, b, c1, h, slack, t):
-    for x in range(a, c1+1):
-        f = (x-a)/(c1-a)
-        dot(t, x, round(b+f*(h-b)+4*f*(1-f)*slack))
-for x, y, w, col in [(429, 157, 2, '662842'), (409, 133, 3, '4c2037'), (303, 66, 6, N)]:
-    poly(col, x, y, x+w, y, x+w-7, 229, x-7, 229)
-    for i in [7, 16]:
-        rect(col, x-w*2, y+i, x+3*w, y+i+w//2)
-        for a in [x-2*w+1, x+w*2+1]:
-            rect(col, a, y+i-w//2-1, a+w//2, y+i)
-    pixel_line(col, x-2*w, y+7, x, y+7+2*w, x+3*w, y+7)
-    pixel_line(rose, x+w, y, x+w-6, 195)
-for i in [0, 3, 8]:
-    cable(294, 73+i, 405, 140+i, 17+i//2, N)
-    cable(319, 73+i, 419, 140+i, 12, '321a32')
-    cable(412, 140+i, 436, 164+i, 7, '51253a')
-    cable(202, 44+i, 299, 73+i, 6, K)
-cable(225, 0, 521, -11, 53, K)
-cable(260, 0, 489, -9, 49, N)
-cable(543, -12, 680, 12, 30, N)
-for x, y in [(292, 73), (302, 72), (312, 72), (407, 140)]:
-    ellipse(K, x, y-3, 2, 2)
-    pixel_line(K, x, y-3, x+3, y-5)
-    pixel_line(K, x, y, x-3, y+3)
+# Distant blocks, several planes of ruins, then the wrecked tower over the sun.
+for base,col in [(180,'ce4660'),(193,'a7375d'),(206,'80305b')]:
+    x=148
+    while x<640:
+        w=rand(5,20)
+        y=base+rand(-15,17)
+        rect(col,x,y,x+w,325)
+        rect(col,x+1,y-rand(1,5),x+rand(2,w),y)
+        if rand(0,2)==0:
+            rect(col,x+3,y-10,x+4,y)
+        for j in range(4):
+            dot(rose, x+rand(0,w),y+rand(4,25))
+        x+=w+rand(0,2)
 
-# Flooded intersection, with broken reflections of the bright skyline.
-rect('703046', 200, 229, 639, 359)
-road = ['472339', '53263e', '713348', '883b4a', 'a3464b', 'bc4948']
-for y in range(229, 360):
-    v = (y-229)
-    tone = max(0, 4-v//26)
-    rect(road[tone], 200, y, 639, y)
-    for i in range(34):
-        x = rand(240, 640)
-        w = rand(2, 18+v//5)
-        col = road[min(5, max(0, tone+rand(-3, 2)))]
-        rect(col, x, y, x+w, y+rand(0, 1))
+
+def ruin(x,y,n,glass):
+    for i in range(n):
+        a=x+i*10
+        h=y-i*4
+        rect(wine,a,h,a+10,234)
+        rect(wine,a,h-rand(2,9),a+2,h)
+        for row in range(6):
+            b=h+4+row*15
+            if rand(0,4):
+                poly(pick(glass) if row<2 else mauve, a+2,b,a+8,b-2,a+8,b+6,a+2,b+8)
+            if rand(0,2)==0:
+                rect(plum,a+8,b-5,a+9,b+3)
     for i in range(6):
-        x = rand(386-v//2, 475+v//2)
-        pixel_line(choose([Z, B, 'cf5448', rose]), x, y, x+rand(3, 24), y)
-    if rand(0, 7)>1:
-        u = rand(419-v//3, 436+v//5)
-        for t in [B, R, A, choose([A, F, I])]:
-            pixel_line(t, u-rand(1, 19), y, u+rand(2, 16), y)
-for x, y in [(295, 235), (338, 240), (355, 246), (385, 238), (469, 250), (574, 238), (611, 254)]:
-    for j in range(32):
-        a = x+rand(-4, 2)
-        b = y+j
-        pixel_line(choose([U, Y, L]), a-rand(0, 7), b, a+rand(4, 10), b)
-for i in range(110):
-    x, y = rand(245, 640), rand(230, 340)
-    pixel_line(choose([U, Y, L, 'b75a55']), x, y, x+rand(2, 31), y)
-for i in range(80):
-    x, y = rand(268, 640), rand(237, 345)
-    w = rand(1, 6)
-    poly(choose([K, N, U, Y]), x-w, y, x, y-w//2, x+w, y)
-    pixel_line(choose([L, Y, rose]), x, y-w//2, x+w, y)
+        pixel_line(plum,x,y+14*i,x+n*10,y-4*n+14*i)
 
-# The horde. Offset the heads and hands individually to break the rhythm.
-def walker(x, y, size, lean, coat, skin, glow, grasp=False):
-    scale = size/80
-    def coords(points):
-        return [round((y-size+t*scale) if i%2 else (x+(lean*max(0, 1-points[i+1]/60)+t)*scale))
-                for i, t in enumerate(points)]
-    def shape(t, *a):poly(t, *coords(a))
-    def line(t, *a):pixel_line(t, *coords(a))
-    shade = choose(['452438', '59283a', '562237']) if size>45 else coat
-    # Legs, shredded hems and loose sleeves
-    shape(coat, -11, 40, 10, 39, 11, 56, 6, 73, 10, 76, 10, 78, 1, 78, 1, 66, 3, 57, 0, 49, -7, 58, -13, 75, -12, 79, -24, 79, -23, 76, -19, 74, -14, 55)
-    shape(shade, -10, 45, -3, 48, -12, 56, -17, 71, -15, 55)
-    shape(shade, 6, 44, 10, 48, 8, 58, 5, 56, 7, 54)
-    shape(coat, -8, 11, -16, 15, -22, 26, -21, 35, -17, 32, -13, 25, -10, 44, -7, 42, -6, 47, 1, 41, 4, 46, 9, 42, 13, 44, 10, 29, 15, 16, 6, 11)
-    shape(shade, -14, 16, -8, 12, -3, 19, 2, 29, -3, 38, -8, 39, -10, 22, -16, 29)
-    shape(shade, 8, 14, 13, 16, 9, 31, 11, 38, 5, 35, 3, 26)
-    shape(skin, -20, 30, -16, 31, -20, 44, -18, 48, -21, 51, -22, 47, -24, 52, -26, 48, -24, 43)
-    if grasp:
-        shape(coat, 10, 15, 17, 16, 25, 12, 28, 18, 18, 25, 11, 24)
-        shape(skin, 24, 13, 29, 11, 32, 7, 35, 8, 39, 10, 36, 14, 31, 14, 27, 19)
-        for a in [(30, 10, 31, 4, 34, 2), (33, 9, 37, 5, 41, 6), (36, 10, 42, 9, 44, 12), (35, 12, 40, 14, 39, 17)]:
-            line(skin, *a)
-        line(glow, 11, 14, 17, 15, 24, 11, 27, 11, 31, 6, 32, 4)
-        shape(Y, -6, 14, -13, 15, -18, 25, -14, 24, -12, 22, -10, 32, -12, 40, -4, 36, -1, 28)
-        shape(Y, 9, 14, 14, 16, 10, 27, 8, 26, 10, 39, 3, 34)
-        line(L, -7, 17, 0, 25, 8, 17)
-        line(K, 1, 24, -2, 33, -6, 34)
-        line(D, -11, 29, -8, 30, -7, 33)
-        line(U, -10, 18, -7, 23, -3, 24)
-        line(K, 6, 27, 10, 26)
-        line(K, -21, 32, -17, 32, -15, 34)
-        line(D, -21, 36, -19, 41)
-        line(skin, -20, 45, -17, 45, -16, 49)
-        line(skin, -22, 46, -22, 51)
-        line(glow, -17, 56, -21, 69)
-    else:
-        shape(coat, 12, 15, 18, 19, 17, 29, 24, 42, 20, 47, 15, 38, 11, 33, 10, 24)
-        line(coat, 21, 40, 26, 45, 25, 49)
-    shape(skin, -8, 5, -5, 2, 1, 0, 7, 3, 8, 10, 4, 18, -2, 17, -7, 12)
-    shape(coat, -9, 8, -8, 3, 0, 0, 6, 2, 7, 5, 1, 4, -1, 7, -2, 5, -6, 10)
-    line(glow, -8, 11, -15, 14, -21, 25)
-    line(glow, -6, 3, 0, 0, 5, 1, 8, 6)
-    if size>50:
-        shape(L, -3, 12, 0, 10, 4, 11, 4, 16, 0, 18, -3, 16)
-        shape(K, -2, 13, 2, 12, 3, 16, -2, 16)
-        line(D, 1, 16, 2, 20)
-        line(shade, 0, 6, -2, 11, 1, 10)
-    for a in [-4, 4]:
-        u, v = coords([a, 8])
-        dot(A, u, v)
-        if size>49:
-            dot(F, u+1, v)
-            dot(B, u, v+1)
-    for j in range(5):
-        line(choose([K, U, Y]), -22+rand(-6, 2), 80, 8+rand(-2, 7), 80)
+ruin(297,147,6,[fire,sun,'ffbc62'])
+ruin(583,36,5,[coral,'c84663'])
+ruin(185,180,4,[rose,mauve])
+mist=['853458','9d3a62','af4160','d85063','ed635e','cc5265','994062']
+for y in range(180,285):
+    for x in range(190,380):
+        t=y+rand(-2,2)+int((x%53)/6)
+        if t>205:
+            c=mist[min(6,(t-205)//11)]
+            if t>216 or (x+y)%2:
+                dot(c,x,y)
+# A pole with slack cables.
+poly(plum,232,235,244,138,248,139,240,231)
+for y in (146,155):
+    pixel_line(plum,232,y,260,y+3,260,y+5,232,y+2,232,y)
+    for x in (234,240,252,258):
+        rect(plum,x,y-3,x+1,y+1)
+for j in (0,5,9):
+    pts=[]
+    for x in range(242,350):
+        t=(x-242)/108
+        pts.extend((x,round(148+j+t*(1-t)*(91+j)+t*13)))
+    pixel_line(wine,*pts)
 
-for i in [307, 319, 342, 351, 371, 389, 400, 409, 426, 441, 461, 473, 552, 561, 575, 594, 623]:
-    walker(i, rand(228, 234), rand(21, 40), rand(-8, 6), '743047', '59253b', 'd6614a')
-for args in [(326, 241, 55, 6), (397, 239, 43, -2), (450, 240, 50, -4), (575, 242, 47, 8), (607, 246, 65, -6)]:
-    walker(*args, '351e33', '201827', 'ed6c45')
-walker(361, 253, 82, -2, N, K, R, True)
+# Haze gives the zombies a readable silhouette.
+def walker(x,y,h,col):
+    def points(p):
+        return [x+round(a*h/80) if i%2==0 else y+round(a*h/80) for i,a in enumerate(p)]
+    poly(col,*points((1,7,6,0,15,0,22,6,21,15,18,15,16,20,11,19,8,15,2,15)))
+    poly(col,*points((3,12,-6,16,-13,23,-24,43,-21,48,-17,44,-10,32,-8,37,
+                       -15,54,-18,80,-12,80,-4,58,0,54,3,77,9,77,7,49,6,33,
+                       15,40,29,33,33,34,34,40,36,35,41,36,44,42,43,33,39,30,
+                       43,28,37,27,31,28,27,30,16,32,9,24)))
+    rect(cream,*points((11,8,13,10)))
+    rect(fire,*points((19,9,20,11)))
+    pixel_line(mauve,*points((12,15,14,14,17,16)))
+    pixel_line(coral,*points((-9,19,-4,15,1,15,3,10)))
+    pixel_line(fire,*points((2,5,6,0,15,0,21,5)))
 
-# Shattered foreground, bits of rebar and luminous edges.
-def slab(x, y, w, h):
-    poly(K, x, y+6, x+w//3, y, x+w, y-3, x+w+3, y+h, x+1, y+h+4)
-    poly(Q, x, y+6, x+w//3, y, x+w, y-3, x+w-7, y+6, x+3, y+10)
-    poly(U, x+4, y+4, x+w//3, y, x+w-4, y-3, x+w-10, y, x+12, y+6)
-    pixel_line(rose, x, y+6, x+w//3, y, x+w-1, y-3)
-    for _ in range(int(w*.4)):
-        a = rand(x+4, x+w-3)
-        b = y+rand(-1, 7)
-        pixel_line(choose([N, U, Y, L]), a, b, a+rand(1, 5), b)
-    for _ in range(w//7):
-        a = rand(x+4, x+w-3)
-        b = y+rand(6, 10)
-        pixel_line(choose([N, Q, U]), a, b, a-1, b+rand(3, 11))
-for x, y in [(294, 262), (596, 259), (618, 251), (273, 274), (608, 268)]:
-    slab(x, y, 42, 22)
-for i in range(14):
-    slab(rand(260, 631), rand(319, 349), rand(18, 77), 48)
-for x, y in [(322, 336), (577, 322), (598, 330), (626, 301)]:
+for a in [(271,225,56),(302,211,69),(318,245,52),(216,232,48),(258,251,49),(289,245,64)]:
+    walker(*a,'5c2351')
+walker(238,214,75,plum)
+walker(201,227,63,plum)
+poly(night,0,237,207,253,224,267,256,274,264,289,296,295,330,306,640,304,640,360,0,360)
+# Deep shadow behind all four menu items. Small steps along the broken edge.
+for y in range(360):
+    t = 229 + max(0,min(30,(y-4)//2,(157-y)*4//5)) + max(0,y-270)//6 + rand(-3,3)
+    if y%6==0:
+        offset=rand(-5,6)
+    for x in range(t+offset+6):
+        i=(x-t-offset+18+(x+y)%2*3)//6
+        dot([K,'0c0926',night,'19102f',plum][max(0,min(4,i))],x,y)
+# Cross the shadow boundary with wisps of smoke, rubble and drifting sparks.
+for y,x,width in [(7,197,44),(20,199,28),(34,183,31),(59,178,21),(93,184,34),
+                  (102,176,29),(126,185,33),(145,189,29),(185,187,16),(269,187,22),
+                  (290,201,37),(318,191,43),(340,209,47)]:
+    x+=32 if y<135 else 14
     for i in range(3):
-        pixel_line(N, x+i, y, x+8+i, y-23, x+22+i, y-29, x+23+i, y-16)
-    pixel_line(R, x+7, y-23, x+22, y-30)
-slab(589, 307, 69, 64)
-slab(412, 326, 162, 36)
-slab(430, 336, 90, 32)
-slab(557, 337, 50, 32)
-slab(328, 350, 93, 42)
-# Wrecked sedan
-poly(N, 238, 201, 265, 191, 292, 193, 309, 216, 331, 226, 334, 243, 328, 248, 244, 246)
-poly(Y, 243, 202, 270, 193, 291, 195, 305, 217, 312, 219, 290, 234, 240, 235)
-poly(K, 263, 198, 276, 197, 280, 213, 262, 213)
-poly(Q, 282, 198, 290, 198, 303, 215, 286, 213)
-pixel_line(rose, 253, 194, 269, 192, 292, 194, 310, 216, 330, 225, 331, 226)
-pixel_line(L, 280, 197, 284, 214, 307, 216, 311, 237)
-pixel_line(N, 264, 217, 305, 219, 312, 238)
-pixel_line(N, 281, 219, 284, 233)
-rect(K, 267, 220, 274, 221)
-rect(U, 261, 224, 283, 227)
-poly(L, 311, 221, 329, 226, 329, 231, 315, 230)
-pixel_line(rose, 317, 225, 329, 227)
-for a in [269, 306]:
-    ellipse(K, a, 241, 10, 13)
-    ellipse(Q, a, 242, 5, 8)
-    ellipse(N, a, 242, 3, 5)
-    pixel_line(L, a+1, 235, a+4, 238, a+5, 243)
-for i in range(7):
-    slab(rand(245, 321), rand(247, 256), rand(12, 27), 10)
-
-# Broken wall, framing the menu.
-poly(K, 0, 0, 363, 0, 337, 14, 326, 11, 316, 26, 307, 20, 287, 49, 282, 81, 273, 87, 270, 131, 262, 147, 267, 171, 262, 222, 269, 230, 269, 270, 278, 284, 281, 321, 314, 359, 0, 359)
-poly(N, 218, 0, 360, 0, 342, 11, 309, 17, 285, 49, 275, 85, 269, 114, 259, 127, 246, 133, 225, 132, 238, 116, 249, 115, 258, 96, 261, 62, 273, 27, 242, 30)
-poly(Q, 266, 54, 278, 26, 306, 14, 289, 42, 283, 69, 273, 89, 259, 110, 268, 80)
-poly(U, 273, 71, 280, 39, 291, 33, 284, 48, 283, 63, 277, 69, 275, 81)
-pixel_line(R, 303, 26, 287, 49, 283, 81, 273, 87, 271, 117)
-poly(N, 229, 156, 258, 138, 265, 156, 263, 214, 266, 234, 277, 289, 297, 359, 177, 359, 203, 333, 220, 307, 247, 297, 254, 265, 241, 279, 224, 276, 249, 245, 251, 178)
-poly(Q, 237, 270, 257, 236, 253, 199, 261, 173, 266, 231, 275, 282, 269, 314, 260, 289, 258, 260)
-pixel_line(rose, 264, 200, 262, 222, 269, 230, 270, 266, 278, 284)
-def brick(x, y):
-    rect(K, x, y, x+22, y+8)
-    rect(choose([U, Q, '37243a']), x+1, y+1, x+21, y+7)
-    pixel_line(Y, x+2, y+1, x+15, y+1)
-    for j in range(3):
-        a = x+rand(1, 15)
-        b = y+rand(2, 6)
-        pixel_line(N, a, b, a+rand(1, 6), b)
-for x, y in [(237, 127), (247, 118), (253, 109), (253, 133), (232, 136), (245, 145), (248, 154), (247, 251), (253, 260), (254, 269), (237, 278), (255, 284), (269, 333), (261, 342)]:
-    brick(x, y)
-for i in range(100):
-    x = rand(236, 275)
-    y = rand(28, 344)
-    if x<259 or y<88 or y>242:
-        pixel_line(choose([K, N, Q, U]), x, y, x+1, y-rand(1, 7))
-for yy in range(0, 360, 9):
-    if yy<60 or yy>218:
-        for i in range(3):
-            x = rand(-6, 38)
-            pixel_line(N, x, yy, x+rand(1, 24), yy)
-for x, y in [(10, 0), (26, 0), (-18, 9), (0, 18), (44, 9), (32, 341), (5, 313), (18, 322), (-4, 331), (63, 349)]:
-    rect(N, x, y+1, x+21, y+7)
-for i in range(3):
-    cable(98+i*22, -6, 260, -3, 29+8*i, N)
-def board(x, y, w, dy):
-    poly(K, x, y, x+w, y+dy, x+w, y+dy+19, x, y+19)
-    poly('402334', x, y, x+w, y+dy, x+w, y+dy+14, x, y+14)
-    pixel_line(L, x, y, x+w, y+dy)
-    for _ in range(w//3):
-        j = rand(3, w-7)
-        n = rand(2, min(24, w-j))
-        v = y+int(dy*j/w)+rand(1, 12)
-        pixel_line(choose([N, U, L, '512639']), x+j, v, x+j+n, v+int(dy*n/w))
-    for a in (8, w-10):
-        b = y+round(dy*a/w)+6
-        rect(K, x+a-1, b-1, x+a+2, b+2)
-        rect(Y, x+a, b-1, x+a+1, b)
-        dot('af6660', x+a, b-1)
-board(239, 18, 112, -28)
-board(566, 13, 105, -31)
-board(189, 353, 116, -49)
-board(221, 331, 94, 29)
-for _ in range(34):
-    x = choose([rand(3, 52), rand(215, 267), rand(293, 636)])
-    y = rand(2, 348)
-    dot(choose([R, Z, L]), x, y)
-
-# Blue whale survivor, backlit by the setting sun.
-ink, navy, blue, fold, silk, azure = '101529 161e40 223466 324e91 4a73ba 81bcf3'.split()
-violet, dusk, lace, pearl = '4a4268 796996 b8abcf f8e6e2'.split()
-warm, skin = '713133 d4683d'.split()
-ellipse(K, 498, 330, 65, 5)
+        w=width-i*6
+        h=y+3*i
+        rect((plum,night,K)[i],x-18,h,x+w,h+3)
+        rect((plum,night,K)[i],x,h-2,x+w-8,h)
+        rect((plum,night,K)[i],x+w-24,h-4,x+w-12,h)
+poly(K,176,0,191,0,207,7,219,9,216,15,209,15,207,23,192,26,198,35,169,57)
+for x,y in [(211,30),(243,48),(215,115),(219,167),(225,206),(192,280),(206,333),(258,303)]:
+    rect(rose,x,y,x+1,y+1)
+    dot(cream,x+1,y)
+for x in range(213,342,5):
+    rect(K,x,rand(342,356),x+6,360)
+for x,y in [(220,224),(263,208),(298,191),(281,235),(246,287),(222,300),(181,322),
+            (316,93),(605,85),(628,127),(601,314),(203,341),(277,331),(247,242)]:
+    pixel_line(coral,x-1,y+2,x+5,y-3,x+2,y,x,y)
+    pixel_line(cream,x,y+1,x+4,y-2)
 
 
-def curve(*coords):
-    # Cubic paths snapped to pixel centres, sharing endpoints.
-    pts = list(zip(coords[::2], coords[1::2]))
-    result = []
-    for i in range(0, len(pts)-1, 3):
-        for j in range(41):
-            t, u = j/40, 1-j/40
-            for a,b,c,d in zip(*pts[i:i+4]):
-                result.append(round(a*u**3+3*b*t*u*u+3*c*u*t*t+d*t**3))
-    return result
+# Portrait contours. Use a 1672-unit layout width for the hand-plotted
+# contour points. Draw directly on the 640px grid without a source bitmap.
+ink, deep, navy, blue, iris, corn, aqua, ice = '080724 100f42 1d1c69 2c30a0 4147bd 6477ed 86acff a4e7ff'.split()
+ink2, violet, shade, lilac, white, silk = '24143d 4f3071 8962a2 c797d9 f4dbf6 fff6f5'.split()
+shadow, blush, pink, peach, skin, gleam = '963350 e5637a ff98a1 ffb7a8 ffd4c8 ffe8d7'.split()
+rim, gold, flash = 'ff835d ffbc6e fff197'.split()
+scale = 640 / 1672
 
 
-def arc(color, *coords):
-    pixel_line(color, *curve(*coords))
+def path(points):
+    # Pairs are hard corners, four-tuples are quadratic control/end pairs.
+    xy=[]
+    for p in points:
+        if len(p)==2:
+            x,y=p
+            xy.extend((round(x*scale),round(y*scale)))
+        else:
+            a,b,u,v=p
+            steps=max(2,round((hypot(x-a,y-b)+hypot(u-a,v-b))*scale))
+            for j in range(1,steps+1):
+                t=j/steps
+                s=1-t
+                xy.extend((round((x*s*s+2*a*t*s+u*t*t)*scale),
+                           round((y*s*s+2*b*t*s+v*t*t)*scale)))
+            x,y=u,v
+    return xy
 
 
-def shape(color, *coords):
-    poly(color, *curve(*coords))
+def fill(color,*points):
+    poly(color,*path(points))
 
 
-# White stockings and ankle straps.
-def mirrored(points):
-    return [v if i%2 else 497+v*sign for i,v in enumerate(points)]
+def edge(color,*points,w=1):
+    xy=path(points)
+    for dx,dy in [(0,0),(0,1),(1,0),(-1,0),(0,-1)][:1 if w==1 else 3 if w==2 else 5]:
+        pixel_line(color,*[v+(dy if i%2 else dx) for i,v in enumerate(xy)])
 
-def patch(col, *points):
-    poly(col, *mirrored(points))
 
-def trim(col, *points):
-    pixel_line(col, *mirrored(points))
+def oval(color,x,y,a,b):
+    ellipse(color,round(x*scale),round(y*scale),round(a*scale),round(b*scale))
 
-for sign in (-1, 1):
-    patch(K, 2,218, 25,219, 21,257, 23,270, 20,291, 19,307, 28,322, 27,328, 7,328, 6,317, 9,306, 6,281, 7,262, 4,247)
-    patch(violet, 4,225, 23,224, 19,258, 21,269, 17,305, 11,309, 8,279, 9,260)
-    patch(dusk, 11,246, 21,240, 18,258, 20,271, 16,303, 13,306, 11,279, 14,264, 10,258)
-    trim(lace, 20,255, 22,270, 19,291, 18,302)
-    trim(A, 21,255, 23,270, 20,293)
-    trim(warm, 7,266, 7,283, 9,299)
-    patch(K, 8,303, 19,302, 21,313, 29,321, 30,327, 17,328, 15,324, 14,328, 6,328, 6,318)
-    patch(navy, 9,304, 18,304, 21,315, 27,322, 26,324, 18,323, 13,319, 8,320)
-    trim(fold, 10,306, 17,305, 18,313, 23,319)
-    trim(skin, 20,310, 21,314, 28,321, 29,325)
-    trim(K, 9,296, 20,295, 20,298, 9,299, 9,297, 19,296)
-    trim(A, 18,295, 20,295, 20,298, 18,298)
-    trim(blue, 9,321, 9,326)
-    patch(dusk,10,300,17,300,20,312,17,316,11,315)
-    patch(lace,12,302,16,302,18,312,14,314)
-    patch(blue,12,318,19,316,25,321,22,322,15,321)
-    trim(silk,14,318,18,317,20,318)
-    trim(skin,12,325,27,325)
-    trim(A,17,295,20,296,20,299,17,299,17,296)
-    trim(violet,9,279,13,294)
-    trim(lace,17,271,16,280)
 
-# Tail curves behind the right edge of the skirt.
 
-shape(K, 511,161, 586,164, 587,210, 574,221, 594,222, 615,249, 610,273,
-          599,254, 580,260, 569,237, 559,256, 530,251, 524,270,
-          521,249, 537,225, 561,220, 557,202, 525,198, 536,165)
-shape(blue, 512,163, 583,165, 586,210, 571,223, 593,223, 609,248, 609,267,
-          594,251, 575,254, 569,232, 558,252, 536,249, 526,265,
-          526,245, 539,226, 564,222, 560,200, 529,194, 537,167)
-shape(fold, 519,165, 578,171, 584,202, 570,218, 573,195, 546,195, 542,169)
-shape(fold, 568,224, 588,221, 604,245, 608,265, 594,247, 574,256, 568,224)
-shape(fold, 567,224, 553,236, 540,227, 527,263, 541,247, 562,253, 567,224)
-shape(silk, 567,232, 555,251, 538,243, 526,264, 541,249, 561,252, 567,232)
-shape(silk, 571,235, 581,248, 598,244, 608,265, 593,251, 580,253, 571,235)
-arc(azure, 528,261, 541,249, 561,251, 567,234)
-arc(azure, 572,239, 584,254, 600,250, 608,266)
-arc(silk, 556,176, 578,186, 577,203, 572,211)
-arc(R, 573,222, 598,225, 614,258, 610,272)
-for x,y in ((554,239),(548,243),(545,240),(584,243),(592,244),(571,196),(568,191)):
-    pixel_line(azure, x,y, x+1,y+1)
-# Lace underskirt and pleated dress with gold scallops.
-for layer in (1,0):
-    for i in range(21):
-        x = 429+i*7+layer*2
-        y = 238-round((x-498)**2/245)+layer*9
-        poly(K, x-5,y-13, x+5,y-13, x+6,y, x+1,y+4, x-5,y+2)
-        poly(dusk if layer else lace, x-4,y-13, x+3,y-13, x+4,y, x+1,y+3, x-4,y+1)
-        pixel_line(lace if layer else pearl, x-1,y-9, x-3,y, x+1,y+2)
-        pixel_line(skin if layer else pearl, x-2,y, x,y+1)
-shape(K, 478,157, 454,165, 437,188, 422,218, 460,244, 536,244, 575,218, 561,187, 537,166, 515,156)
-for i in range(11):
-    x = 426+i*13
-    y = 235-round((x-498)**2/264)
-    top = 479+i*3
-    poly(navy, top,161, x,y-1, x+9,y, top+3,161)
-    poly(blue, top,167, x+1,y-3, x+6,y-2)
-    pixel_line(fold, x+2,y-6, x+round((top-x)*.35),y-24)
-for i in range(141):
-    x = 428+i
-    y = 233-round((x-498)**2/264)
-    dot(skin, x,y)
-    dot(dusk, x,y-2)
-    dot(warm, x,y-5+round(2*math.cos(i*.45)))
-    if i%14==0:
-        pixel_line(A, x-2,y-5, x,y-10, x+2,y-5, x,y-3, x-2,y-5)
-        dot(F,x,y-6)
-pixel_line(A, 423,218, 440,189, 460,170, 480,157)
-pixel_line(R, 574,218, 558,188, 537,168, 517,156)
-# Hair silhouette and ribbon-like waves.
-shape(K, 497,68, 519,68, 518,91, 524,109, 530,124, 554,142, 538,168,
-      523,179, 521,156, 501,166, 466,157, 466,185, 448,162,
-      438,144, 469,128, 473,103, 476,81, 480,68, 497,68)
-for sign in (-1,1):
-    def wave(col, *points):
-        arc(col, *mirrored(points))
+# Silhouette and far ear, behind the cheeks.
+fill(ink,(916,289),(1409,214),(1565,495),(1666,436),(1698,612),(1580,704),
+     (1360,801),(888,767),(811,693),(858,575),(947,489))
+fill(navy,(941,293),(1378,233),(1552,506),(1672,478),(1672,595),(1551,692),
+     (1336,798),(897,748),(815,679),(882,569),(966,475))
+fill(ink,(910,417),(820,473,815,533),(908,546,961,481))
+fill(white,(827,523),(901,450),(948,472),(918,527,827,527))
+fill(shade,(826,524),(906,435),(935,475),(893,500),(879,494),(872,510),(859,505))
+fill(navy,(828,516),(851,465,909,427),(926,464),(878,491),(866,484),(855,501))
+edge(gold,(914,423),(822,474,817,530),(854,534),w=3)
+edge(flash,(890,440),(829,478,820,520),w=2)
+# Backlit curls at the left shoulder.
+fill(ink,(987,450),(894,539,919,572),(941,586),(872,611,906,521),
+     (818,587,880,610),(853,596),(827,535,954,458))
+fill(iris,(915,495),(876,578,934,582),(877,608,893,534))
+edge(gold,(924,472),(782,569,851,607),(880,609),w=3)
+edge(cream,(881,516),(821,572,848,601),w=2)
+edge(rim,(907,511),(868,597,941,581),w=3)
+fill(ink,(965,476),(913,535,1021,555),(1078,592,1040,655),(992,578,965,476))
+fill(blue,(960,482),(915,550,1018,561),(1063,576,1043,624),(942,551,960,482))
+edge(corn,(963,504),(955,552,1024,561),(1063,571,1044,616),w=3)
+edge(aqua,(972,532),(982,558,1026,560),w=2)
+fill(blue,(983,547),(939,661,876,631),(732,665,771,733),
+     (907,789),(1037,673),(1019,598))
+fill(iris,(979,567),(946,650,838,648),(738,655,754,720),
+     (775,752,841,742),(847,699,962,653))
+fill(aqua,(965,597),(906,653,847,638),(776,643,756,693),
+     (826,654,819,710),(832,680,874,663))
+fill(gold,(870,623),(699,648,759,737),(778,742),(768,688,870,623))
+edge(flash,(744,701),(784,627,850,630),(883,625),w=2)
+edge(corn,(804,722),(790,665,866,644),(957,622,984,584),w=3)
+edge(flash,(771,672),(736,617,830,628),(863,630),w=3)
+# Long wing-like streams of hair outside the right cheek.
+fill(ink,(1313,360),(1551,551,1663,373),(1687,358),(1695,718),
+     (1662,816,1591,766),(1472,852),(1363,726),(1257,489))
+fill(blue,(1355,397),(1509,558,1672,390),(1689,720),
+     (1597,624),(1580,789,1395,759),(1313,667),(1281,493))
+fill(ink,(1384,410),(1515,607,1631,401),(1596,507,1552,539),
+     (1426,572,1337,419))
+fill(iris,(1402,436),(1540,617,1653,408),(1624,595,1392,529))
+fill(corn,(1459,501),(1556,533,1631,451),(1577,585,1407,488),(1515,519))
+fill(aqua,(1372,448),(1430,577,1545,498),(1635,377,1692,366),
+     (1692,413),(1641,404,1582,487),(1413,628,1372,448))
+edge(ice,(1595,457),(1644,386,1676,379),w=3)
+edge(flash,(1599,448),(1639,386,1679,374),w=3)
+edge(rim,(1514,415),(1583,468,1620,401),w=3)
+fill(ink,(1344,489),(1392,601,1526,539),(1634,457,1690,493),
+     (1644,437,1557,495),(1430,576,1344,489))
+fill(corn,(1390,553),(1444,610,1552,527),(1653,445,1696,511),
+     (1618,478,1554,553),(1446,649,1390,553))
+fill(aqua,(1390,562),(1448,605,1557,535),(1632,472,1689,510),
+     (1610,485,1554,569),(1457,663,1390,562))
+edge(ice,(1459,589),(1510,580,1575,526),w=3)
+fill(deep,(1313,456),(1311,590,1464,612),(1554,638,1512,738),
+     (1487,812,1431,731),(1472,630,1313,615),(1271,566))
+fill(iris,(1321,464),(1322,589,1435,596),(1549,623,1503,727),
+     (1498,691),(1450,797,1410,679),(1377,625,1292,547))
+fill(corn,(1318,501),(1337,608,1444,602),(1529,614,1511,693),
+     (1499,645,1464,638),(1545,734,1394,707),(1463,680,1382,625),(1347,584))
+fill(aqua,(1347,539),(1382,596,1469,596),(1514,601,1527,644),
+     (1492,612,1455,624),(1498,637,1487,690),
+     (1482,637,1433,633),(1382,631,1347,539))
+edge(ice,(1387,589),(1414,611,1463,607),w=3)
+edge(aqua,(1492,655),(1495,731,1411,692),w=3)
+edge(navy,(1325,555),(1322,600,1398,650),(1457,715,1461,669),w=3)
+fill(ink,(1561,518),(1709,561,1624,645),(1568,683,1518,639),
+     (1643,665,1561,518))
+fill(corn,(1576,534),(1663,575,1628,630),(1611,663,1551,653),
+     (1634,637,1576,534))
+fill(aqua,(1542,525),(1680,514,1685,646),(1646,566,1614,568),
+     (1687,686,1550,660),(1663,645,1542,525))
+edge(ice,(1602,532),(1656,555,1666,591),w=3)
+fill(ink,(1507,637),(1668,646,1660,758),(1650,858,1555,815),
+     (1626,814,1619,761),(1602,724,1520,743))
+fill(iris,(1494,670),(1675,651,1653,764),(1627,839,1563,814),
+     (1637,808,1621,761),(1584,713,1486,772))
+fill(aqua,(1544,670),(1674,667,1651,767),(1638,838,1556,813),
+     (1635,823,1633,755),(1617,704,1534,719))
+fill(corn,(1481,743),(1588,628,1649,716),(1587,676,1536,745),(1463,758))
+edge(ice,(1650,743),(1660,795,1619,814),w=3)
+edge(gold,(1556,780),(1557,801,1579,802),w=3)
+edge(gold,(1587,296),(1612,232,1673,244),w=3)
+edge(aqua,(1583,307),(1617,238,1680,258),w=3)
+edge(iris,(1585,314),(1602,269,1675,273),w=3)
+edge(gold,(1626,368),(1646,307,1683,322),w=3)
 
-    def lock(col, *points):
-        shape(col, *mirrored(points))
+# Bodice, ribbons and puff sleeves.
+cloth,lit = '312465 49358a'.split()
+fill(ink,(964,670),(1072,571),(1159,547),(1216,500),(1262,538),(1277,582),
+     (1359,622),(1410,718),(1376,799),(1518,911),(1598,869,1680,908),(1690,960),(689,958),
+     (705,907,782,897),(850,832),(975,784))
+fill(blue,(1383,801),(1443,780,1509,850),(1581,794,1677,887),
+     (1603,843,1573,864),(1663,870,1683,952),(1584,957),(1514,893),(1404,869))
+edge(aqua,(1489,864),(1551,809,1632,877),w=3)
+edge(gold,(1589,846),(1650,856,1673,897),w=3)
+# Bow behind the apron.
+fill(ink,(1320,788),(1416,731,1482,769),(1487,812),(1561,819,1633,972),
+     (1460,974),(1390,886),(1336,837))
+fill(lilac,(1341,800),(1418,760,1474,771),(1473,860),(1406,858))
+fill(white,(1341,803),(1397,758,1471,771),(1455,830),(1415,811))
+fill(silk,(1356,796),(1433,760,1463,772),(1456,793),(1400,791))
+fill(shade,(1350,816),(1457,787),(1416,813),(1462,846),(1394,822))
+fill(white,(1418,835),(1532,844,1581,899),(1550,952),(1498,953))
+fill(lilac,(1429,838),(1508,867),(1524,922))
+edge(ink,(1410,846),(1491,885,1533,956),w=3)
+# Navy dress and lace.
+fill(cloth,(698,953),(788,900),(898,821),(1130,793),(1293,782),
+     (1412,829,1509,949))
+fill(deep,(773,925),(914,834),(833,938),(1002,839),(1086,949),(703,960))
+fill(lit,(1355,822),(1436,860,1463,924),(1394,881),(1401,931))
+edge(gold,(701,952),(815,853,912,862),w=3)
+edge(rim,(757,944),(833,895),(873,887),w=2)
+edge(gold,(1389,910),(1416,895),(1461,927),(1427,910),(1428,937),w=2)
+for x,y in [(737,941),(789,942),(935,913),(992,930),(1074,915),(1127,923),
+            (1322,872),(1339,837),(1295,903),(1269,929)]:
+    oval(ink2,x,y,38,26)
+    fill(white,(x-35,y),(x-30,y-36,x+21,y-18),(x+34,y+11),(x+10,y+20),(x-24,y+13))
+    fill(lilac,(x-24,y-9),(x-12,y-12),(x+23,y+7),(x-5,y+3),(x-9,y+14))
+    edge(silk,(x-33,y-2),(x-29,y-19,x-12,y-19),w=3)
+fill(shade,(1062,813),(1326,808),(1316,893,1244,942),(1116,941),(1048,890))
+fill(white,(1094,825),(1310,814),(1312,897,1231,946),(1127,942),(1065,880))
+fill(lilac,(1086,840),(1196,840),(1134,863),(1145,880),(1105,866),(1126,892),(1084,863))
+edge(lilac,(1163,912),(1218,863,1284,838),w=3)
+oval(navy,1248,894,18,16)
+fill(navy,(1249,895),(1272,891),(1278,874),(1283,878),(1294,875),(1290,884),(1278,887),(1267,907),(1247,909))
+edge(silk,(1236,903),(1241,905),(1253,904),w=2)
+oval(silk,1242,893,2,2)
+edge(blue,(1256,869),(1252,863),(1247,865),w=2)
+edge(iris,(1262,868),(1265,859),(1270,859),w=2)
+# Right shoulder.
+fill(cloth,(1030,686),(1079,591),(1164,565),(1241,564),(1359,638),
+     (1420,714,1391,749),(1315,820),(1055,805))
+fill(deep,(1276,734),(1337,642),(1384,674),(1374,711),(1348,697),(1358,728),(1327,725),(1355,762),(1323,791))
+fill(lit,(1321,665),(1343,627),(1395,689),(1368,675),(1375,706))
+edge(gold,(1357,643),(1406,696,1397,733),(1374,760),w=3)
+edge(rim,(1345,697),(1377,683),w=3)
+edge(gold,(1355,675),(1368,711),w=3)
+edge(flash,(1359,684),(1364,698),w=2)
+# White bib and collar.
+fill(ink2,(1114,613),(1246,595),(1339,661),(1287,735),(1163,723))
+fill(shade,(1117,614),(1246,600),(1330,655),(1290,726),(1166,713))
+fill(lilac,(1124,621),(1230,608),(1313,668),(1295,715),(1173,715))
+fill(white,(1150,648),(1288,644),(1308,675),(1296,696),(1172,689))
+for x in (1187,1205,1228,1248,1283):
+    edge(shade,(x,653),(x+11,691,x,718),w=2)
+    edge(silk,(x+8,661),(x+11,683),w=2)
+for x,y in [(1269,676),(1265,705)]:
+    oval(ink2,x,y,8,8)
+    oval(lilac,x-2,y-3,2,2)
+for x,y in [(1080,588),(1109,568),(1139,587),(1159,614),(1162,638),
+            (1304,610),(1324,640),(1321,669)]:
+    oval(ink2,x,y,27,22)
+    fill(white,(x-23,y+5),(x-18,y-30,x+10,y-17),(x+23,y+11),(x+9,y+18))
+    fill(lilac,(x-18,y+6),(x-5,y-8),(x+18,y-6),(x+8,y),(x+12,y+12))
+    edge(silk,(x-22,y),(x-9,y-19,x+11,y-14),w=2)
+fill(ink,(1142,514),(1254,480),(1236,568),(1263,597),(1235,622),(1147,586))
+fill(blush,(1160,528),(1244,494),(1230,571),(1165,561))
+fill(lilac,(1145,563),(1184,559),(1230,581),(1248,562),(1264,591),(1237,607),(1177,589))
+fill(white,(1161,564),(1180,562),(1218,584),(1189,580))
+fill(ink,(1173,584),(1237,598),(1276,579),(1298,618),(1273,622),(1313,651),(1281,664),
+     (1241,626),(1245,658),(1211,650),(1216,618),(1187,643))
+fill(cloth,(1179,592),(1225,604),(1192,615),(1207,616),(1189,630))
+fill(cloth,(1244,609),(1280,609),(1262,614),(1301,650),(1287,655))
+fill(cloth,(1224,616),(1239,648),(1216,643))
+oval(ink,1237,600,21,21)
+oval(gold,1237,600,17,17)
+oval(navy,1237,600,13,14)
+oval('1351c2',1238,604,10,9)
+edge(aqua,(1234,610),(1243,608),w=2)
+oval(silk,1232,594,4,4)
 
-    wave(K, 19,95, 18,124, 69,139, 46,167)
-    wave(skin, 21,103, 28,127, 68,144, 46,167)
-    lock(navy, 0,70, 24,71, 18,100, 29,118, 41,134, 57,156, 36,170,
-         38,166, 39,159, 36,156, 34,168, 14,156, 0,166)
-    lock(blue, 1,72, 17,72, 20,89, 22,106, 23,126, 59,146, 37,166,
-         48,149, 26,130, 27,129, 48,166, 21,149, 1,164)
-    lock(fold, 12,108, 17,132, 58,152, 31,170, 43,150, 8,143, 12,108)
-    lock(silk, 18,127, 24,139, 48,151, 34,167, 39,149, 21,148, 18,127)
-    wave(azure, 24,138, 30,147, 42,150, 35,164)
-    wave(R, 12,73, 25,78, 19,100, 31,117, 39,131, 59,147, 40,169)
-    wave(F, 23,105, 28,118, 36,124, 41,135)
-    wave(blue, 24,121, 49,144, 27,165, 48,172)
-    wave(silk, 40,159, 42,168, 47,172, 51,167)
-    wave(K, 20,99, 21,114, 38,119, 33,129)
-    lock(blue, 1,83, 25,91, 6,117, 25,137, 44,167, 10,146, 0,164)
-    lock(fold, 6,111, 10,137, 41,144, 17,157, 27,145, 1,142, 6,111)
-    wave(silk, 8,127, 9,141, 30,147, 13,154)
-    wave(navy, 14,99, 8,129, 33,121, 31,147)
-    wave(fold, 17,101, 17,128, 42,133, 42,147)
-    wave(fold, 5,94, 4,124, 1,134, 14,142)
-    wave(navy, 2,97, 11,111, -9,135, 4,144)
-    wave(silk, 15,140, 21,144, 24,148, 19,151)
-# Loose locks lift to the left, catching the light over the shoulder.
-shape(K, 473,105, 468,130, 427,125, 443,162, 428,149, 431,140, 418,142,
-      429,136, 441,144, 441,142, 441,127, 465,125, 473,105)
-shape(blue, 472,110, 468,132, 434,125, 441,158, 430,143, 444,129, 451,127,
-      458,123, 464,122, 472,110)
-shape(fold, 472,114, 464,136, 434,129, 440,152, 436,131, 461,131, 472,114)
-arc(silk, 468,121, 462,129, 435,132, 440,152)
-arc(A, 473,105, 461,128, 444,122, 437,140)
-arc(skin, 437,152, 419,125, 450,134, 457,115)
-arc(K, 467,113, 454,133, 417,121, 426,144)
-arc(R, 464,115, 452,130, 417,122, 425,144)
-shape(blue, 466,130, 460,151, 430,145, 421,156, 430,141, 446,151, 466,130)
-arc(silk, 457,141, 446,148, 428,145, 424,153)
-arc(fold, 462,135, 454,153, 424,149, 434,164)
-arc(R, 436,166, 426,158, 441,153, 449,154)
-arc(K, 504,112, 504,151, 464,133, 478,165)
-shape(fold, 503,119, 502,145, 464,140, 483,165, 475,144, 505,149, 503,119)
-arc(silk, 499,134, 493,144, 473,142, 481,163)
-arc(azure, 494,139, 489,142, 486,142, 481,147)
-arc(navy, 514,123, 516,143, 475,144, 498,158)
-arc(fold, 517,128, 516,145, 484,146, 498,156)
-arc(silk, 515,139, 511,145, 488,149, 499,155)
-arc(azure, 505,147, 501,148, 496,151, 497,153)
-arc(K, 523,109, 536,124, 564,119, 555,143)
-arc(R, 523,108, 540,123, 564,119, 556,141)
-arc(F, 525,110, 530,115, 543,117, 547,119)
-arc(fold, 529,120, 561,139, 540,153, 559,157)
-arc(silk, 546,137, 549,143, 548,154, 558,156)
-# Lace bib with a pleated edge, cinched into the waistband.
-for i in range(25):
-    t = math.pi*i/24
-    x = round(497+44*math.cos(t))
-    y = round(165+45*math.sin(t))
-    ellipse(K,x,y,6,7)
-    ellipse(dusk,x,y,5,6)
-    ellipse(lace,x,y+2,4,3)
-    pixel_line(pearl,x-2,y+3,x+1,y+5,x+3,y+3)
-shape(violet, 475,154, 456,160, 450,182, 455,192, 471,219, 516,218, 536,195,
-      545,179, 530,157, 518,154)
-shape(dusk, 477,155, 457,163, 453,179, 458,190, 468,210, 510,217, 532,197,
-      542,181, 530,160, 516,155)
-shape(lace, 478,158, 473,164, 449,179, 471,197, 484,204, 513,211, 529,197,
-      533,186, 524,165, 516,159)
-poly(dusk, 473,159, 486,161, 465,188, 472,174, 461,181)
-poly(violet, 476,160, 482,161, 472,172)
-poly(dusk, 509,159, 524,163, 532,187, 519,173, 520,183)
-poly(pearl,486,163,494,164,479,190,483,175)
-arc(pearl,466,193,478,205,509,211,529,196)
-# Little whale embroidered on the apron.
-ellipse(blue,512,191,6,4)
-poly(blue,515,191,520,190,521,187,525,187,523,190,524,193,520,192,514,195)
-pixel_line(pearl,508,193,511,194,514,194)
-dot(pearl,509,190)
-pixel_line(blue,511,185,509,182,507,183)
-pixel_line(fold,513,185,514,180,516,181)
+# Cheeks and jaw. Two tilted eye shapes with a common light source.
+fill(ink,(965,273),(1156,164),(1352,290),(1315,459),(1256,533,1153,549),
+     (1062,558,1015,536),(987,520,991,464),(948,390))
+fill(shadow,(966,277),(1156,172),(1344,308),(1301,467),(1235,550,1098,546),
+     (996,552,997,493))
+fill(peach,(970,280),(1161,178),(1323,315),(1291,460),(1242,546,1099,546),
+     (995,543,1001,501))
+fill(skin,(971,341),(1018,296),(1100,359),(1149,251),(1281,325),
+     (1279,443),(1241,527,1151,542),(1042,550,1010,525),(995,513,1005,470))
+fill(gleam,(1013,396),(1123,369),(1195,281),(1279,338),(1240,443),(1188,432),
+     (1156,461),(1066,472),(1042,498),(1038,434))
+fill(peach,(979,340),(998,309),(1062,331),(1114,364),(1138,336),
+     (1120,390),(1140,412),(1084,406),(1119,426),(1033,423))
+fill(pink,(1243,486),(1297,431),(1272,490),(1182,538),(1221,511))
+edge(ink,(1000,501),(996,558,1151,548),w=2)
+edge(shadow,(1007,520),(1028,548,1100,545))
+# Far eye. Set the lid diagonally to follow the turn.
+fill(ink2,(957,420),(976,418),(971,397),(987,401),(984,382),(999,390),
+     (1021,371,1049,402),(1066,436,1045,474),(1022,483),(992,471,989,447))
+fill(shade,(992,424),(1006,386,1037,401),(1063,416,1048,459),(1022,477),(1005,473))
+fill(silk,(999,430),(1011,397,1038,414),(1059,423,1046,466),(1023,479),(1004,470))
+fill(navy,(1007,416),(1019,391,1042,411),(1062,430,1046,466),(1023,478),(1007,461,1007,416))
+fill(iris,(1012,438),(1037,420),(1053,432),(1047,464),(1025,475))
+fill(corn,(1017,454),(1037,444),(1049,448),(1045,465),(1026,474))
+fill(aqua,(1023,458),(1032,462),(1045,454),(1043,466),(1026,474))
+edge(ice,(1027,466),(1039,460),w=2)
+oval(deep,1032,434,9,16)
+oval(silk,1018,413,9,11)
+oval(silk,1043,432,3,4)
+oval(ice,1039,447,3,3)
+edge(ink,(969,418),(992,415),(1019,375,1048,408),w=3)
+edge(shadow,(1021,480),(1043,471))
+edge(ink2,(970,345),(1003,365,1041,376),w=2)
 
-shade, blush, face = '893249 ec7362 ffaf79'.split()
-# Detached sleeves, frills and a lowered sidearm.
-poly(K, 477,103, 515,103, 533,114, 538,138, 520,157, 475,157, 459,137, 466,115)
-for sign in (-1, 1):
-    patch(warm, 21,108, 32,115, 37,137, 21,137)
-    patch(skin, 28,118, 33,120, 37,133, 30,132)
-    patch(blush,24,111,30,115,34,124,32,128,24,126)
-    trim(A,29,114,34,122,34,128)
-    if sign == -1:
-        continue
-    patch(K, 21,127, 35,126, 41,134, 39,146, 48,182, 38,188, 30,167, 24,150, 18,143)
-    patch(navy, 22,128, 34,128, 39,135, 37,145, 46,181, 38,186, 26,150, 20,143)
-    patch(blue, 34,130, 38,135, 34,143, 36,149, 32,145, 39,163, 36,161, 44,179, 40,185, 28,153, 24,138)
-    trim(fold, 32,130, 36,135, 32,144)
-    trim(fold, 27,148, 33,146, 37,148)
-    trim(A, 33,124, 40,134, 39,145, 48,182)
-    trim(F, 34,135, 34,142)
-    trim(A, 31,137, 36,137)
-    patch(K, 35,179, 47,176, 52,191, 40,196)
-    patch(dusk, 35,180, 46,177, 49,182, 47,184, 40,187, 37,186)
-    trim(pearl, 37,182, 39,184, 39,181, 42,182, 44,179, 47,180)
-    trim(skin, 41,191, 49,188)
-    patch(K, 40,196, 50,190, 56,200, 54,208, 44,210)
-    patch(warm, 42,196, 49,192, 54,200, 52,207, 45,208)
-    trim(A, 50,192, 55,199, 54,205)
-    trim(skin, 46,196, 49,203, 48,207)
-poly(K, 541,201, 546,198, 551,200, 554,203, 558,200, 569,226, 562,229, 552,210, 545,212, 540,208)
-poly(fold, 556,204, 558,204, 567,224, 565,224)
-pixel_line(silk, 559,205, 567,222)
-pixel_line(R, 558,201, 569,225)
-pixel_line(blue, 543,205, 546,209, 550,206)
-# A relaxed greeting with the free hand. Elbow below the cuff.
-poly(K,473,129,461,122,452,133,453,143,445,151,437,136,424,141,
-     432,168,440,175,448,175,466,155,471,140)
-poly(navy,468,129,461,125,454,134,456,145,445,154,436,138,426,142,434,167,443,173,448,172,467,150)
-poly(blue,464,128,459,130,458,143,462,140,454,153,446,158,443,163,450,165,464,148)
-poly(fold,459,132,463,129,461,137,458,140)
-poly(blue,428,143,435,142,446,165,438,159,442,168,435,165)
-pixel_line(fold,430,146,435,158,441,162)
-pixel_line(K,457,143,462,145,458,148,454,147)
-pixel_line(A,460,133,460,140)
-pixel_line(F,457,136,463,136)
-pixel_line(A,453,141,452,133,458,125)
-pixel_line(R,426,147,432,167,440,174)
-pixel_line(skin,441,174,447,174,461,160)
-# The index and middle fingers form a small V.
-poly(K,425,138,417,131,417,126,420,124,416,114,417,112,420,112,425,122,
-     427,111,430,110,431,112,430,124,433,124,435,128,433,135,434,138)
-poly(blush,426,137,418,130,419,126,422,125,417,114,419,113,425,124,
-     428,112,430,112,429,125,433,125,434,129,431,135)
-poly(face,424,128,429,125,432,128,429,133,425,134)
-pixel_line(face,419,114,423,124,428,125,429,112)
-pixel_line(warm,418,128,422,131,424,130,421,126)
-pixel_line(shade,424,125,427,128,425,131)
-pixel_line(blush,431,127,431,130,427,132)
-pixel_line(shade,433,129,429,129,427,131)
-pixel_line(F,417,114,419,120)
-pixel_line(A,427,112,426,119)
-poly(K,419,137,434,131,439,141,423,147)
-poly(blue,421,138,433,133,436,140,425,145)
-pixel_line(A,424,142,435,137)
-for x,y in [(425,146),(429,144),(434,143),(438,141)]:
-    ellipse(violet,x,y,3,3)
-    ellipse(lace,x,y-1,2,2)
-    dot(pearl,x-1,y)
-# Fitted bodice, with narrow lace straps and a sapphire bow.
-poly(K,487,91,504,91,506,103,522,110,525,124,517,144,517,157,476,157,477,144,468,126,471,111,487,104)
-poly(shade,488,94,502,94,504,105,522,112,519,130,474,128,473,112,489,104)
-poly(blush,486,105,498,111,506,106,520,112,516,127,475,126,475,113)
-poly(face,475,115,492,111,496,116,504,112,517,115,513,123,478,125)
-poly(navy,470,118,522,118,515,144,517,158,477,157,479,145)
-shape(violet,471,119,483,121,492,117,496,121,504,117,512,121,520,119,
-      528,140,506,144,497,141,489,144,465,143,471,119)
-shape(lace,472,120,477,122,490,118,496,122,503,119,514,122,519,120,
-      524,135,515,141,497,137,480,142,467,136,472,120)
-for sign in (-1,1):
-    patch(dusk,3,123,9,121,6,131,7,137,4,136)
-    patch(pearl,12,124,18,122,20,128,17,134,13,135)
-    trim(violet,1,139,12,140,19,137)
-    patch(blue,10,143,17,141,15,154,10,153)
-    trim(fold,15,143,14,151)
-    for y in (145,151):
-        ellipse(warm,497+sign*9,y,2,2)
-        ellipse(A,497+sign*9,y,1,1)
-        dot(F,497+sign*9-1,y)
-    for i in range(6):
-        x,y=497+sign*(18+i),108+i*3
-        ellipse(violet,x,y,4,3)
-        ellipse(lace,x,y-1,3,2)
-        pixel_line(pearl,x-2,y,x,y-2,x+1,y)
-    patch(K,0,108,10,104,12,111,7,113,12,121,5,120,3,122,0,113)
-    patch(blue,1,109,9,105,11,110,5,110,10,119,5,118,1,112)
-    trim(silk,2,108,7,107)
-    trim(skin,5,118,9,119)
-for y in (125,131,137):
-    ellipse(navy,496,y,1,1)
-    dot(fold,496,y-1)
-ellipse(A,496,109,4,4)
-ellipse(blue,496,109,3,3)
-ellipse(silk,496,110,2,2)
-dot(pearl,495,108)
-pixel_line(azure,496,111,497,110)
-poly(violet,475,154,517,154,520,161,475,161)
-poly(lace,475,155,517,155,518,159,476,158)
-pixel_line(pearl,479,155,511,155)
-pixel_line(dusk,484,157,504,158,511,157)
-# Long curling locks over both shoulders.
-for sign in (-1,1):
-    lock(K,15,80, 36,95, 10,111, 27,130, 8,120, 26,102, 12,92)
-    lock(blue,16,82, 33,96, 12,111, 25,128, 11,119, 25,103, 13,91)
-    wave(fold,16,89, 28,99, 13,110, 20,121)
-    wave(silk,20,93, 26,101, 13,114, 22,124)
-    wave(azure,20,108, 18,114, 19,119, 22,122)
-    wave(blue,26,102, 32,113, 11,128, 30,132)
-    wave(silk,26,111, 19,126, 25,129, 30,130)
-# Gun slide and hand, outlined against the blue tail.
-poly(blue,546,206,556,202,567,224,564,226,555,210,546,211)
-pixel_line(silk,556,203,566,223)
-pixel_line(azure,558,205,564,217)
-pixel_line(K,552,211,554,216,558,217)
-pixel_line(R,558,201,569,225)
-poly(shade,541,199,547,199,551,203,549,209,544,208)
-pixel_line(blush,543,200,550,203,547,204,543,203,548,206,543,206)
-pixel_line(face,549,200,551,202,551,204)
-pixel_line(lace,488,102,493,104,503,102)
-pixel_line(pearl,488,103,493,105,503,103)
-portrait(menu=True)
-save('ui_menu_bg', 2, 100)
+# Near eye, violet upper shadow over a blue-to-ice iris.
+fill(pink,(1128,367),(1180,291,1255,325),(1265,390),(1203,435),(1158,431))
+fill(ink2,(1124,374),(1143,344,1194,319),(1211,303),(1211,315),(1254,315),
+     (1247,324),(1278,321),(1267,334),(1292,335),(1276,352),(1261,398),
+     (1233,420),(1158,437),(1142,410),(1142,378),(1128,389))
+fill(shade,(1145,377),(1187,308,1254,362),(1268,400,1212,422),(1167,436))
+fill(silk,(1147,385),(1174,339,1238,363),(1253,370,1253,392),(1234,423,1165,437))
+fill(navy,(1147,376),(1166,324,1205,343),(1239,361,1216,420),(1166,438),(1146,430,1147,376))
+fill(blue,(1153,377),(1183,341,1208,354),(1225,377,1215,411),(1164,432))
+fill(iris,(1154,400),(1171,372),(1206,378),(1219,400),(1213,423),(1165,434))
+fill(corn,(1158,397),(1175,409),(1192,400),(1198,408),(1218,391),(1211,423),(1164,434))
+fill(aqua,(1163,417),(1177,410),(1190,415),(1202,405),(1209,427),(1167,436))
+fill(ice,(1168,426),(1180,414),(1197,421),(1198,429),(1170,435))
+oval(deep,1181,386,12,18)
+oval(ink,1180,381,8,13)
+oval(silk,1165,365,11,12)
+oval(silk,1196,381,4,5)
+oval(ice,1205,403,4,4)
+oval(silk,1168,422,3,3)
+edge(ink,(1134,376),(1177,307,1250,339),(1271,354),w=3)
+edge(ink,(1128,366),(1174,314,1220,314),w=2)
+edge(ink,(1260,392),(1269,362),(1283,343),w=2)
+edge(ink2,(1127,333),(1160,311,1196,272),w=2)
+edge(blush,(1139,345),(1165,323))
+edge(shadow,(1175,435),(1196,431))
+
+edge(silk,(1026,527),(1046,536),w=2)
+edge(pink,(1037,539),(1089,551,1155,545),w=2)
+# Soft warm blush and two small dimples.
+for x,y in [(1005,500),(1016,496),(1027,492),(1038,489),(1190,454),(1203,451),
+            (1217,449),(1230,446),(1243,443)]:
+    edge(pink,(x-9,y+14),(x+4,y-8),w=3)
+    edge(blush,(x-7,y+10),(x+3,y-5))
+edge(silk,(1071,454),(1077,451),w=2)
+edge(blush,(1067,458),(1071,456))
+edge('5a142e',(1082,482),(1088,495,1098,476),(1104,476),(1121,485,1122,469),w=2)
+
+# Crown and side swept fringe, framed by the ears.
+fill(ink,(884,397),(887,273,1008,147),(1104,77,1222,86),(1406,57,1490,224),
+     (1512,320),(1433,359),(1354,412),(1313,445),(1353,352,1274,303),
+     (1232,288,1149,222),(1166,280,1132,324),(1101,338,1116,386),
+     (1141,408),(1085,401),(1119,423),(1051,424,998,325),(954,388,993,451),(942,438),
+     (964,464,1007,458),(1002,507),(933,513,923,445),(907,479),(887,445))
+fill(navy,(892,408),(902,246,1015,151),(1147,53,1347,113),(1462,145,1482,250),
+     (1444,328),(1379,400),(1351,318),(1320,312),(1277,296),(1173,236),
+     (1140,208),(1148,316,1092,348),(1095,373),(1045,329),(1020,281),
+     (982,317),(945,407,974,438),(932,415),(940,473,997,471),
+     (995,496),(927,497,923,414),(907,451))
+fill(blue,(914,396),(909,236,1075,124),(1091,119),(1127,96,1202,98),
+     (1378,108,1442,189),(1390,266),(1295,301),(1206,275),(1141,201),
+     (1150,281,1126,310),(1040,257),(985,319),(964,381,963,415),(923,374),(922,410))
+fill(iris,(899,365),(905,288,1030,161),(969,236,946,307),(973,270),(953,335,966,386),
+     (948,374),(953,413,974,437),(913,415),(924,364),(912,430))
+fill(corn,(924,368),(946,402,953,415),(930,405))
+edge(ink,(941,284),(923,401,981,443),w=2)
+edge(navy,(970,222),(944,347,966,367))
+edge(ink,(1010,238),(1001,308,965,375),w=2)
+# Strands overlapping the forehead.
+fill(ink,(998,303),(997,223,1062,151),(1053,236,1142,310),
+     (1103,326,1117,388),(1135,401),(1088,401),(1114,423),(1028,418,998,303))
+fill(blue,(1004,308),(1009,194,1082,137),(1045,267,1131,314),(1097,353,1114,392),
+     (1063,372),(1088,410),(1035,406,1004,308))
+fill(iris,(1015,254),(1023,345,1082,389),(1111,416),(1048,405,1018,340))
+fill(corn,(1023,324),(1058,383,1096,412),(1053,400,1025,353))
+fill(iris,(1046,295),(1098,336),(1100,367),(1116,395),(1084,382))
+edge(navy,(1019,213),(992,332,1104,417),w=2)
+edge(ink,(1038,170),(1006,276,1134,324),w=2)
+edge(navy,(1073,178),(1067,283,1128,318),w=2)
+edge(ink,(1100,135),(1180,205,1132,321),w=2)
+edge(navy,(1084,145),(1020,247,1116,313))
+edge(rim,(998,322),(1012,374,1052,399),w=2)
+edge(blush,(1040,395),(1076,418,1105,421))
+# Near lock curls back from the cheek to the ear.
+fill(ink,(1128,118),(1300,88,1396,264),(1400,378,1337,456),
+     (1303,528,1229,535),(1261,521,1278,492),(1237,508,1206,492),
+     (1315,468,1294,411),(1265,444,1230,444),(1280,414,1284,322),
+     (1201,310,1143,220))
+fill(blue,(1132,127),(1257,110,1336,230),(1397,382,1295,497),(1251,524),
+     (1296,486),(1219,496),(1327,446,1316,392),(1251,433),(1298,383,1289,313),
+     (1209,304,1146,217))
+fill(iris,(1186,149),(1283,190,1294,310),(1303,389,1254,431),
+     (1336,394,1324,273),(1369,394,1273,464),(1338,413),(1251,495),
+     (1331,467),(1273,517),(1347,482,1367,379),(1358,239))
+fill(corn,(1345,372),(1323,447,1243,492),(1284,483,1316,458),
+     (1297,491),(1345,452,1345,372))
+fill('7552ab',(1183,242),(1223,287,1274,299),(1269,313),(1225,300,1183,242))
+edge(navy,(1120,119),(1225,103,1276,310),w=3)
+edge(navy,(1210,253),(1234,277,1273,296),w=2)
+edge(navy,(1176,111),(1263,152,1342,245),w=2)
+edge(ink,(1287,293),(1300,403,1243,441),w=2)
+edge(navy,(1357,349),(1322,458,1253,485),w=2)
+edge(aqua,(1310,452),(1297,470,1267,482))
+edge(corn,(1397,154),(1451,192,1461,224),w=2)
+# Broken, angular bands of reflected sky.
+for pts in [
+ ((999,249),(1009,237),(1012,263),(1002,272)),
+ ((1018,238),(1029,227),(1030,249),(1013,261)),
+ ((1039,224),(1050,213),(1053,221),(1067,219),(1070,244),(1059,239),(1044,248)),
+ ((1077,220),(1097,213),(1101,203),(1112,209),(1119,190),(1131,202),(1132,216),(1117,215),(1107,234),(1097,228),(1080,245)),
+ ((1151,181),(1160,189),(1175,214),(1162,210)),
+ ((1171,193),(1195,196),(1204,182),(1215,188),(1221,173),(1232,199),(1215,218),(1193,209),(1185,215)),
+ ((1234,175),(1254,178),(1268,163),(1296,195),(1274,191),(1267,205),(1258,202),(1252,214))]:
+    fill(corn,*pts)
+edge(aqua,(1019,252),(1026,239),w=2)
+edge(aqua,(1094,217),(1102,215),(1106,220),w=2)
+edge(aqua,(1192,198),(1205,195),(1213,187),w=2)
+edge(aqua,(1252,183),(1264,178),w=2)
+fill('f8a7a9',(938,321),(963,236),(994,216),(986,251),(975,243),(969,265),(957,278))
+fill(gold,(893,346),(915,283),(926,286),(913,315))
+# Ruffled cap. Each arch inclines with the crown.
+
+fill(white,(904,259),(936,152,1069,91),(1188,21,1324,79),(1415,127,1427,244),
+     (1383,261),(1323,97,1158,99),(1053,86,904,259))
+for x,y,r,s in [(927,225,24,-16),(962,185,30,-16),(1007,131,32,-13),(1066,98,29,-9),
+                (1144,72,45,-4),(1236,66,45,1),(1322,92,44,8),(1379,147,39,13),(1408,208,29,16)]:
+    edge(ink,(x-r+s,y+r),(x-r-s,y-r-10,x-s,y-r),
+         (x+r-s,y-r-4,x+r+s,y+r),w=3)
+    fill(white,(x-r+s,y+r),(x-r-s,y-r-6,x-s,y-r+4),
+         (x+r-s,y-r+2,x+r+s,y+r))
+    fill(silk,(x-r+6,y-4),(x-r-s+5,y-r+3,x-s,y-r+6),(x+7-s,y-r+8),
+         (x-s,y-r+13),(x-8,y+7))
+    fill(lilac,(x+s-17,y+r-7),(x-10,y-18,x+9-s,y-16),(x+10+s,y+r))
+    edge(shade,(x+s+5,y+r),(x+s-1,y+14,x+6-s,y),w=2)
+edge(navy,(926,239),(1031,81,1141,93),(1316,75,1380,253),w=3)
+edge(lilac,(1103,87),(1187,68,1267,97),(1345,130,1387,223),w=2)
+edge(rim,(913,208),(960,144,1008,134),w=2)
+# Bright loop and little loose lock at the far temple.
+fill(ink,(1091,134),(1099,39,1012,35),(944,27,881,104),
+     (830,212,915,161),(904,205,851,195),(805,184,851,89),
+     (974,-38,1065,17),(1116,42,1100,130))
+fill(blue,(1093,92),(1079,14,997,31),(934,41,877,104),
+     (837,166,881,191),(800,185,865,86),(976,-14,1052,18),(1094,31,1093,92))
+fill(iris,(848,178),(811,120,953,31),(989,17),(889,87,857,134))
+edge(rim,(844,181),(796,108,965,23),w=3)
+edge(flash,(833,169),(813,114,914,55),(960,28),w=2)
+edge(corn,(1005,15),(1041,11,1060,26),w=2)
+edge(ink,(1080,132),(898,246,873,354),(865,379,885,401),(843,401,857,343),(903,231,1021,164),w=3)
+edge(iris,(994,186),(841,311,866,387),w=3)
+edge(gold,(1082,132),(943,193,860,337),(845,391,876,403),w=3)
+edge(flash,(1060,139),(942,203,860,345),w=2)
+edge(rim,(893,371),(873,461,919,473),w=3)
+edge(flash,(889,402),(884,448,900,457),w=2)
+
+edge(ink,(928,409),(918,443,944,478),(971,502,999,500),w=2)
+edge(blue,(935,436),(944,481,994,488),w=3)
+edge(iris,(938,451),(950,484,976,487),w=2)
+edge(corn,(958,482),(972,488),(985,490),w=2)
+edge(rim,(925,430),(928,468,952,492),w=2)
+edge(cream,(926,435),(932,465),w=2)
+# Whale-fin ear, the trailing ribbons and the knotted bow.
+fill(ink,(1369,277),(1450,284,1538,328),(1610,361),(1608,382),
+     (1553,447,1412,445),(1363,427))
+fill(white,(1375,372),(1599,366),(1597,382),(1510,452,1395,431),(1372,412))
+fill(lilac,(1373,342),(1598,370),(1582,386),(1547,390),(1535,398),(1494,395),
+     (1480,407),(1437,403),(1422,411),(1382,389))
+fill(navy,(1376,291),(1458,318,1594,366),(1543,387,1508,379),(1495,386),
+     (1436,376),(1419,386),(1378,364))
+fill(blue,(1396,299),(1477,341,1569,363),(1460,368),(1439,364),(1407,370))
+edge(corn,(1414,304),(1528,352,1594,366),w=2)
+edge(cream,(1408,431),(1517,446,1585,396),w=2)
+edge(rim,(1541,334),(1605,355),(1610,373),w=2)
+for x,y in [(1466,237),(1486,252),(1499,273),(1511,297)]:
+    oval(ink,x,y,25,26)
+    fill(navy,(x-20,y-4),(x-17,y-26,x+1,y-19),(x+22,y-10,x+19,y+15),
+         (x+9,y+1),(x-10,y+17))
+    edge(iris,(x-16,y-12),(x+6,y-17,x+14,y+2),w=2)
+    edge(gold,(x+10,y-17),(x+21,y-14,x+23,y+7))
+fill(ink,(1393,275),(1385,402),(1365,395),(1330,420),(1342,294))
+fill(blue,(1385,285),(1378,393),(1365,387),(1339,406),(1359,310))
+ribbon='1351c2'
+fill(ribbon,(1381,299),(1376,380),(1363,374),(1345,393),(1357,327))
+fill(ink,(1392,249),(1445,214,1469,232),(1466,286,1471,312),(1448,317),
+     (1399,291),(1345,342),(1328,335),(1305,253),(1316,234),(1342,234))
+fill(ribbon,(1393,256),(1449,223,1460,236),(1462,300),(1441,304),(1398,283),
+     (1347,333),(1336,327),(1312,254),(1321,240),(1343,241))
+fill('2879fa',(1397,256),(1455,232),(1451,265),(1433,255),(1407,278),
+     (1350,305),(1359,281),(1334,292),(1317,245),(1334,244))
+fill(navy,(1360,262),(1385,269),(1386,282),(1353,287))
+fill(navy,(1410,270),(1433,255),(1439,277),(1413,280))
+fill(deep,(1380,259),(1400,251),(1414,260),(1416,285),(1389,294))
+fill(ribbon,(1385,260),(1402,257),(1409,280),(1398,288))
+edge(aqua,(1323,261),(1322,248),(1339,247),(1349,253),w=3)
+edge(ice,(1322,257),(1324,246),(1334,247),w=2)
+edge(aqua,(1426,245),(1453,235),w=2)
+edge(aqua,(1391,263),(1401,261),(1405,268),w=2)
+
+# Weapon and both gripping hands. Use a single perspective for the top rail,
+# sight hood, receiver and handguard.
+metal,gray,steel,bounce='201b3c 443457 725279 a57787'.split()
+wood,tan,sand='6e394b b06a5a eda46f'.split()
+fill(ink,(809,795),(923,756),(979,822),(922,870),(837,874),(807,852))
+fill(lilac,(814,824),(935,816),(938,849),(911,863),(903,855),(877,873),(857,856),(832,863))
+edge(silk,(815,831),(833,860),(846,855),w=3)
+edge(shade,(915,846),(901,857),(883,848),w=3)
+# Stock, grip and magazine.
+fill(ink,(994,651),(1150,608),(1170,622),(1196,704),(1170,729),
+     (1144,725),(1102,693),(1043,725),(1109,843),(1068,859),(1014,780),
+     (1000,778),(1059,872),(978,907),(942,809),(918,778))
+fill(metal,(1017,657),(1145,619),(1165,627),(1187,702),(1174,717),(1152,714),(1100,680),(1045,706))
+fill(wood,(1055,661),(1150,623),(1179,708),(1157,715),(1105,686),(1073,695))
+fill(tan,(1054,660),(1146,632),(1172,703),(1157,707),(1107,681),(1074,693))
+fill(sand,(1050,653),(1146,630),(1150,640),(1066,676))
+fill(ink,(1101,675),(1145,660),(1159,697),(1130,678))
+edge(cream,(1060,650),(1146,625),w=3)
+edge(wood,(1082,670),(1136,650),w=2)
+fill(gray,(1027,759),(1057,751),(1103,837),(1073,850))
+fill(metal,(934,765),(995,749),(1047,871),(983,896))
+fill(gray,(941,775),(992,764),(1038,862),(984,882))
+for x in (955,974,994):
+    edge(metal,(x,773),(x+36,872),w=3)
+    edge(steel,(x+4,780),(x+39,867),w=2)
+edge(bounce,(950,791),(982,880),w=3)
+edge(steel,(993,882),(1040,865),w=2)
+# Flash hider and barrel.
+fill(ink,(620,830),(712,794),(728,764),(796,750),(820,809),(735,843),(717,837),
+     (645,873),(626,865))
+fill(gray,(630,831),(710,805),(752,799),(757,823),(646,863),(632,855))
+fill(metal,(639,834),(690,817),(707,843),(649,860))
+fill(steel,(633,830),(701,808),(710,827),(652,850))
+fill(ink,(650,829),(685,817),(689,829),(656,839))
+fill(ink,(632,836),(643,835),(646,853),(636,855))
+edge(ink,(695,808),(706,842),w=3)
+edge(steel,(714,828),(735,820),w=3)
+edge(flash,(626,856),(624,831),(699,805),(714,806),(728,800),w=3)
+edge(rim,(642,833),(697,812),w=2)
+# Receiver, rail teeth and handguard.
+fill(ink,(713,774),(738,751),(889,699),(895,678),(1024,625),(1051,634),
+     (1086,720),(1072,736),(1022,751),(1011,779),(941,807),(924,780),(758,840),(735,829))
+fill(metal,(727,776),(1045,650),(1074,717),(1008,741),(996,766),(947,796),
+     (924,762),(756,826))
+fill(gray,(736,773),(905,715),(930,764),(759,812))
+fill(gray,(914,704),(1043,658),(1067,714),(997,737),(1001,771),(949,789))
+fill(steel,(914,710),(1044,665),(1051,685),(923,731))
+fill(ink,(923,745),(1058,694),(1062,701),(932,750))
+fill(metal,(977,720),(1012,703),(1024,744),(991,756))
+fill(steel,(982,718),(1009,709),(1015,724),(987,735))
+edge(bounce,(982,718),(1009,709),(1014,721),w=2)
+edge(ink,(954,715),(1003,697),w=3)
+for x,y in [(998,737),(1051,711),(951,770),(1031,688),(1021,716)]:
+    oval(ink,x,y,6,6)
+    oval(steel,x-1,y-2,2,2)
+fill(wood,(770,754),(908,705),(930,755),(789,803))
+fill(tan,(776,753),(904,710),(922,751),(794,796))
+fill(sand,(778,753),(906,709),(916,734),(791,782))
+for x,y in [(800,764),(826,754),(853,744),(881,733)]:
+    fill(ink,(x,y),(x+14,y-5),(x+17,y+5),(x+3,y+10))
+    edge(wood,(x+3,y+11),(x+17,y+6))
+edge(ink,(765,756),(787,817),w=3)
+edge(ink,(912,704),(932,770),w=3)
+edge(ink,(741,795),(778,781),w=3)
+edge(gray,(734,774),(753,832),w=3)
+edge(steel,(749,778),(756,798),w=2)
+edge(sand,(725,771),(912,704),(1046,654),w=3)
+for j in range(17):
+    x,y=726+18*j,760-round(6.55*j)
+    fill(ink,(x,y),(x+14,y-5),(x+19,y+6),(x+4,y+10))
+    edge(bounce,(x,y),(x+12,y-4))
+edge(gold,(720,783),(721,759),(896,696),w=3)
+edge(flash,(721,770),(723,757),(835,717),w=2)
+edge(bounce,(936,746),(947,790),(1003,769),w=2)
+# Sight glass, catching the sunset.
+fill(ink,(902,675),(944,655),(933,610),(949,593),(1015,572),(1049,653),(909,705))
+fill(gray,(908,680),(1036,635),(1042,650),(913,695))
+fill(steel,(918,668),(1012,639),(1018,660),(917,688))
+fill(metal,(940,609),(1009,580),(1034,641),(954,666))
+fill(gray,(994,590),(1008,585),(1030,637),(1012,647))
+fill(ink,(950,613),(988,597),(1001,634),(959,652))
+fill(mauve,(957,618),(984,606),(993,630),(964,642))
+fill(peach,(962,616),(984,606),(989,626),(964,637))
+fill(flash,(964,617),(979,612),(970,633),(964,635))
+edge(gold,(942,647),(936,610),(951,597),(1005,579),w=3)
+edge(flash,(912,685),(909,668),(940,657),w=2)
+edge(ink,(968,658),(998,646),w=3)
+oval(ink,1014,618,6,6)
+oval(steel,1012,616,2,2)
+# Support hand wraps up from below.
+fill(ink,(828,822),(842,791),(862,792),(871,775),(891,774),(899,784),
+     (917,792),(927,819),(915,842),(883,855),(853,849),(832,834))
+fill(pink,(837,813),(851,792),(864,804),(874,780),(889,779),(898,790),
+     (914,797),(920,818),(909,838),(873,848),(845,835))
+fill(skin,(838,817),(850,794),(861,791),(862,807),(873,782),(883,780),(887,806),
+     (894,789),(905,793),(904,816),(912,800),(918,817),(909,832),(875,838),(846,831))
+edge(shadow,(862,796),(856,816),w=2)
+edge(shadow,(891,786),(883,814),w=2)
+edge(blush,(906,796),(901,817),w=2)
+edge(gleam,(841,818),(852,795),(860,795),w=2)
+# Near sleeve, gathered cuff and trigger hand.
+fill(ink,(1399,696),(1405,762,1318,804),(1222,854,1142,829),
+     (1128,748),(1181,715),(1309,724),(1341,703))
+fill(deep,(1394,710),(1391,762,1310,800),(1218,846,1151,822),
+     (1139,749),(1198,727),(1315,733),(1351,712))
+fill(cloth,(1379,731),(1337,805,1202,831),(1177,748),(1249,734),(1307,754),(1286,768))
+fill(lit,(1193,738),(1250,740),(1271,774),(1240,754),(1209,762))
+fill(navy,(1283,743),(1342,725),(1365,740),(1344,740),(1366,758),(1304,774),(1325,753))
+edge(violet,(1285,803),(1365,780,1390,738),w=2)
+edge(ink,(1248,730),(1280,739,1300,780),w=3)
+for x,y in [(1129,736),(1157,746),(1167,777),(1170,808),(1150,814)]:
+    oval(ink2,x,y,25,22)
+    fill(white,(x-21,y-4),(x-9,y-25,x+14,y-16),(x+21,y+11),(x+5,y+18),(x-14,y+10))
+    fill(lilac,(x-15,y+4),(x+6,y-5),(x+18,y-3),(x+5,y+2),(x+6,y+12))
+    edge(silk,(x-15,y-11),(x-1,y-16),w=2)
+fill(ink,(1020,742),(1061,719,1103,721),(1136,741),(1146,789),(1080,826),
+     (1060,813),(1046,785),(1051,761),(1022,773),(1011,761))
+fill(pink,(1022,746),(1062,721,1102,729),(1131,743),(1138,787),(1080,819),
+     (1069,805),(1052,781),(1064,750),(1021,768))
+fill(skin,(1020,748),(1058,728,1098,730),(1131,744),(1134,781),(1086,814),
+     (1075,807),(1080,792),(1061,801),(1057,789),(1064,777),(1051,783),
+     (1051,770),(1068,746),(1021,764))
+edge(shadow,(1056,785),(1071,772),w=2)
+edge(shadow,(1069,804),(1087,790),w=2)
+edge(silk,(1018,758),(1023,746),(1050,737),w=2)
+edge(gleam,(1079,730),(1103,731),w=2)
+
+# Warm rim on the muzzle, front handguard and shoulder.
+edge(rim,(630,861),(642,864),(701,843),w=2)
+edge(flash,(633,827),(666,815),w=2)
+edge(gold,(823,845),(810,819),w=2)
+edge(gold,(1058,612),(1081,593),w=3)
+edge(flash,(1065,607),(1080,595),w=2)
+edge(sand,(835,889),(860,913),w=2)
+
+save('ui_menu_bg', 2, 96)
