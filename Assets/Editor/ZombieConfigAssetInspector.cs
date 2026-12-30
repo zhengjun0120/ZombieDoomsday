@@ -9,7 +9,7 @@ namespace ZombieDoomsday.EditorTools
 
     /// <summary>
     /// Inspector panel for zombie config assets (base + all kinds). Shows the shared stats
-    /// (including the kill reward: score and gold granted only when the zombie is killed)
+    /// (including the kill reward: extra score and gold granted on death)
     /// plus only the numeric group that belongs to the asset's mechanic kind: melee zombies
     /// get damage / reach / swing interval; ranged zombies (mutants) get shot damage, shoot
     /// range, shot interval, preferred range, projectile speed and lifetime. Mechanics
@@ -51,7 +51,7 @@ namespace ZombieDoomsday.EditorTools
 
             EditorGUILayout.LabelField("Zombie Config — " + config.MechanicKind, EditorStyles.boldLabel);
             EditorGUILayout.HelpBox(
-                "Numbers only. The " + config.MechanicKind + " behaviour lives in code (ZombieMechanics); add a new kind with a ZombieConfigAsset subclass + mechanic class. Tear Plank is how long this zombie kind takes to tear off one hatch board. Score and gold are granted only on kill; hits do not pay out.",
+                "Numbers only. The " + config.MechanicKind + " behaviour lives in code (ZombieMechanics); add a new kind with a ZombieConfigAsset subclass + mechanic class. Tear Plank is how long this zombie kind takes to tear off one hatch board. Kill rewards are added to the regular hit reward.",
                 MessageType.Info);
 
             if (configId != null)

@@ -13,14 +13,16 @@ MonoBehaviour:
   m_Name: WeaponRifleConfig
   m_EditorClassIdentifier: 
   configId: weapon.rifle
-  displayName: "\u6B65\u67AA"
+  displayName: MK18
   damage: 25
   fireInterval: 0.12
   reloadSeconds: 1.6
   magazineSize: 24
   reserveAmmo: 120
-  bulletSpeed: 24
-  bulletLifetimeSeconds: 1.2
+  bulletSpeed: 36
+  bulletLifetimeSeconds: 0.8
   muzzleOffset: 0.6
+  standingSpread: 1.5
+  movingSpread: 6
   purchasePrice: 500
   refillPrice: 100

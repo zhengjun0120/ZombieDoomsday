@@ -19,6 +19,9 @@ MonoBehaviour:
   reloadSeconds: 1.2
   magazineSize: 12
   reserveAmmo: 60
-  bulletSpeed: 20
-  bulletLifetimeSeconds: 1
+  bulletSpeed: 30
+  bulletLifetimeSeconds: 0.6666667
   muzzleOffset: 0.55
+  standingSpread: 2
+  movingSpread: 8
+  refillPrice: 50

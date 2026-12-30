@@ -56,6 +56,58 @@ namespace ZombieDoomsday.Gameplay.Combat
         }
     }
 
+    /// <summary>Published once whenever a weapon actually fired a shot.</summary>
+    public readonly struct WeaponFired
+    {
+        public readonly string WeaponId;
+        public readonly string DisplayName;
+        public WeaponFired(string weaponId, string displayName)
+        {
+            WeaponId = weaponId ?? string.Empty;
+            DisplayName = displayName ?? string.Empty;
+        }
+    }
+
+    /// <summary>Published once when a reload starts (not when it completes or is cancelled).</summary>
+    public readonly struct WeaponReloadStarted
+    {
+        public readonly string WeaponId;
+        public readonly string DisplayName;
+        public WeaponReloadStarted(string weaponId, string displayName)
+        {
+            WeaponId = weaponId ?? string.Empty;
+            DisplayName = displayName ?? string.Empty;
+        }
+    }
+
+    /// <summary>Published once shortly before a reload finishes so the end cue can land on time.</summary>
+    public readonly struct WeaponReloadEnding
+    {
+        public readonly string WeaponId;
+        public readonly string DisplayName;
+        public readonly float RemainingSeconds;
+        public WeaponReloadEnding(string weaponId, string displayName, float remainingSeconds)
+        {
+            WeaponId = weaponId ?? string.Empty;
+            DisplayName = displayName ?? string.Empty;
+            RemainingSeconds = remainingSeconds;
+        }
+    }
+
+    /// <summary>Published once when a started reload ends; Completed is true only for a normal finish.</summary>
+    public readonly struct WeaponReloadEnded
+    {
+        public readonly string WeaponId;
+        public readonly string DisplayName;
+        public readonly bool Completed;
+        public WeaponReloadEnded(string weaponId, string displayName, bool completed)
+        {
+            WeaponId = weaponId ?? string.Empty;
+            DisplayName = displayName ?? string.Empty;
+            Completed = completed;
+        }
+    }
+
     /// <summary>Published once whenever score/gold actually changed (reward or spend).</summary>
     public readonly struct WalletChanged
     {

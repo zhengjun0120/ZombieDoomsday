@@ -20,6 +20,16 @@ crashlytics-build.properties
 # Keep every .meta under Assets
 !/[Aa]ssets/**/*.meta
 
+# Wwise Unity integration docs and non-Windows plugins (project targets Windows x64)
+/Assets/Wwise/Documentation/
+/Assets/Wwise/API/Runtime/Plugins/Mac/
+/Assets/Wwise/API/Runtime/Plugins/Windows/x86/
+*.dSYM/
+
+# Wwise integration installer leftovers (not part of the project)
+/WwiseUnityIntegration_*_Src.zip
+/logRunSetup.txt
+
 # Office temporary lock files
 ~$*
 

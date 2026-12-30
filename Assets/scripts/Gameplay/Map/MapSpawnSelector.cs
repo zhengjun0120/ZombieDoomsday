@@ -6,7 +6,8 @@ namespace ZombieDoomsday.Gameplay.Map
     /// <summary>
     /// Round-scoped snapshot of eligible hatches: hatch objects that are unlocked when the
     /// round starts (initially available or unlocked by an opened door), optionally narrowed
-    /// by the round's allowed hatch selection (empty selection = all unlocked). Unlocking a
+    /// by the round's allowed hatch selection. If none are accessible, use all unlocked
+    /// hatches so an unpaid door cannot stall the wave. Unlocking a
     /// hatch mid-round does not add it until the next BeginRound snapshot. Spawns either take
     /// the next hatch round-robin or ask for a specific hatch id (fixed hatch override).
     /// </summary>
@@ -32,7 +33,7 @@ namespace ZombieDoomsday.Gameplay.Map
                 return;
             }
 
-            bool filterByAllowed = allowedHatchIds != null && allowedHatchIds.Count > 0;
+            bool anyAllowed = false;
             for (int i = 0; i < hatches.Length; i++)
             {
                 var hatch = hatches[i];
@@ -41,12 +42,15 @@ namespace ZombieDoomsday.Gameplay.Map
                     continue;
                 }
 
-                if (filterByAllowed && !ContainsId(allowedHatchIds, hatch.Id))
-                {
-                    continue;
-                }
-
                 slots.Add(hatch);
+                if (allowedHatchIds != null && ContainsId(allowedHatchIds, hatch.Id))
+                    anyAllowed = true;
+            }
+
+            if (anyAllowed)
+            {
+                for (int i = slots.Count - 1; i >= 0; i--)
+                    if (!ContainsId(allowedHatchIds, slots[i].Id)) slots.RemoveAt(i);
             }
         }
 

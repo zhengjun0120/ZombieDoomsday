@@ -13,6 +13,22 @@ namespace ZombieDoomsday.EditModeTests
         }
 
         [Test]
+        public void ReloadProgress_TracksActiveReloadAndResetsOnCancelOrCompletion()
+        {
+            var weapon = new WeaponRuntime(Pistol());
+            weapon.TryFire();
+            weapon.TryReload();
+            weapon.Tick(0.6f);
+            Assert.AreEqual(0.5f, weapon.ReloadProgress01, 0.0001f);
+            weapon.CancelReload();
+            Assert.AreEqual(0f, weapon.ReloadProgress01);
+            weapon.TryReload();
+            weapon.Tick(1.2f);
+            Assert.AreEqual(0f, weapon.ReloadProgress01);
+            Assert.AreEqual(12, weapon.AmmoInMagazine);
+        }
+
+        [Test]
         public void Fire_ConsumesAmmo_AndStartsCooldown()
         {
             var weapon = new WeaponRuntime(Pistol());
@@ -165,6 +181,25 @@ namespace ZombieDoomsday.EditModeTests
             Assert.AreEqual(20f, weapon.Damage, 0.0001f);
             Assert.AreEqual(0.2f, weapon.FireInterval, 0.0001f);
             Assert.AreEqual(1.2f, weapon.ReloadSeconds, 0.0001f);
+        }
+
+        [Test]
+        public void MovementSpread_ImmediateMaximum_RecoversAcrossSwapsAndPauses()
+        {
+            var a = new WeaponDefinition("A", 1, 1, 1, 1, 1, 1, 1, 1, "a", 1f, 7f);
+            var b = new WeaponDefinition("B", 1, 1, 1, 1, 1, 1, 1, 1, "b", 0.5f, 5f);
+            var spread = new WeaponSpread();
+            Assert.AreEqual(1f, spread.HalfAngle(a));
+            spread.Tick(0.01f, true);
+            Assert.AreEqual(7f, spread.HalfAngle(a));
+            spread.Tick(WeaponSpread.RecoverySeconds / 2, false);
+            Assert.AreEqual(4f, spread.HalfAngle(a));
+            spread.Tick(0f, false);
+            Assert.AreEqual(2.75f, spread.HalfAngle(b));
+            spread.Tick(0.01f, true);
+            Assert.AreEqual(5f, spread.HalfAngle(b));
+            spread.Tick(1f, false);
+            Assert.AreEqual(0.5f, spread.HalfAngle(b));
         }
 
         [Test]

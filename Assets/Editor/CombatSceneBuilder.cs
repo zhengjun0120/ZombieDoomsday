@@ -9,10 +9,8 @@ namespace ZombieDoomsday.EditorTools
     using UnityEngine;
     using UnityEngine.EventSystems;
     using UnityEngine.Tilemaps;
-    using UnityEngine.UI;
     using ZombieDoomsday.Boot;
     using ZombieDoomsday.Config;
-    using ZombieDoomsday.DebugUI;
     using ZombieDoomsday.Gameplay.Combat;
     using ZombieDoomsday.Gameplay.Drinks;
     using ZombieDoomsday.Gameplay.Drops;
@@ -78,7 +76,7 @@ namespace ZombieDoomsday.EditorTools
         // or re-link them in the scene freely - the runtime reads the objects, not coordinates.
         private const string SeedDoorId = "door_a_b";
         private const string SeedDoorLabel = "A-B Door";
-        private const int SeedDoorOpenRound = 2;
+        private const int SeedDoorPrice = 500;
         private static readonly Vector2 SeedDoorCenter = new Vector2(12.5f, 0f);
         private static readonly Vector2 SeedDoorSize = new Vector2(1f, 2f);
 
@@ -471,15 +469,17 @@ namespace ZombieDoomsday.EditorTools
             var asset = ScriptableObject.CreateInstance<WeaponConfigAsset>();
             var serialized = new SerializedObject(asset);
             serialized.FindProperty("configId").stringValue = "weapon.rifle";
-            serialized.FindProperty("displayName").stringValue = "步枪";
+            serialized.FindProperty("displayName").stringValue = "MK18";
             serialized.FindProperty("damage").floatValue = 25f;
             serialized.FindProperty("fireInterval").floatValue = 0.12f;
             serialized.FindProperty("reloadSeconds").floatValue = 1.6f;
             serialized.FindProperty("magazineSize").intValue = 24;
             serialized.FindProperty("reserveAmmo").intValue = 120;
-            serialized.FindProperty("bulletSpeed").floatValue = 24f;
-            serialized.FindProperty("bulletLifetimeSeconds").floatValue = 1.2f;
+            serialized.FindProperty("bulletSpeed").floatValue = 36f;
+            serialized.FindProperty("bulletLifetimeSeconds").floatValue = 0.8f;
             serialized.FindProperty("muzzleOffset").floatValue = 0.6f;
+            serialized.FindProperty("standingSpread").floatValue = 1.5f;
+            serialized.FindProperty("movingSpread").floatValue = 6f;
             serialized.FindProperty("purchasePrice").intValue = 500;
             serialized.FindProperty("refillPrice").intValue = 100;
             serialized.ApplyModifiedPropertiesWithoutUndo();
@@ -683,7 +683,7 @@ namespace ZombieDoomsday.EditorTools
         internal static DoorView CreateDoorObject(
             string id,
             string label,
-            int openRound,
+            int price,
             Vector2 center,
             Vector2 size,
             Sprite closedSprite,
@@ -700,7 +700,7 @@ namespace ZombieDoomsday.EditorTools
             collider.size = size;
 
             var view = doorGo.AddComponent<DoorView>();
-            view.Configure(id, label, openRound, renderer, collider, closedSprite, openSprite);
+            view.Configure(id, label, price, renderer, collider, closedSprite, openSprite);
             return view;
         }
 
@@ -791,7 +791,7 @@ namespace ZombieDoomsday.EditorTools
         private static void BuildDefaultMapObjects(Sprite doorClosed, Sprite doorOpen, Sprite hatchClosed, Sprite hatchOpen, Sprite plankSprite)
         {
             DoorView door = CreateDoorObject(
-                SeedDoorId, SeedDoorLabel, SeedDoorOpenRound, SeedDoorCenter, SeedDoorSize, doorClosed, doorOpen);
+                SeedDoorId, SeedDoorLabel, SeedDoorPrice, SeedDoorCenter, SeedDoorSize, doorClosed, doorOpen);
 
             for (int i = 0; i < SeedHatchIds.Length; i++)
             {
@@ -954,117 +954,9 @@ namespace ZombieDoomsday.EditorTools
             BuildMapTiles(inputs.floorTile, inputs.wallTile);
             BuildDefaultMapObjects(inputs.doorClosed, inputs.doorOpen, inputs.hatchClosed, inputs.hatchOpen, inputs.plankSprite);
 
-            var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-
-            // Debug HUD (phase / time / hints).
-            var debugHudGo = new GameObject("DebugHud");
-            var debugCanvas = debugHudGo.AddComponent<Canvas>();
-            debugCanvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            var debugScaler = debugHudGo.AddComponent<CanvasScaler>();
-            debugScaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            debugScaler.referenceResolution = new Vector2(1920f, 1080f);
-            debugHudGo.AddComponent<GraphicRaycaster>();
-            var debugHud = debugHudGo.AddComponent<DebugHudView>();
-            var debugSerialized = new SerializedObject(debugHud);
-            debugSerialized.FindProperty("phaseText").objectReferenceValue = CreateText(debugHudGo.transform, font, "PhaseText", new Vector2(20f, -20f), 30, TextAnchor.UpperLeft);
-            debugSerialized.FindProperty("timeText").objectReferenceValue = CreateText(debugHudGo.transform, font, "TimeText", new Vector2(20f, -60f), 30, TextAnchor.UpperLeft);
-            debugSerialized.FindProperty("hintText").objectReferenceValue = CreateText(debugHudGo.transform, font, "HintText", new Vector2(20f, -100f), 24, TextAnchor.UpperLeft);
-            debugSerialized.FindProperty("textConfig").objectReferenceValue = inputs.hudTextConfig;
-            debugSerialized.FindProperty("showDebugOverlay").boolValue = false; // debug overlay hidden in the combat HUD
-            debugSerialized.ApplyModifiedPropertiesWithoutUndo();
-
-            // Combat HUD (round / health / weapon / score / gold / prompt / hint).
-            var combatHudGo = new GameObject("CombatHud");
-            var combatCanvas = combatHudGo.AddComponent<Canvas>();
-            combatCanvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            var combatScaler = combatHudGo.AddComponent<CanvasScaler>();
-            combatScaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            combatScaler.referenceResolution = new Vector2(1920f, 1080f);
-            combatHudGo.AddComponent<GraphicRaycaster>();
-            var combatHud = combatHudGo.AddComponent<CombatHudView>();
-            var combatSerialized = new SerializedObject(combatHud);
-            var roundText = CreateRightText(combatHudGo.transform, font, "RoundText", new Vector2(-20f, -20f), 30);
-            var healthText = CreateRightText(combatHudGo.transform, font, "HealthText", new Vector2(-20f, -60f), 30);
-            var weaponText = CreateRightText(combatHudGo.transform, font, "WeaponText", new Vector2(-20f, -100f), 30);
-            var scoreText = CreateRightText(combatHudGo.transform, font, "ScoreText", new Vector2(-20f, -140f), 30);
-            var goldText = CreateRightText(combatHudGo.transform, font, "GoldText", new Vector2(-20f, -180f), 30);
-            var reviveText = CreateRightText(combatHudGo.transform, font, "ReviveText", new Vector2(-20f, -220f), 30);
-            var buffText = CreateRightText(combatHudGo.transform, font, "BuffText", new Vector2(-20f, -260f), 30);
-
-            var hintTextGo = new GameObject("HintText");
-            hintTextGo.transform.SetParent(combatHudGo.transform, false);
-            var hintText = hintTextGo.AddComponent<Text>();
-            hintText.font = font;
-            hintText.fontSize = 28;
-            hintText.color = Color.white;
-            hintText.alignment = TextAnchor.MiddleCenter;
-            var hintRect = hintText.rectTransform;
-            hintRect.anchorMin = new Vector2(0.5f, 0f);
-            hintRect.anchorMax = new Vector2(0.5f, 0f);
-            hintRect.pivot = new Vector2(0.5f, 0f);
-            hintRect.anchoredPosition = new Vector2(0f, 30f);
-            hintRect.sizeDelta = new Vector2(600f, 40f);
-
-            var promptTextGo = new GameObject("PromptText");
-            promptTextGo.transform.SetParent(combatHudGo.transform, false);
-            var promptText = promptTextGo.AddComponent<Text>();
-            promptText.font = font;
-            promptText.fontSize = 26;
-            promptText.color = new Color(1f, 0.9f, 0.55f, 1f);
-            promptText.alignment = TextAnchor.MiddleCenter;
-            var promptRect = promptText.rectTransform;
-            promptRect.anchorMin = new Vector2(0.5f, 0f);
-            promptRect.anchorMax = new Vector2(0.5f, 0f);
-            promptRect.pivot = new Vector2(0.5f, 0f);
-            promptRect.anchoredPosition = new Vector2(0f, 72f);
-            promptRect.sizeDelta = new Vector2(700f, 36f);
-
-            var toastTextGo = new GameObject("ToastText");
-            toastTextGo.transform.SetParent(combatHudGo.transform, false);
-            var toastText = toastTextGo.AddComponent<Text>();
-            toastText.font = font;
-            toastText.fontSize = 28;
-            toastText.color = new Color(1f, 0.92f, 0.6f, 1f);
-            toastText.alignment = TextAnchor.MiddleCenter;
-            var toastRect = toastText.rectTransform;
-            toastRect.anchorMin = new Vector2(0.5f, 1f);
-            toastRect.anchorMax = new Vector2(0.5f, 1f);
-            toastRect.pivot = new Vector2(0.5f, 1f);
-            toastRect.anchoredPosition = new Vector2(0f, -160f);
-            toastRect.sizeDelta = new Vector2(800f, 40f);
-
-            // Top-of-screen Tab prompt shown during intermission.
-            var nextRoundPromptGo = new GameObject("NextRoundPrompt");
-            nextRoundPromptGo.transform.SetParent(combatHudGo.transform, false);
-            var nextRoundPromptText = nextRoundPromptGo.AddComponent<Text>();
-            nextRoundPromptText.font = font;
-            nextRoundPromptText.fontSize = 34;
-            nextRoundPromptText.color = new Color(1f, 0.92f, 0.55f, 1f);
-            nextRoundPromptText.alignment = TextAnchor.MiddleCenter;
-            nextRoundPromptText.raycastTarget = false;
-            nextRoundPromptText.text = inputs.hudTextConfig.NextRoundPrompt;
-            var nextRoundPromptRect = nextRoundPromptText.rectTransform;
-            nextRoundPromptRect.anchorMin = new Vector2(0.5f, 1f);
-            nextRoundPromptRect.anchorMax = new Vector2(0.5f, 1f);
-            nextRoundPromptRect.pivot = new Vector2(0.5f, 1f);
-            nextRoundPromptRect.anchoredPosition = new Vector2(0f, -18f);
-            nextRoundPromptRect.sizeDelta = new Vector2(1000f, 52f);
-            var nextRoundPromptOutline = nextRoundPromptGo.AddComponent<Outline>();
-            nextRoundPromptOutline.effectColor = new Color(0f, 0f, 0f, 0.85f);
-            nextRoundPromptOutline.effectDistance = new Vector2(2f, -2f);
-
-            combatSerialized.FindProperty("roundText").objectReferenceValue = roundText;
-            combatSerialized.FindProperty("healthText").objectReferenceValue = healthText;
-            combatSerialized.FindProperty("weaponText").objectReferenceValue = weaponText;
-            combatSerialized.FindProperty("scoreText").objectReferenceValue = scoreText;
-            combatSerialized.FindProperty("goldText").objectReferenceValue = goldText;
-            combatSerialized.FindProperty("reviveText").objectReferenceValue = reviveText;
-            combatSerialized.FindProperty("buffText").objectReferenceValue = buffText;
-            combatSerialized.FindProperty("promptText").objectReferenceValue = promptText;
-            combatSerialized.FindProperty("hintText").objectReferenceValue = hintText;
-            combatSerialized.FindProperty("toastText").objectReferenceValue = toastText;
-            combatSerialized.FindProperty("nextRoundPromptText").objectReferenceValue = nextRoundPromptText;
-            combatSerialized.ApplyModifiedPropertiesWithoutUndo();
+            var hudPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/CombatHud.prefab");
+            var combatHudGo = (GameObject)PrefabUtility.InstantiatePrefab(hudPrefab, scene);
+            var combatHud = combatHudGo.GetComponent<CombatHudView>();
 
             // Map tiles, doors and spawn hatches are ordinary scene objects created above;
             // MapObjectSystem discovers them at startup (no config coordinates involved).
@@ -1097,16 +989,27 @@ namespace ZombieDoomsday.EditorTools
             SetSpriteArray(playerSerialized.FindProperty("walkSprites"), inputs.playerWalk);
             playerSerialized.ApplyModifiedPropertiesWithoutUndo();
 
-            // Weapon purchase point moved into area B (unlocked by opening the door).
-            var buyPointGo = new GameObject("WeaponBuyPoint");
-            buyPointGo.transform.position = new Vector3(22.5f, 4.5f, 0f);
-            var buyPointRenderer = buyPointGo.AddComponent<SpriteRenderer>();
-            buyPointRenderer.sprite = inputs.buyPointSprite;
-            buyPointRenderer.sortingOrder = 8;
-            var buyPointView = buyPointGo.AddComponent<WeaponPurchasePointView>();
-            var buyPointSerialized = new SerializedObject(buyPointView);
-            buyPointSerialized.FindProperty("spriteRenderer").objectReferenceValue = buyPointRenderer;
-            buyPointSerialized.ApplyModifiedPropertiesWithoutUndo();
+            WeaponPurchasePointView CreatePoint(string name, Vector2 position, Sprite sprite,
+                WeaponConfigAsset config, bool refillOnly)
+            {
+                var point = new GameObject(name);
+                point.transform.position = position;
+                var renderer = point.AddComponent<SpriteRenderer>();
+                renderer.sprite = sprite;
+                renderer.sortingOrder = 8;
+                var view = point.AddComponent<WeaponPurchasePointView>();
+                var serialized = new SerializedObject(view);
+                serialized.FindProperty("spriteRenderer").objectReferenceValue = renderer;
+                serialized.FindProperty("weaponConfig").objectReferenceValue = config;
+                serialized.FindProperty("refillOnly").boolValue = refillOnly;
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+                return view;
+            }
+
+            var buyPointView = CreatePoint("WeaponBuyPoint", new Vector2(22.5f, 4.5f),
+                inputs.buyPointSprite, inputs.rifleConfig, false);
+            var pistolPoint = CreatePoint("PistolAmmoPoint", new Vector2(-4f, 3f),
+                LoadOptionalSingleSprite(ArtP0 + "/Props/prop_pistol_ammo.png"), inputs.weaponConfig, true);
 
             // Growth facilities in area A: five drink machines on the top row, one upgrade
             // station and one mystery box on the bottom row (no colliders on any of them).
@@ -1157,6 +1060,7 @@ namespace ZombieDoomsday.EditorTools
             var interactionSerialized = new SerializedObject(interactionController);
             var interactableComponents = new List<Component>();
             interactableComponents.Add(buyPointView);
+            interactableComponents.Add(pistolPoint);
             interactableComponents.AddRange(drinkViews);
             interactableComponents.Add(upgradeStationView);
             interactableComponents.Add(mysteryBoxView);
@@ -1182,7 +1086,6 @@ namespace ZombieDoomsday.EditorTools
             }
 
             directorSerialized.FindProperty("roundConfig").objectReferenceValue = inputs.roundConfig;
-            directorSerialized.FindProperty("buyPointWeaponConfig").objectReferenceValue = inputs.rifleConfig;
             var weaponsProp = directorSerialized.FindProperty("initialWeapons");
             weaponsProp.arraySize = 1;
             weaponsProp.GetArrayElementAtIndex(0).objectReferenceValue = inputs.weaponConfig;
@@ -1191,7 +1094,10 @@ namespace ZombieDoomsday.EditorTools
             directorSerialized.FindProperty("bulletPrefab").objectReferenceValue = inputs.bulletPrefab;
             directorSerialized.FindProperty("enemyProjectilePrefab").objectReferenceValue = inputs.enemyProjectilePrefab;
             directorSerialized.FindProperty("hud").objectReferenceValue = combatHud;
-            directorSerialized.FindProperty("purchasePointView").objectReferenceValue = buyPointView;
+            var points = directorSerialized.FindProperty("purchasePointViews");
+            points.arraySize = 2;
+            points.GetArrayElementAtIndex(0).objectReferenceValue = buyPointView;
+            points.GetArrayElementAtIndex(1).objectReferenceValue = pistolPoint;
             directorSerialized.FindProperty("interactionController").objectReferenceValue = interactionController;
 
             var drinksProp = directorSerialized.FindProperty("drinkConfigs");
@@ -1214,14 +1120,16 @@ namespace ZombieDoomsday.EditorTools
                 drinkViewsProp.GetArrayElementAtIndex(d).objectReferenceValue = drinkViews[d];
             }
 
-            directorSerialized.FindProperty("upgradeStationView").objectReferenceValue = upgradeStationView;
-            directorSerialized.FindProperty("mysteryBoxView").objectReferenceValue = mysteryBoxView;
+            var upgradeViewsProp = directorSerialized.FindProperty("upgradeStationViews");
+            upgradeViewsProp.arraySize = 1;
+            upgradeViewsProp.GetArrayElementAtIndex(0).objectReferenceValue = upgradeStationView;
+            var mysteryViewsProp = directorSerialized.FindProperty("mysteryBoxViews");
+            mysteryViewsProp.arraySize = 1;
+            mysteryViewsProp.GetArrayElementAtIndex(0).objectReferenceValue = mysteryBoxView;
             directorSerialized.FindProperty("dropPrefab").objectReferenceValue = inputs.dropPrefab;
 
             directorSerialized.ApplyModifiedPropertiesWithoutUndo();
 
-            combatSerialized.FindProperty("director").objectReferenceValue = director;
-            combatSerialized.ApplyModifiedPropertiesWithoutUndo();
 
             // Composition root.
             var bootGo = new GameObject("Boot");
@@ -1230,8 +1138,10 @@ namespace ZombieDoomsday.EditorTools
             rootSerialized.FindProperty("sessionConfig").objectReferenceValue = inputs.sessionConfig;
             rootSerialized.FindProperty("inputConfig").objectReferenceValue = inputs.inputConfig;
             rootSerialized.FindProperty("mainCamera").objectReferenceValue = camera;
-            rootSerialized.FindProperty("debugHud").objectReferenceValue = debugHud;
             rootSerialized.ApplyModifiedPropertiesWithoutUndo();
+
+            var sessionMenu = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/SessionMenu.prefab");
+            PrefabUtility.InstantiatePrefab(sessionMenu, scene);
 
             EnsureFolder(Path.GetDirectoryName(ScenePath).Replace('\\', '/'));
             EditorSceneManager.SaveScene(scene, ScenePath);
@@ -1246,47 +1156,12 @@ namespace ZombieDoomsday.EditorTools
             }
         }
 
-        private static Text CreateText(Transform parent, Font font, string objectName, Vector2 anchoredPosition, int fontSize, TextAnchor alignment)
-        {
-            var go = new GameObject(objectName);
-            go.transform.SetParent(parent, false);
-            var text = go.AddComponent<Text>();
-            text.font = font;
-            text.fontSize = fontSize;
-            text.color = Color.white;
-            text.alignment = alignment;
-            var rect = text.rectTransform;
-            rect.anchorMin = new Vector2(0f, 1f);
-            rect.anchorMax = new Vector2(0f, 1f);
-            rect.pivot = new Vector2(0f, 1f);
-            rect.anchoredPosition = anchoredPosition;
-            rect.sizeDelta = new Vector2(900f, fontSize + 8f);
-            return text;
-        }
-
-        private static Text CreateRightText(Transform parent, Font font, string objectName, Vector2 anchoredPosition, int fontSize)
-        {
-            var go = new GameObject(objectName);
-            go.transform.SetParent(parent, false);
-            var text = go.AddComponent<Text>();
-            text.font = font;
-            text.fontSize = fontSize;
-            text.color = Color.white;
-            text.alignment = TextAnchor.UpperRight;
-            var rect = text.rectTransform;
-            rect.anchorMin = new Vector2(1f, 1f);
-            rect.anchorMax = new Vector2(1f, 1f);
-            rect.pivot = new Vector2(1f, 1f);
-            rect.anchoredPosition = anchoredPosition;
-            rect.sizeDelta = new Vector2(700f, fontSize + 8f);
-            return text;
-        }
-
         private static void AddSceneToBuildSettings()
         {
             var existing = new List<EditorBuildSettingsScene>(EditorBuildSettings.scenes);
-            existing.RemoveAll(s => s.path == ScenePath);
-            existing.Insert(0, new EditorBuildSettingsScene(ScenePath, true));
+            var scene = existing.Find(s => s.path == ScenePath);
+            if (scene == null) existing.Add(new EditorBuildSettingsScene(ScenePath, true));
+            else scene.enabled = true;
             EditorBuildSettings.scenes = existing.ToArray();
         }
 

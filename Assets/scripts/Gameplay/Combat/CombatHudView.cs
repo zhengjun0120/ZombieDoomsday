@@ -1,554 +1,441 @@
-// @trace DR-64 DR-65 DR-89 DR-91 DR-94 DR-95 DR-178 DR-180 DR-181 DR-184 FR-13-01 FR-13-02 FR-13-05 SYS-14
+// @trace FR-13-01..05 FR-14-09 SYS-14
 namespace ZombieDoomsday.Gameplay.Combat
 {
+    using System;
     using UnityEngine;
     using UnityEngine.UI;
-    using ZombieDoomsday.Boot;
+    using ZombieDoomsday.Gameplay.Drinks;
     using ZombieDoomsday.Gameplay.Interaction;
-    using ZombieDoomsday.Gameplay.Rounds;
-    using ZombieDoomsday.UI;
+    using ZombieDoomsday.Session;
 
-    /// <summary>
-    /// Combat HUD (UI system v2). Layout built at runtime on the existing HUD canvas:
-    ///   top-left  : health bar with animated shrink/grow, red hit flash and green heal glow,
-    ///               ammo count right below the bar;
-    ///   top-centre: "第X天" during combat, "按下TAB迎接第X+1天" during intermission;
-    ///   top-right : gold and score (revives / timed buffs kept compact below);
-    ///   bottom    : interaction prompt, status hint, toast under the day label.
-    /// Reads a readonly snapshot from CombatDirector every frame and only rebuilds strings
-    /// when a displayed value or the HUD text config revision changes (RL-04). Effects are
-    /// driven by deltas/events at the view boundary: health drop -> HealthBarView.PlayHitFlash,
-    /// health rise -> PlayHealGlow, score/gold gain -> text shake only (no camera shake).
-    /// Legacy scene text references are hidden on Awake so existing Combat.unity scenes work
-    /// without regeneration. Never writes gameplay state.
-    /// </summary>
+    /// <summary>Read-only view of the current run. The prefab owns layout, graphics and colors.</summary>
+    [RequireComponent(typeof(Canvas))]
     public sealed class CombatHudView : MonoBehaviour
     {
-        private enum Hint
+        [Serializable]
+        private sealed class DrinkSlot
         {
-            None,
-            Prepare,
-            EmptyNoReserve,
-            Dead
+            public DrinkConfigAsset config;
+            public RectTransform panel;
+            public Text stacks;
+            private int previous = -1;
+
+            public bool Refresh(CombatDirector source, int index)
+            {
+                int count = source.DrinkPurchaseCount(config.ConfigId);
+                if (count != previous)
+                {
+                    previous = count;
+                    panel.gameObject.SetActive(count > 0);
+                    stacks.text = "×" + count;
+                }
+
+                if (count <= 0) return false;
+                var position = new Vector2(index * 84, 0);
+                if (panel.anchoredPosition != position) panel.anchoredPosition = position;
+                return true;
+            }
         }
 
-        [SerializeField] private CombatDirector director;
-
-        // Legacy scene text references (hidden in Awake; the live layout is built by BuildLayout).
+        [Header("Day and rewards")]
         [SerializeField] private Text roundText;
-        [SerializeField] private Text healthText;
-        [SerializeField] private Text weaponText;
+        [SerializeField] private Text phaseText;
+        [SerializeField] private GameObject nextRoundPanel;
+        [SerializeField] private Text nextRoundPromptText;
         [SerializeField] private Text scoreText;
         [SerializeField] private Text goldText;
+
+        [Header("Survivor")]
+        [SerializeField] private Text healthText;
+        [SerializeField] private Image healthFill;
         [SerializeField] private Text reviveText;
-        [SerializeField] private Text buffText;
-        [SerializeField] private Text promptText;
+        [SerializeField] private DrinkSlot[] drinks;
+        [SerializeField] private Text doubleDamageText;
+        [SerializeField] private Text infiniteAmmoText;
+
+        [Header("Weapon")]
+        [SerializeField] private Image weaponIcon;
+        [SerializeField] private Sprite pistol;
+        [SerializeField] private Sprite rifle;
+        [SerializeField] private Text weaponText;
+        [SerializeField] private Text ammoText;
+        [SerializeField] private Image ammoFill;
+        [SerializeField] private GameObject swapKey;
         [SerializeField] private Text hintText;
+        [SerializeField] private Image reloadFill;
+
+        [Header("Interaction")]
+        [SerializeField] private Text promptText;
+        [SerializeField] private Image repairFill;
         [SerializeField] private Text toastText;
-        [SerializeField] private Text nextRoundPromptText;
+        [SerializeField] private RectTransform crosshair;
 
-        private RectTransform hudRoot;
-        private HealthBarView healthBar;
-        private Text healthValueText;
-        private Text ammoText;
-        private Text dayText;
-        private Text goldValueText;
-        private Text scoreValueText;
-        private RectTransform goldRect;
-        private RectTransform scoreRect;
-        private Text reviveTextLabel;
-        private Text buffTextLabel;
-        private Text promptTextLabel;
-        private Text hintTextLabel;
-        private Text toastTextLabel;
-        private PauseMenuView pauseMenu;
-        private Vector2 goldRestPosition;
-        private Vector2 scoreRestPosition;
+        private CombatDirector director;
+        private Canvas hudCanvas;
+        private HudTextConfigAsset texts;
+        private int revision = -1;
+        private Image edge;
+        private Image hitMarker;
+        private float damageTime;
+        private float markerTime;
+        private bool revived;
+        private readonly RectTransform[] aimArms = new RectTransform[4];
+        private bool ownsCursor;
+        private bool cursorWasVisible;
+        private Color healthy;
+        private Color loaded;
+        private Color normalAmmo;
+        private static readonly Color Warning = new Color32(255, 104, 83, 255);
 
-        private int cachedRound = -1;
-        private int cachedPhase = -1;
-        private int cachedHealth = -1;
-        private int cachedMaxHealth = -1;
-        private string cachedWeapon = "\u0001";
-        private int cachedAmmo = -1;
-        private int cachedReserve = -1;
-        private int cachedReloading = -1;
-        private int cachedDevice = -1;
-        private int cachedMystery = -1;
-        private int cachedScore = -1;
-        private int cachedGold = -1;
-        private int cachedRevives = -1;
-        private int cachedDoubleActive = -1;
-        private int cachedDoubleSecond = -1;
-        private int cachedInfiniteActive = -1;
-        private int cachedInfiniteSecond = -1;
-        private int cachedPromptKind = -1;
-        private string cachedPromptLabel = "\u0001";
-        private int cachedPromptCost = -1;
-        private int cachedPromptCount = -1;
-        private int cachedPromptMaxCount = -1;
-        private int cachedHint = -1;
-        private string cachedToast = "\u0001";
-        private HudTextConfigAsset cachedTexts;
-        private int cachedTextRevision = -1;
-
-        private bool effectsInitialized;
-        private float previousHealth;
-        private int previousScore;
-        private int previousGold;
-        private float shakeScoreElapsed = -1f;
-        private float shakeGoldElapsed = -1f;
-
-        public PauseMenuView PauseMenu => pauseMenu;
+        // Only format labels when their inputs change, including Inspector edits during Play.
+        private (int day, bool preparing, int remaining) wave;
+        private (int hp, int max) health;
+        private (int score, int gold, int revives) rewards;
+        private (int damage, int ammo) timers;
+        private (string id, string name, bool upgraded, int stacks) weapon;
+        private (int magazine, int reserve, int capacity, bool infinite, bool reloading) ammo;
+        private InteractionPrompt prompt;
 
         private void Awake()
         {
-            HideLegacyTexts();
-            EnsureCanvas();
-            BuildLayout();
-            BuildPauseMenu();
+            hudCanvas = GetComponent<Canvas>();
+            healthy = healthFill.color;
+            loaded = ammoFill.color;
+            normalAmmo = ammoText.color;
+            edge = Overlay("Damage", "fx_vignette", transform);
+            edge.rectTransform.anchorMin = Vector2.zero;
+            edge.rectTransform.anchorMax = Vector2.one;
+            edge.rectTransform.sizeDelta = Vector2.zero;
+            edge.transform.SetAsFirstSibling();
+            BuildCrosshair();
+            hitMarker = Overlay("Hit confirmation", "fx_marker", crosshair);
+            hitMarker.rectTransform.sizeDelta = new Vector2(60, 60);
         }
 
-        private void HideLegacyTexts()
+        private static Image Overlay(string name, string texture, Transform parent)
         {
-            Hide(roundText);
-            Hide(healthText);
-            Hide(weaponText);
-            Hide(scoreText);
-            Hide(goldText);
-            Hide(reviveText);
-            Hide(buffText);
-            Hide(promptText);
-            Hide(hintText);
-            Hide(toastText);
-            Hide(nextRoundPromptText);
+            var image = new GameObject(name, typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+            image.gameObject.layer = parent.gameObject.layer;
+            image.transform.SetParent(parent, false);
+            image.raycastTarget = false;
+            image.sprite = Resources.Load<Sprite>("CombatFx/" + texture);
+            image.enabled = false;
+            return image;
         }
 
-        private static void Hide(Text text)
+        // Only a few labels can be visible at once. Keep their anchor in world
+        // space until projection so camera motion and zoom don't displace them.
+        private sealed class ScorePopup
         {
-            if (text != null)
+            public Text Label;
+            public Vector3 World;
+            public float Remaining;
+            public bool Kill;
+        }
+
+        private readonly ScorePopup[] popups = new ScorePopup[8];
+        private Camera worldCamera;
+        private int popupIndex;
+        private const float PopupLifetime = 0.72f;
+
+        internal void ShowScore(Vector2 position, int amount, bool kill)
+        {
+            if (amount <= 0) return;
+            if (!worldCamera) worldCamera = Camera.main;
+            if (!worldCamera) return;
+            if (popups[popupIndex] == null)
             {
-                text.gameObject.SetActive(false);
+                var label = new GameObject("Score popup", typeof(RectTransform), typeof(Text), typeof(Shadow)).GetComponent<Text>();
+                label.gameObject.layer = gameObject.layer;
+                label.transform.SetParent(transform, false);
+                label.rectTransform.sizeDelta = new Vector2(260, 54);
+                label.alignment = TextAnchor.MiddleCenter;
+                label.font = scoreText.font;
+                label.raycastTarget = false;
+                label.GetComponent<Shadow>().effectDistance = new Vector2(2, -3);
+                popups[popupIndex] = new ScorePopup { Label = label };
+            }
+            var popup = popups[popupIndex];
+            popupIndex = (popupIndex + 1) % popups.Length;
+            popup.Kill = kill;
+            popup.Label.fontSize = kill ? 36 : 24;
+            // Keep rapid hits clear of each other and of the larger kill total.
+            float offset = kill ? 0f : (popupIndex % 2 == 0 ? -0.45f : 0.45f);
+            popup.World = position + new Vector2(offset, kill ? 1.05f : 0.65f);
+            popup.Remaining = PopupLifetime;
+            popup.Label.text = "+" + amount;
+            popup.Label.enabled = true;
+        }
+
+        private void UpdateScores()
+        {
+            foreach (var popup in popups)
+            {
+                if (popup == null || popup.Remaining <= 0f) continue;
+                popup.Remaining -= Time.deltaTime;
+                if (popup.Remaining <= 0f || !worldCamera)
+                {
+                    popup.Label.enabled = false;
+                    continue;
+                }
+                Vector3 screen = worldCamera.WorldToScreenPoint(popup.World);
+                screen.y += (1f - popup.Remaining / PopupLifetime) * 64f * hudCanvas.scaleFactor;
+                RectTransformUtility.ScreenPointToLocalPointInRectangle((RectTransform)transform, screen,
+                    hudCanvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : hudCanvas.worldCamera, out Vector2 local);
+                popup.Label.rectTransform.anchoredPosition = local;
+                float alpha = Mathf.Clamp01(popup.Remaining * 4f);
+                popup.Label.color = popup.Kill ? new Color(1f, 0.84f, 0.33f, alpha) : new Color(0.8f, 1f, 1f, alpha);
             }
         }
 
-        private void EnsureCanvas()
+        internal void ConfirmHit(bool killed)
         {
-            Canvas canvas = GetComponent<Canvas>();
-            if (canvas == null)
+            markerTime = killed ? 0.2f : 0.13f;
+            hitMarker.color = killed ? Warning : Color.white;
+        }
+
+        internal void ShowDamage(bool gotRevive)
+        {
+            damageTime = 0.38f;
+            revived = gotRevive;
+        }
+
+        internal void ClearFeedback()
+        {
+            damageTime = markerTime = 0;
+            foreach (var popup in popups)
             {
-                canvas = gameObject.AddComponent<Canvas>();
+                if (popup == null) continue;
+                popup.Remaining = 0;
+                if (popup.Label != null) popup.Label.enabled = false;
+            }
+            if (edge != null) edge.enabled = false;
+            if (hitMarker != null) hitMarker.enabled = false;
+        }
+
+        private void UpdateFeedback()
+        {
+            hitMarker.enabled = markerTime > 0f;
+            markerTime = Mathf.Max(0, markerTime - Time.deltaTime);
+            bool critical = health.max > 0 && health.hp <= health.max * 0.25f;
+            edge.enabled = damageTime > 0 || critical;
+            if (!edge.enabled) return;
+
+            float pulse = critical ? 0.24f + 0.09f * Mathf.Sin(Time.time * 5f) : 0f;
+            float alpha = Mathf.Max(pulse, 0.78f * damageTime / 0.38f);
+            edge.color = damageTime > 0 && revived
+                ? new Color(0.16f, 1f, 0.86f, alpha) : new Color(0.94f, 0.04f, 0.07f, alpha);
+            damageTime = Mathf.Max(0, damageTime - Time.deltaTime);
+        }
+
+        public void Bind(CombatDirector source)
+        {
+            director = source;
+            texts = null;
+        }
+
+        private void LateUpdate()
+        {
+            bool playing = director != null && director.IsRunActive && director.Phase == SessionPhase.Running;
+            if (hudCanvas.enabled != playing) hudCanvas.enabled = playing;
+            UpdateAim(playing);
+            if (!playing) return;
+
+            var config = director.HudText;
+            bool refresh = config != texts || config.Revision != revision;
+            texts = config;
+            revision = config.Revision;
+            UpdateRound(refresh);
+            UpdateSurvivor(refresh);
+            UpdateFeedback();
+            UpdateScores();
+            UpdateWeapon(refresh);
+            UpdateInteraction(refresh);
+        }
+
+        private void UpdateRound(bool refresh)
+        {
+            var current = (director.RoundNumber, director.CanStartNextRound, director.RemainingEnemies);
+            if (refresh || wave != current)
+            {
+                wave = current;
+                roundText.text = wave.preparing
+                    ? HudTextConfigAsset.Fill(texts.RoundIntermissionFormat, HudTextConfigAsset.DefaultRoundIntermissionFormat, wave.day)
+                    : HudTextConfigAsset.Fill(texts.RoundFormat, HudTextConfigAsset.DefaultRoundFormat, wave.day);
+                phaseText.text = wave.preparing ? "整备中" : $"剩余 {wave.remaining}";
+                nextRoundPanel.SetActive(wave.preparing);
+                nextRoundPromptText.text = texts.NextRoundPrompt;
             }
 
-            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            if (GetComponent<CanvasScaler>() == null)
+            var balances = (director.Score, director.Gold, director.RevivesAvailable);
+            if (refresh || rewards != balances)
             {
-                var scaler = gameObject.AddComponent<CanvasScaler>();
-                scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-                scaler.referenceResolution = UiFactory.ReferenceResolution;
-                scaler.matchWidthOrHeight = 0.5f;
-            }
-
-            if (GetComponent<GraphicRaycaster>() == null)
-            {
-                gameObject.AddComponent<GraphicRaycaster>();
+                rewards = balances;
+                scoreText.text = HudTextConfigAsset.Fill(texts.ScoreFormat, HudTextConfigAsset.DefaultScoreFormat, rewards.score);
+                goldText.text = HudTextConfigAsset.Fill(texts.GoldFormat, HudTextConfigAsset.DefaultGoldFormat, rewards.gold);
+                reviveText.text = HudTextConfigAsset.Fill(texts.ReviveFormat, HudTextConfigAsset.DefaultReviveFormat, rewards.revives);
             }
         }
 
-        private void BuildLayout()
+        private void UpdateSurvivor(bool refresh)
         {
-            hudRoot = UiFactory.CreateRect("HudLayout", transform);
-            UiFactory.Stretch(hudRoot);
-
-            // ---- top-left: health bar, then ammo count below it -------------------------
-            Image barBackground = UiFactory.CreateImage("HealthBar", hudRoot, new Color(0.05f, 0.06f, 0.08f, 0.82f));
-            UiFactory.Place(barBackground.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(28f, -24f), new Vector2(420f, 30f));
-
-            Image fill = UiFactory.CreateImage("Fill", barBackground.transform, HealthBarView.NormalFillColor);
-            UiFactory.Stretch(fill.rectTransform);
-            fill.type = Image.Type.Filled;
-            fill.fillMethod = Image.FillMethod.Horizontal;
-            fill.fillOrigin = (int)Image.OriginHorizontal.Left;
-            fill.fillAmount = 1f;
-
-            Image hitFlash = UiFactory.CreateImage("HitFlash", barBackground.transform, new Color(0.95f, 0.16f, 0.16f, 0f));
-            UiFactory.Stretch(hitFlash.rectTransform);
-            hitFlash.enabled = false;
-
-            Image healGlow = UiFactory.CreateImage("HealGlow", barBackground.transform, new Color(0.45f, 1f, 0.55f, 0f));
-            UiFactory.Stretch(healGlow.rectTransform);
-            healGlow.enabled = false;
-
-            healthBar = barBackground.gameObject.AddComponent<HealthBarView>();
-            healthBar.Configure(fill, hitFlash, healGlow);
-
-            healthValueText = UiFactory.CreateText("HealthValue", barBackground.transform, string.Empty, 20, Color.white, TextAnchor.MiddleCenter);
-            UiFactory.Stretch(healthValueText.rectTransform);
-
-            ammoText = UiFactory.CreateText("AmmoText", hudRoot, string.Empty, 26, new Color(0.95f, 0.97f, 1f, 1f), TextAnchor.UpperLeft);
-            UiFactory.Place(ammoText.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(30f, -62f), new Vector2(560f, 36f));
-
-            // ---- top-centre: day label / intermission prompt ---------------------------
-            dayText = UiFactory.CreateText("DayText", hudRoot, string.Empty, 42, new Color(1f, 0.92f, 0.55f, 1f), TextAnchor.MiddleCenter);
-            UiFactory.Place(dayText.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -18f), new Vector2(1200f, 60f));
-            Outline dayOutline = dayText.gameObject.AddComponent<Outline>();
-            dayOutline.effectColor = new Color(0f, 0f, 0f, 0.85f);
-            dayOutline.effectDistance = new Vector2(2f, -2f);
-
-            toastTextLabel = UiFactory.CreateText("ToastText", hudRoot, string.Empty, 28, new Color(1f, 0.92f, 0.6f, 1f), TextAnchor.MiddleCenter);
-            UiFactory.Place(toastTextLabel.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -88f), new Vector2(1000f, 40f));
-
-            // ---- top-right: gold and score (revives / buffs kept compact below) --------
-            Vector2 topRight = new Vector2(1f, 1f);
-            goldValueText = UiFactory.CreateText("GoldText", hudRoot, string.Empty, 32, new Color(1f, 0.84f, 0.35f, 1f), TextAnchor.UpperRight);
-            UiFactory.Place(goldValueText.rectTransform, topRight, topRight, new Vector2(-28f, -22f), new Vector2(380f, 40f));
-            goldRect = goldValueText.rectTransform;
-            goldRestPosition = goldRect.anchoredPosition;
-
-            scoreValueText = UiFactory.CreateText("ScoreText", hudRoot, string.Empty, 32, new Color(0.93f, 0.96f, 1f, 1f), TextAnchor.UpperRight);
-            UiFactory.Place(scoreValueText.rectTransform, topRight, topRight, new Vector2(-28f, -62f), new Vector2(380f, 40f));
-            scoreRect = scoreValueText.rectTransform;
-            scoreRestPosition = scoreRect.anchoredPosition;
-
-            reviveTextLabel = UiFactory.CreateText("ReviveText", hudRoot, string.Empty, 18, new Color(0.9f, 0.93f, 0.98f, 0.78f), TextAnchor.UpperRight);
-            UiFactory.Place(reviveTextLabel.rectTransform, topRight, topRight, new Vector2(-28f, -106f), new Vector2(380f, 26f));
-
-            buffTextLabel = UiFactory.CreateText("BuffText", hudRoot, string.Empty, 18, new Color(1f, 0.86f, 0.45f, 0.9f), TextAnchor.UpperRight);
-            UiFactory.Place(buffTextLabel.rectTransform, topRight, topRight, new Vector2(-28f, -130f), new Vector2(460f, 26f));
-
-            // ---- bottom-centre: interaction prompt + hint -------------------------------
-            promptTextLabel = UiFactory.CreateText("PromptText", hudRoot, string.Empty, 28, new Color(1f, 0.9f, 0.55f, 1f), TextAnchor.MiddleCenter);
-            UiFactory.Place(promptTextLabel.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 78f), new Vector2(1000f, 42f));
-
-            hintTextLabel = UiFactory.CreateText("HintText", hudRoot, string.Empty, 26, Color.white, TextAnchor.MiddleCenter);
-            UiFactory.Place(hintTextLabel.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 34f), new Vector2(1000f, 38f));
-        }
-
-        private void BuildPauseMenu()
-        {
-            UiFactory.EnsureEventSystem();
-            RectTransform pauseRoot = UiFactory.CreateRect("PauseMenu", transform);
-            UiFactory.Stretch(pauseRoot);
-            pauseMenu = pauseRoot.gameObject.AddComponent<PauseMenuView>();
-            pauseMenu.Bind(director, CompositionRoot.Instance);
-        }
-
-        private void Update()
-        {
-            if (director == null || hudRoot == null)
+            var hp = (Mathf.CeilToInt(director.PlayerHealth), Mathf.CeilToInt(director.PlayerMaxHealth));
+            if (refresh || health != hp)
             {
+                health = hp;
+                healthText.text = HudTextConfigAsset.Fill(texts.HealthFormat, HudTextConfigAsset.DefaultHealthFormat, health.hp, health.max);
+                healthFill.fillAmount = (float)health.hp / Mathf.Max(1, health.max);
+                bool critical = healthFill.fillAmount <= 0.25f;
+                healthFill.color = critical ? Warning : healthy;
+                healthText.color = critical ? Warning : normalAmmo;
+            }
+
+            int visible = 0;
+            foreach (var slot in drinks)
+            {
+                if (slot.Refresh(director, visible)) visible++;
+            }
+
+            var seconds = (Mathf.CeilToInt(director.DoubleDamageRemaining), Mathf.CeilToInt(director.InfiniteAmmoRemaining));
+            if (refresh || timers != seconds)
+            {
+                timers = seconds;
+                SetNotice(doubleDamageText, timers.damage > 0
+                    ? HudTextConfigAsset.Fill(texts.DoubleDamageFormat, HudTextConfigAsset.DefaultDoubleDamageFormat, timers.damage) : "");
+                SetNotice(infiniteAmmoText, timers.ammo > 0
+                    ? HudTextConfigAsset.Fill(texts.InfiniteAmmoFormat, HudTextConfigAsset.DefaultInfiniteAmmoFormat, timers.ammo) : "");
+            }
+        }
+
+        private void UpdateWeapon(bool refresh)
+        {
+            var current = (director.CurrentWeaponId, director.WeaponName, director.IsCurrentWeaponDeviceUpgraded, director.CurrentWeaponMysteryStacks);
+            bool changed = refresh || weapon != current;
+            if (changed)
+            {
+                weapon = current;
+                weaponIcon.sprite = weapon.id == "weapon.rifle" ? rifle : weapon.id == "weapon.pistol" ? pistol : null;
+                weaponIcon.enabled = weaponIcon.sprite != null;
+                string name = weapon.name;
+                if (weapon.upgraded) name += texts.WeaponDeviceSuffix;
+                if (weapon.stacks > 0)
+                {
+                    name += HudTextConfigAsset.Fill(texts.WeaponMysterySuffix, HudTextConfigAsset.DefaultWeaponMysterySuffix, weapon.stacks);
+                }
+                weaponText.text = name;
+            }
+            if (swapKey.activeSelf != director.CanSwapWeapon) swapKey.SetActive(director.CanSwapWeapon);
+
+            var counts = (director.AmmoInMagazine, director.ReserveAmmo, director.MagazineSize, director.IsInfiniteAmmoActive, director.IsReloading);
+            if (changed || ammo != counts)
+            {
+                ammo = counts;
+                bool empty = !ammo.infinite && ammo.magazine == 0;
+                ammoText.text = ammo.infinite ? "无限" : HudTextConfigAsset.Fill(texts.WeaponFormat,
+                    HudTextConfigAsset.DefaultWeaponFormat, weapon.name, ammo.magazine, ammo.reserve);
+                ammoText.color = empty ? Warning : normalAmmo;
+                ammoFill.fillAmount = ammo.infinite ? 1f : (float)ammo.magazine / Mathf.Max(1, ammo.capacity);
+                ammoFill.color = ammo.infinite ? Color.cyan : loaded;
+                string hint = ammo.reloading ? texts.HintReloading : empty
+                    ? (ammo.reserve > 0 ? texts.HintEmpty : texts.HintEmptyNoReserve) : "";
+                SetNotice(hintText, hint);
+                reloadFill.transform.parent.gameObject.SetActive(ammo.reloading);
+            }
+            if (ammo.reloading) reloadFill.fillAmount = director.ReloadProgress;
+        }
+
+        private void UpdateInteraction(bool refresh)
+        {
+            var p = director.CurrentPrompt;
+            if (refresh || p.Kind != prompt.Kind || p.Label != prompt.Label || p.Cost != prompt.Cost
+                || p.Count != prompt.Count || p.MaxCount != prompt.MaxCount)
+            {
+                prompt = p;
+                SetNotice(promptText, InteractionPromptFormatter.Format(p, texts));
+            }
+
+            float progress = director.RepairProgress;
+            var track = repairFill.transform.parent.gameObject;
+            if (track.activeSelf != (progress > 0f)) track.SetActive(progress > 0f);
+            repairFill.fillAmount = progress;
+            string message = director.ToastText;
+            if (wave.preparing && string.IsNullOrEmpty(message)) message = texts.HintPrepare;
+            if (refresh || toastText.text != message) SetNotice(toastText, message);
+        }
+
+        private static void SetNotice(Text label, string message)
+        {
+            label.text = message;
+            label.transform.parent.gameObject.SetActive(!string.IsNullOrEmpty(message));
+        }
+
+        // ui_crosshair is a standalone 40x40 pixel texture. Reuse its top arm
+        // four times so movement opens the gap without scaling the two-pixel line.
+        private void BuildCrosshair()
+        {
+            var source = crosshair.GetComponent<Image>();
+            var texture = source.sprite.texture;
+            source.enabled = false;
+            RectTransform Part(string name, Rect pixels)
+            {
+                var image = new GameObject(name, typeof(RectTransform), typeof(RawImage)).GetComponent<RawImage>();
+                image.gameObject.layer = crosshair.gameObject.layer;
+                image.transform.SetParent(crosshair, false);
+                image.raycastTarget = false;
+                image.texture = texture;
+                image.uvRect = new Rect(pixels.position / 40f, pixels.size / 40f);
+                image.rectTransform.sizeDelta = pixels.size;
+                return image.rectTransform;
+            }
+
+            Part("Center", new Rect(18, 18, 4, 4));
+            for (int i = 0; i < aimArms.Length; i++)
+            {
+                aimArms[i] = Part("Arm", new Rect(18, 26, 4, 12));
+                aimArms[i].localRotation = Quaternion.Euler(0f, 0f, i * 90f);
+            }
+            SetAimGap(0);
+        }
+
+        private void SetAimGap(float movement)
+        {
+            float distance = 12 + Mathf.RoundToInt(12 * movement);
+            for (int i = 0; i < aimArms.Length; i++)
+                aimArms[i].anchoredPosition = aimArms[i].localRotation * (Vector3.up * distance);
+        }
+
+        private void UpdateAim(bool playing)
+        {
+            Vector3 position = Input.mousePosition;
+            bool show = playing && Application.isFocused && Screen.safeArea.Contains(position);
+            if (crosshair.gameObject.activeSelf != show) crosshair.gameObject.SetActive(show);
+            if (!show)
+            {
+                ReleaseCursor();
                 return;
             }
 
-            HudTextConfigAsset texts = director.HudText;
-            int textRevision = texts.Revision;
-            if (texts != cachedTexts || textRevision != cachedTextRevision)
+            if (!ownsCursor)
             {
-                cachedTexts = texts;
-                cachedTextRevision = textRevision;
-                InvalidateTextCaches();
+                cursorWasVisible = Cursor.visible;
+                Cursor.visible = false;
+                ownsCursor = true;
             }
-
-            float unscaledDt = Time.unscaledDeltaTime;
-
-            // ---- day / intermission prompt --------------------------------------------
-            int round = director.RoundNumber;
-            int phase = (int)director.RoundPhaseState;
-            if (round != cachedRound || phase != cachedPhase)
-            {
-                cachedRound = round;
-                cachedPhase = phase;
-                if (dayText != null)
-                {
-                    dayText.text = director.RoundPhaseState == RoundPhase.Combat
-                        ? HudTextConfigAsset.Fill(texts.RoundFormat, HudTextConfigAsset.DefaultRoundFormat, round)
-                        : HudTextConfigAsset.Fill(texts.NextRoundPrompt, HudTextConfigAsset.DefaultNextRoundPrompt, round);
-                }
-            }
-
-            // ---- health bar + hit / heal effects ----------------------------------------
-            float health = director.PlayerHealth;
-            float maxHealth = director.PlayerMaxHealth;
-            int healthCeil = Mathf.CeilToInt(health);
-            int maxCeil = Mathf.CeilToInt(maxHealth);
-            if (healthBar != null)
-            {
-                healthBar.SetHealth(health, maxHealth, !effectsInitialized);
-            }
-
-            if (healthCeil != cachedHealth || maxCeil != cachedMaxHealth)
-            {
-                cachedHealth = healthCeil;
-                cachedMaxHealth = maxCeil;
-                if (healthValueText != null)
-                {
-                    healthValueText.text = HudTextConfigAsset.Fill(texts.HealthFormat, HudTextConfigAsset.DefaultHealthFormat, healthCeil, maxCeil);
-                }
-            }
-
-            if (effectsInitialized && healthBar != null)
-            {
-                if (health < previousHealth - 0.01f)
-                {
-                    healthBar.PlayHitFlash();
-                }
-                else if (health > previousHealth + 0.01f && !director.IsPlayerDead)
-                {
-                    healthBar.PlayHealGlow();
-                }
-            }
-
-            previousHealth = health;
-
-            // ---- ammo count below the bar -------------------------------------------------
-            string weaponName = director.WeaponName ?? "";
-            int ammo = director.AmmoInMagazine;
-            int reserve = director.ReserveAmmo;
-            int reloading = director.IsReloading ? 1 : 0;
-            int device = director.IsCurrentWeaponDeviceUpgraded ? 1 : 0;
-            int mystery = director.CurrentWeaponMysteryStacks;
-            if (weaponName != cachedWeapon || ammo != cachedAmmo || reserve != cachedReserve || reloading != cachedReloading
-                || device != cachedDevice || mystery != cachedMystery)
-            {
-                cachedWeapon = weaponName;
-                cachedAmmo = ammo;
-                cachedReserve = reserve;
-                cachedReloading = reloading;
-                cachedDevice = device;
-                cachedMystery = mystery;
-                if (ammoText != null)
-                {
-                    string text = HudTextConfigAsset.Fill(texts.WeaponFormat, HudTextConfigAsset.DefaultWeaponFormat, weaponName, ammo, reserve);
-                    if (reloading == 1)
-                    {
-                        text += texts.WeaponReloadingSuffix;
-                    }
-
-                    if (device == 1)
-                    {
-                        text += texts.WeaponDeviceSuffix;
-                    }
-
-                    if (mystery > 0)
-                    {
-                        text += HudTextConfigAsset.Fill(texts.WeaponMysterySuffix, HudTextConfigAsset.DefaultWeaponMysterySuffix, mystery);
-                    }
-
-                    ammoText.text = text;
-                }
-            }
-
-            // ---- gold + score (with gain feedback: text shake only) --------------------
-            int score = director.Score;
-            int gold = director.Gold;
-            if (score != cachedScore)
-            {
-                cachedScore = score;
-                if (scoreValueText != null)
-                {
-                    scoreValueText.text = HudTextConfigAsset.Fill(texts.ScoreFormat, HudTextConfigAsset.DefaultScoreFormat, score);
-                }
-            }
-
-            if (gold != cachedGold)
-            {
-                cachedGold = gold;
-                if (goldValueText != null)
-                {
-                    goldValueText.text = HudTextConfigAsset.Fill(texts.GoldFormat, HudTextConfigAsset.DefaultGoldFormat, gold);
-                }
-            }
-
-            if (effectsInitialized)
-            {
-                bool scoreGained = score > previousScore;
-                bool goldGained = gold > previousGold;
-                if (scoreGained)
-                {
-                    shakeScoreElapsed = 0f;
-                }
-
-                if (goldGained)
-                {
-                    shakeGoldElapsed = 0f;
-                }
-            }
-
-            previousScore = score;
-            previousGold = gold;
-            UpdateShake(scoreRect, scoreRestPosition, ref shakeScoreElapsed, unscaledDt);
-            UpdateShake(goldRect, goldRestPosition, ref shakeGoldElapsed, unscaledDt);
-
-            // ---- revives + timed buffs ---------------------------------------------------
-            int revives = director.RevivesAvailable;
-            if (revives != cachedRevives)
-            {
-                cachedRevives = revives;
-                if (reviveTextLabel != null)
-                {
-                    reviveTextLabel.text = HudTextConfigAsset.Fill(texts.ReviveFormat, HudTextConfigAsset.DefaultReviveFormat, revives);
-                }
-            }
-
-            int doubleActive = director.IsDoubleDamageActive ? 1 : 0;
-            int doubleSecond = doubleActive == 1 ? Mathf.CeilToInt(director.DoubleDamageRemaining) : 0;
-            int infiniteActive = director.IsInfiniteAmmoActive ? 1 : 0;
-            int infiniteSecond = infiniteActive == 1 ? Mathf.CeilToInt(director.InfiniteAmmoRemaining) : 0;
-            if (doubleActive != cachedDoubleActive || doubleSecond != cachedDoubleSecond
-                || infiniteActive != cachedInfiniteActive || infiniteSecond != cachedInfiniteSecond)
-            {
-                cachedDoubleActive = doubleActive;
-                cachedDoubleSecond = doubleSecond;
-                cachedInfiniteActive = infiniteActive;
-                cachedInfiniteSecond = infiniteSecond;
-                if (buffTextLabel != null)
-                {
-                    string buffs = "";
-                    if (doubleActive == 1)
-                    {
-                        buffs = HudTextConfigAsset.Fill(texts.DoubleDamageFormat, HudTextConfigAsset.DefaultDoubleDamageFormat, doubleSecond);
-                    }
-
-                    if (infiniteActive == 1)
-                    {
-                        string infinite = HudTextConfigAsset.Fill(texts.InfiniteAmmoFormat, HudTextConfigAsset.DefaultInfiniteAmmoFormat, infiniteSecond);
-                        buffs = buffs.Length > 0 ? buffs + texts.BuffSeparator + infinite : infinite;
-                    }
-
-                    buffTextLabel.text = buffs;
-                }
-            }
-
-            // ---- interaction prompt / hint / toast --------------------------------------
-            InteractionPrompt prompt = director.CurrentPrompt;
-            string promptLabel = prompt.Label ?? "";
-            if ((int)prompt.Kind != cachedPromptKind || promptLabel != cachedPromptLabel || prompt.Cost != cachedPromptCost
-                || prompt.Count != cachedPromptCount || prompt.MaxCount != cachedPromptMaxCount)
-            {
-                cachedPromptKind = (int)prompt.Kind;
-                cachedPromptLabel = promptLabel;
-                cachedPromptCost = prompt.Cost;
-                cachedPromptCount = prompt.Count;
-                cachedPromptMaxCount = prompt.MaxCount;
-                if (promptTextLabel != null)
-                {
-                    promptTextLabel.text = InteractionPromptFormatter.Format(prompt, texts);
-                }
-            }
-
-            int hint = (int)ComputeHint(director);
-            if (hint != cachedHint)
-            {
-                cachedHint = hint;
-                if (hintTextLabel != null)
-                {
-                    hintTextLabel.text = HintMessage((Hint)hint, texts);
-                }
-            }
-
-            string toast = director.ToastText ?? "";
-            if (toast != cachedToast)
-            {
-                cachedToast = toast;
-                if (toastTextLabel != null)
-                {
-                    toastTextLabel.text = toast;
-                }
-            }
-
-            if (!effectsInitialized)
-            {
-                effectsInitialized = true;
-            }
+            crosshair.position = position;
+            SetAimGap(director.MovementSpread01);
         }
 
-        private static void UpdateShake(RectTransform rect, Vector2 restPosition, ref float elapsed, float deltaTime)
+        private void ReleaseCursor()
         {
-            if (rect == null)
-            {
-                return;
-            }
-
-            if (elapsed < 0f)
-            {
-                rect.anchoredPosition = restPosition;
-                return;
-            }
-
-            elapsed += deltaTime;
-            if (elapsed >= UiTextShake.DefaultDuration)
-            {
-                elapsed = -1f;
-                rect.anchoredPosition = restPosition;
-                return;
-            }
-
-            Vector2 offset = UiTextShake.Offset(elapsed, UiTextShake.DefaultDuration, UiTextShake.DefaultAmplitude);
-            rect.anchoredPosition = restPosition + offset;
+            if (!ownsCursor) return;
+            Cursor.visible = cursorWasVisible;
+            ownsCursor = false;
         }
 
-        /// <summary>Forces every branch above to rebuild its text on the next Update.</summary>
-        private void InvalidateTextCaches()
+        private void OnDisable()
         {
-            cachedRound = -1;
-            cachedPhase = -1;
-            cachedHealth = -1;
-            cachedMaxHealth = -1;
-            cachedWeapon = "\u0001";
-            cachedAmmo = -1;
-            cachedReserve = -1;
-            cachedReloading = -1;
-            cachedDevice = -1;
-            cachedMystery = -1;
-            cachedScore = -1;
-            cachedGold = -1;
-            cachedRevives = -1;
-            cachedDoubleActive = -1;
-            cachedDoubleSecond = -1;
-            cachedInfiniteActive = -1;
-            cachedInfiniteSecond = -1;
-            cachedPromptKind = -1;
-            cachedPromptLabel = "\u0001";
-            cachedPromptCost = -1;
-            cachedPromptCount = -1;
-            cachedPromptMaxCount = -1;
-            cachedHint = -1;
-            cachedToast = "\u0001";
-        }
-
-        private static Hint ComputeHint(CombatDirector d)
-        {
-            if (d.IsPlayerDead)
-            {
-                return Hint.Dead;
-            }
-
-            if (!d.IsInfiniteAmmoActive && d.AmmoInMagazine <= 0 && d.ReserveAmmo <= 0)
-            {
-                return Hint.EmptyNoReserve;
-            }
-
-            if (d.RoundPhaseState == RoundPhase.Intermission)
-            {
-                return Hint.Prepare;
-            }
-
-            return Hint.None;
-        }
-
-        private static string HintMessage(Hint hint, HudTextConfigAsset texts)
-        {
-            switch (hint)
-            {
-                case Hint.Dead:
-                    return texts.HintDead;
-                case Hint.EmptyNoReserve:
-                    return texts.HintEmptyNoReserve;
-                case Hint.Prepare:
-                    return texts.HintPrepare;
-                default:
-                    return "";
-            }
+            ReleaseCursor();
+            if (hudCanvas != null) hudCanvas.enabled = false;
         }
     }
 }

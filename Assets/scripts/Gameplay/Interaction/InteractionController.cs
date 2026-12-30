@@ -93,6 +93,7 @@ namespace ZombieDoomsday.Gameplay.Interaction
                 operationCounter++;
                 LastOutcome = target.Interact("interact:" + operationCounter);
                 outcome = LastOutcome;
+                currentPrompt = target.GetPrompt();
             }
 
             bool holdEligible = interactHeld && target != null && target.Kind == InteractionKind.Hold;
@@ -132,7 +133,7 @@ namespace ZombieDoomsday.Gameplay.Interaction
                 }
 
                 float radius = item.InteractionRadius;
-                float sqr = ((Vector2)item.Position - playerPosition).sqrMagnitude;
+                float sqr = item.DistanceSquared(playerPosition);
                 if (sqr <= radius * radius && sqr < bestSqr)
                 {
                     bestSqr = sqr;
