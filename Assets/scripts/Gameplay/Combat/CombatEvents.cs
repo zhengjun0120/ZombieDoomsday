@@ -68,6 +68,22 @@ namespace ZombieDoomsday.Gameplay.Combat
         }
     }
 
+    /// <summary>Published once for every shell inserted into the magazine during a shell-by-shell reload.</summary>
+    public readonly struct WeaponShellLoaded
+    {
+        public readonly string WeaponId;
+        public readonly string DisplayName;
+        public readonly int AmmoInMagazine;
+        public readonly bool ReloadContinues;
+        public WeaponShellLoaded(string weaponId, string displayName, int ammoInMagazine, bool reloadContinues)
+        {
+            WeaponId = weaponId ?? string.Empty;
+            DisplayName = displayName ?? string.Empty;
+            AmmoInMagazine = ammoInMagazine;
+            ReloadContinues = reloadContinues;
+        }
+    }
+
     /// <summary>Published once when a reload starts (not when it completes or is cancelled).</summary>
     public readonly struct WeaponReloadStarted
     {

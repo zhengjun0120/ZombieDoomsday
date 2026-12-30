@@ -57,6 +57,7 @@ namespace ZombieDoomsday.Gameplay.Combat
         [SerializeField] private Image weaponIcon;
         [SerializeField] private Sprite pistol;
         [SerializeField] private Sprite rifle;
+        [SerializeField] private Sprite shotgun;
         [SerializeField] private Text weaponText;
         [SerializeField] private Text ammoText;
         [SerializeField] private Image ammoFill;
@@ -314,7 +315,9 @@ namespace ZombieDoomsday.Gameplay.Combat
             if (changed)
             {
                 weapon = current;
-                weaponIcon.sprite = weapon.id == "weapon.rifle" ? rifle : weapon.id == "weapon.pistol" ? pistol : null;
+                weaponIcon.sprite = weapon.id == "weapon.rifle" ? rifle
+                    : weapon.id == "weapon.pistol" ? pistol
+                    : weapon.id == "weapon.shotgun" ? shotgun : null;
                 weaponIcon.enabled = weaponIcon.sprite != null;
                 string name = weapon.name;
                 if (weapon.upgraded) name += texts.WeaponDeviceSuffix;

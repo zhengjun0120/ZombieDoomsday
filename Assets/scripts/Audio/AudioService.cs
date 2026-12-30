@@ -15,9 +15,11 @@ namespace ZombieDoomsday.Audio
     public sealed class AudioService : IDisposable
     {
         private const string SoundBankName = "Main";
+        private const float ShotgunPumpDelaySeconds = 0.32f;
         private readonly IEventBus bus;
         private readonly GameObject host;
         private readonly List<EventSubscription> subscriptions = new List<EventSubscription>();
+        private AudioDelayRunner delayRunner;
         private bool bankRequested;
         private uint reloadLoopPlayingId;
         private uint reloadEndPlayingId;
@@ -26,7 +28,14 @@ namespace ZombieDoomsday.Audio
         {
             this.bus = bus ?? throw new ArgumentNullException(nameof(bus));
             this.host = host != null ? host : throw new ArgumentNullException(nameof(host));
+            delayRunner = host.GetComponent<AudioDelayRunner>();
+            if (delayRunner == null)
+            {
+                delayRunner = host.AddComponent<AudioDelayRunner>();
+            }
+
             subscriptions.Add(bus.Subscribe<WeaponFired>(OnWeaponFired));
+            subscriptions.Add(bus.Subscribe<WeaponShellLoaded>(OnWeaponShellLoaded));
             subscriptions.Add(bus.Subscribe<WeaponReloadStarted>(OnWeaponReloadStarted));
             subscriptions.Add(bus.Subscribe<WeaponReloadEnding>(OnWeaponReloadEnding));
             subscriptions.Add(bus.Subscribe<WeaponReloadEnded>(OnWeaponReloadEnded));
@@ -43,6 +52,20 @@ namespace ZombieDoomsday.Audio
             {
                 Post("Play_Rifle_Fire");
             }
+            else if (IsShotgun(evt.WeaponId, evt.DisplayName))
+            {
+                Post("Play_Shotgun_Fire");
+                PostDelayed("Play_Shotgun_Pump", ShotgunPumpDelaySeconds);
+            }
+        }
+
+        private void OnWeaponShellLoaded(WeaponShellLoaded evt)
+        {
+            if (IsShotgun(evt.WeaponId, evt.DisplayName) && evt.ReloadContinues)
+            {
+                // One insert sound per shell; the next shell starts loading right away.
+                Post("Play_Shotgun_Reload");
+            }
         }
 
         private void OnWeaponReloadStarted(WeaponReloadStarted evt)
@@ -57,6 +80,10 @@ namespace ZombieDoomsday.Audio
             {
                 Post("Play_Rifle_Reload_Start");
                 reloadLoopPlayingId = Post("Play_Rifle_Reload_Loop");
+            }
+            else if (IsShotgun(evt.WeaponId, evt.DisplayName))
+            {
+                Post("Play_Shotgun_Reload");
             }
         }
 
@@ -77,6 +104,12 @@ namespace ZombieDoomsday.Audio
         private void OnWeaponReloadEnded(WeaponReloadEnded evt)
         {
             StopReloadLoop(60);
+            if (IsShotgun(evt.WeaponId, evt.DisplayName))
+            {
+                Post("Play_Shotgun_Shell_Drop");
+                return;
+            }
+
             if (!evt.Completed)
             {
                 StopReloadEnd(60);
@@ -133,6 +166,11 @@ namespace ZombieDoomsday.Audio
             return Contains(weaponId, "rifle") || Contains(displayName, "rifle") || Contains(displayName, "步枪");
         }
 
+        private static bool IsShotgun(string weaponId, string displayName)
+        {
+            return Contains(weaponId, "shotgun") || Contains(displayName, "shotgun") || Contains(displayName, "霰弹");
+        }
+
         private static bool Contains(string value, string token)
         {
             return !string.IsNullOrEmpty(value) && value.IndexOf(token, StringComparison.OrdinalIgnoreCase) >= 0;
@@ -154,9 +192,23 @@ namespace ZombieDoomsday.Audio
             return AkSoundEngine.PostEvent(wwiseEvent, host);
         }
 
+        private void PostDelayed(string wwiseEvent, float delaySeconds)
+        {
+            if (delayRunner != null)
+            {
+                delayRunner.PostAfter(delaySeconds, wwiseEvent, host);
+            }
+        }
+
         public void Dispose()
         {
             StopReloadAudio(0);
+            if (delayRunner != null)
+            {
+                UnityEngine.Object.Destroy(delayRunner);
+                delayRunner = null;
+            }
+
             for (int i = 0; i < subscriptions.Count; i++)
             {
                 subscriptions[i].Dispose();

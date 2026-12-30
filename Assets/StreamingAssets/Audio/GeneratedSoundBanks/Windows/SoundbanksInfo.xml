@@ -166,21 +166,37 @@
 				</AcousticTexture>
 			</AcousticTextures>
 		</SoundBank>
-		<SoundBank Id="3161908922" Type="User" Language="SFX" Hash="{4281DC25-2B6A-8381-3099-CC60F0749636}">
+		<SoundBank Id="3161908922" Type="User" Language="SFX" Hash="{8F2EF2BD-E47E-D9A1-E4E6-44FF05A51BE5}">
 			<ShortName>Main</ShortName>
 			<Path>Main.bnk</Path>
 			<Media>
+				<File Id="37044520" Language="SFX" Streaming="false" Location="Memory">
+					<ShortName>pistol_shell_drop_02.wav</ShortName>
+					<CachePath>SFX/pistol_shell_drop_02_818F3B66.wem</CachePath>
+				</File>
 				<File Id="238735749" Language="SFX" Streaming="false" Location="Memory">
 					<ShortName>rifle_reload_start.wav</ShortName>
-					<CachePath>SFX/rifle_reload_start_0598C81C.wem</CachePath>
+					<CachePath>SFX/rifle_reload_start_720DDB1F.wem</CachePath>
 				</File>
 				<File Id="243068329" Language="SFX" Streaming="false" Location="Memory">
 					<ShortName>pistol_fire_05.wav</ShortName>
-					<CachePath>SFX/pistol_fire_05_ED407C72.wem</CachePath>
+					<CachePath>SFX/pistol_fire_05_E9433CFA.wem</CachePath>
+				</File>
+				<File Id="314365252" Language="SFX" Streaming="false" Location="Memory">
+					<ShortName>shotgun_reload_01.wav</ShortName>
+					<CachePath>SFX/shotgun_reload_01_818F3B66.wem</CachePath>
+				</File>
+				<File Id="332431932" Language="SFX" Streaming="false" Location="Memory">
+					<ShortName>rifle_shell_drop_03.wav</ShortName>
+					<CachePath>SFX/rifle_shell_drop_03_818F3B66.wem</CachePath>
+				</File>
+				<File Id="344857515" Language="SFX" Streaming="false" Location="Memory">
+					<ShortName>weapon_switch.wav</ShortName>
+					<CachePath>SFX/weapon_switch_6A00B74C.wem</CachePath>
 				</File>
 				<File Id="404932537" Language="SFX" Streaming="false" Location="Memory">
 					<ShortName>pistol_reload_end.wav</ShortName>
-					<CachePath>SFX/pistol_reload_end_4086D0DA.wem</CachePath>
+					<CachePath>SFX/pistol_reload_end_719F23D4.wem</CachePath>
 				</File>
 				<File Id="408292553" Language="SFX" Streaming="false" Location="Memory">
 					<ShortName>pistol_reload_loop.wav</ShortName>
@@ -188,7 +204,11 @@
 				</File>
 				<File Id="703469489" Language="SFX" Streaming="false" Location="Memory">
 					<ShortName>rifle_reload_end.wav</ShortName>
-					<CachePath>SFX/rifle_reload_end_AC9C58FB.wem</CachePath>
+					<CachePath>SFX/rifle_reload_end_A45F0417.wem</CachePath>
+				</File>
+				<File Id="708898863" Language="SFX" Streaming="false" Location="Memory">
+					<ShortName>rifle_shell_drop_02.wav</ShortName>
+					<CachePath>SFX/rifle_shell_drop_02_818F3B66.wem</CachePath>
 				</File>
 				<File Id="749296175" Language="SFX" Streaming="false" Location="Memory">
 					<ShortName>rifle_reload_loop.wav</ShortName>
@@ -196,14 +216,56 @@
 				</File>
 				<File Id="822239096" Language="SFX" Streaming="false" Location="Memory">
 					<ShortName>rifle_fire_06.wav</ShortName>
-					<CachePath>SFX/rifle_fire_06_E1E1C7F3.wem</CachePath>
+					<CachePath>SFX/rifle_fire_06_E5C713DC.wem</CachePath>
+				</File>
+				<File Id="863363540" Language="SFX" Streaming="false" Location="Memory">
+					<ShortName>rifle_shell_drop_01.wav</ShortName>
+					<CachePath>SFX/rifle_shell_drop_01_818F3B66.wem</CachePath>
+				</File>
+				<File Id="894115768" Language="SFX" Streaming="false" Location="Memory">
+					<ShortName>pistol_shell_drop_03.wav</ShortName>
+					<CachePath>SFX/pistol_shell_drop_03_818F3B66.wem</CachePath>
+				</File>
+				<File Id="921877818" Language="SFX" Streaming="false" Location="Memory">
+					<ShortName>shotgun_fire_01.wav</ShortName>
+					<CachePath>SFX/shotgun_fire_01_FB60CFEF.wem</CachePath>
+				</File>
+				<File Id="953602912" Language="SFX" Streaming="false" Location="Memory">
+					<ShortName>shotgun_pump_01.wav</ShortName>
+					<CachePath>SFX/shotgun_pump_01_818F3B66.wem</CachePath>
+				</File>
+				<File Id="992432151" Language="SFX" Streaming="false" Location="Memory">
+					<ShortName>pistol_shell_drop_01.wav</ShortName>
+					<CachePath>SFX/pistol_shell_drop_01_818F3B66.wem</CachePath>
+				</File>
+				<File Id="1011925054" Language="SFX" Streaming="false" Location="Memory">
+					<ShortName>ammo_refill.wav</ShortName>
+					<CachePath>SFX/ammo_refill_818F3B66.wem</CachePath>
+				</File>
+				<File Id="1014963245" Language="SFX" Streaming="false" Location="Memory">
+					<ShortName>bullet_hit.wav</ShortName>
+					<CachePath>SFX/bullet_hit_818F3B66.wem</CachePath>
 				</File>
 				<File Id="1047473308" Language="SFX" Streaming="false" Location="Memory">
 					<ShortName>pistol_reload_start.wav</ShortName>
 					<CachePath>SFX/pistol_reload_start_818F3B66.wem</CachePath>
 				</File>
+				<File Id="1053151395" Language="SFX" Streaming="false" Location="Memory">
+					<ShortName>shotgun_shell_drop_01.wav</ShortName>
+					<CachePath>SFX/shotgun_shell_drop_01_818F3B66.wem</CachePath>
+				</File>
 			</Media>
 			<Events>
+				<Event Id="2304419907" Name="Play_Ammo_Refill" DurationType="OneShot" DurationMin="1.0480272" DurationMax="1.0480272">
+					<MediaRefs>
+						<MediaRef Id="1011925054"/>
+					</MediaRefs>
+				</Event>
+				<Event Id="1702949728" Name="Play_Bullet_Hit" DurationType="OneShot" DurationMin="0.09135925" DurationMax="0.09679175">
+					<MediaRefs>
+						<MediaRef Id="1014963245"/>
+					</MediaRefs>
+				</Event>
 				<Event Id="4217296486" Name="Play_Pistol_Fire" DurationType="OneShot" DurationMin="0.85053414" DurationMax="0.95469236">
 					<MediaRefs>
 						<MediaRef Id="243068329"/>
@@ -224,7 +286,14 @@
 						<MediaRef Id="1047473308"/>
 					</MediaRefs>
 				</Event>
-				<Event Id="1046869819" Name="Play_Rifle_Fire" DurationType="OneShot" DurationMin="0.78831625" DurationMax="0.78831625">
+				<Event Id="2457262508" Name="Play_Pistol_Shell_Drop" DurationType="OneShot" DurationMin="0.613375" DurationMax="0.6339375">
+					<MediaRefs>
+						<MediaRef Id="37044520"/>
+						<MediaRef Id="894115768"/>
+						<MediaRef Id="992432151"/>
+					</MediaRefs>
+				</Event>
+				<Event Id="1046869819" Name="Play_Rifle_Fire" DurationType="OneShot" DurationMin="0.7658744" DurationMax="0.8114157">
 					<MediaRefs>
 						<MediaRef Id="822239096"/>
 					</MediaRefs>
@@ -244,8 +313,40 @@
 						<MediaRef Id="238735749"/>
 					</MediaRefs>
 				</Event>
+				<Event Id="1165752765" Name="Play_Rifle_Shell_Drop" DurationType="OneShot" DurationMin="0.99080837" DurationMax="1.0497249">
+					<MediaRefs>
+						<MediaRef Id="332431932"/>
+						<MediaRef Id="708898863"/>
+						<MediaRef Id="863363540"/>
+					</MediaRefs>
+				</Event>
+				<Event Id="2682934687" Name="Play_Shotgun_Fire" DurationType="OneShot" DurationMin="0.9837087" DurationMax="1.0422031">
+					<MediaRefs>
+						<MediaRef Id="921877818"/>
+					</MediaRefs>
+				</Event>
+				<Event Id="1274675397" Name="Play_Shotgun_Pump" DurationType="OneShot" DurationMin="0.4604535" DurationMax="0.4604535">
+					<MediaRefs>
+						<MediaRef Id="953602912"/>
+					</MediaRefs>
+				</Event>
+				<Event Id="1248355840" Name="Play_Shotgun_Reload" DurationType="OneShot" DurationMin="0.4079773" DurationMax="0.43223694">
+					<MediaRefs>
+						<MediaRef Id="314365252"/>
+					</MediaRefs>
+				</Event>
+				<Event Id="3180451969" Name="Play_Shotgun_Shell_Drop" DurationType="OneShot" DurationMin="0.81925917" DurationMax="0.8679749">
+					<MediaRefs>
+						<MediaRef Id="1053151395"/>
+					</MediaRefs>
+				</Event>
+				<Event Id="1005210441" Name="Play_Weapon_Switch" DurationType="OneShot" DurationMin="0.7619955" DurationMax="0.7619955">
+					<MediaRefs>
+						<MediaRef Id="344857515"/>
+					</MediaRefs>
+				</Event>
 			</Events>
 		</SoundBank>
 	</SoundBanks>
-	<FileHash>{09D79FFE-0C7A-2E5E-FFEF-04B8F1389AE5}</FileHash>
+	<FileHash>{CE14E0A8-12E1-52F6-0028-784EAAC0CB69}</FileHash>
 </SoundBanksInfo>

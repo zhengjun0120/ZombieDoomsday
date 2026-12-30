@@ -12,6 +12,13 @@ namespace ZombieDoomsday.EditModeTests
             return new WeaponDefinition("Pistol", 20f, 0.2f, 1.2f, 12, 60, 20f, 1f, 0.55f);
         }
 
+        private static WeaponDefinition Shotgun()
+        {
+            // S-12: 6-round magazine, 2.4s empty-to-full reload -> 0.4s per shell, 8 pellets.
+            return new WeaponDefinition("S-12", 18f, 2f / 3f, 2.4f, 6, 36, 28f, 0.42f, 0.65f,
+                "weapon.shotgun", 10f, 16f, 8, true);
+        }
+
         [Test]
         public void ReloadProgress_TracksActiveReloadAndResetsOnCancelOrCompletion()
         {
@@ -252,6 +259,138 @@ namespace ZombieDoomsday.EditModeTests
             Assert.AreEqual(60, weapon.ReserveAmmo);
             Assert.IsFalse(weapon.IsReloading, "refill cancels an in-progress reload");
             Assert.IsFalse(weapon.RefillAllAmmo(), "nothing left to refill");
+        }
+
+        [Test]
+        public void ShellReload_InsertsOneShellPerInterval()
+        {
+            var weapon = new WeaponRuntime(Shotgun());
+            FireTimes(weapon, 6);
+            Assert.AreEqual(0, weapon.AmmoInMagazine);
+            Assert.IsTrue(weapon.IsReloading, "firing the last shell starts the auto reload");
+            Assert.AreEqual(2.4f, weapon.ReloadRemaining, 0.0001f);
+
+            Assert.AreEqual(0, weapon.Tick(0.2f), "no shell before the 0.4s interval elapses");
+            Assert.AreEqual(0, weapon.AmmoInMagazine);
+
+            Assert.AreEqual(1, weapon.Tick(0.2f), "one shell is inserted when the interval completes");
+            Assert.AreEqual(1, weapon.AmmoInMagazine);
+            Assert.AreEqual(35, weapon.ReserveAmmo);
+            Assert.IsTrue(weapon.IsReloading);
+            Assert.AreEqual(2.0f, weapon.ReloadRemaining, 0.0001f);
+            Assert.AreEqual(1f / 6f, weapon.ReloadProgress01, 0.001f);
+
+            Assert.AreEqual(1, weapon.Tick(0.4f));
+            Assert.AreEqual(1, weapon.Tick(0.4f));
+            Assert.AreEqual(1, weapon.Tick(0.4f));
+            Assert.AreEqual(1, weapon.Tick(0.4f));
+            Assert.AreEqual(5, weapon.AmmoInMagazine);
+            Assert.AreEqual(31, weapon.ReserveAmmo);
+
+            Assert.AreEqual(1, weapon.Tick(0.4f));
+            Assert.IsFalse(weapon.IsReloading, "the reload ends after the final shell");
+            Assert.AreEqual(6, weapon.AmmoInMagazine);
+            Assert.AreEqual(30, weapon.ReserveAmmo);
+            Assert.AreEqual(0f, weapon.ReloadRemaining, 0.0001f);
+            Assert.AreEqual(0f, weapon.ReloadProgress01, 0.0001f);
+        }
+
+        [Test]
+        public void ShellReload_FromPartialMagazine_OnlyLoadsMissingShells()
+        {
+            var weapon = new WeaponRuntime(Shotgun());
+            FireTimes(weapon, 2);
+            Assert.AreEqual(4, weapon.AmmoInMagazine);
+            weapon.Tick(10f);
+
+            Assert.AreEqual(ReloadOutcome.Started, weapon.TryReload());
+            Assert.AreEqual(0.8f, weapon.ReloadRemaining, 0.0001f, "2 missing shells take 2 x 0.4s");
+
+            Assert.AreEqual(1, weapon.Tick(0.4f));
+            Assert.AreEqual(5, weapon.AmmoInMagazine);
+            Assert.AreEqual(0.4f, weapon.ReloadRemaining, 0.0001f);
+            Assert.AreEqual(0.5f, weapon.ReloadProgress01, 0.001f);
+
+            Assert.AreEqual(1, weapon.Tick(0.4f));
+            Assert.IsFalse(weapon.IsReloading);
+            Assert.AreEqual(6, weapon.AmmoInMagazine);
+            Assert.AreEqual(34, weapon.ReserveAmmo, "only the 2 loaded shells left the reserve");
+        }
+
+        [Test]
+        public void ShellReload_StopsWhenReserveRunsOut()
+        {
+            var weapon = new WeaponRuntime(new WeaponDefinition("Short", 18f, 0.6f, 2.4f, 6, 2, 28f, 0.42f, 0.65f,
+                "weapon.short", 10f, 16f, 8, true));
+            FireTimes(weapon, 6);
+            Assert.IsTrue(weapon.IsReloading);
+            Assert.AreEqual(0.8f, weapon.ReloadRemaining, 0.0001f, "only 2 shells are available from reserve");
+
+            Assert.AreEqual(1, weapon.Tick(0.4f));
+            Assert.IsTrue(weapon.IsReloading);
+            Assert.AreEqual(1, weapon.AmmoInMagazine);
+            Assert.AreEqual(1, weapon.ReserveAmmo);
+
+            Assert.AreEqual(1, weapon.Tick(0.4f));
+            Assert.IsFalse(weapon.IsReloading, "reload ends when reserve is empty");
+            Assert.AreEqual(2, weapon.AmmoInMagazine);
+            Assert.AreEqual(0, weapon.ReserveAmmo);
+        }
+
+        [Test]
+        public void ShellReload_FiringInterruptsAndKeepsLoadedShells()
+        {
+            var weapon = new WeaponRuntime(Shotgun());
+            FireTimes(weapon, 4);
+            weapon.Tick(10f);
+            Assert.AreEqual(ReloadOutcome.Started, weapon.TryReload());
+            Assert.AreEqual(1.6f, weapon.ReloadRemaining, 0.0001f);
+
+            weapon.Tick(0.8f);
+            Assert.AreEqual(4, weapon.AmmoInMagazine);
+            Assert.AreEqual(34, weapon.ReserveAmmo);
+            Assert.IsTrue(weapon.IsReloading);
+
+            Assert.AreEqual(FireOutcome.Fired, weapon.TryFire(), "firing interrupts the shell reload");
+            Assert.IsFalse(weapon.IsReloading);
+            Assert.AreEqual(3, weapon.AmmoInMagazine, "the loaded shells stay and one is fired");
+            Assert.AreEqual(34, weapon.ReserveAmmo, "remaining shells are not loaded");
+            Assert.AreEqual(weapon.FireInterval, weapon.CooldownRemaining, 0.0001f);
+        }
+
+        [Test]
+        public void ShellReload_CannotInterruptWithAnEmptyMagazine()
+        {
+            var weapon = new WeaponRuntime(Shotgun());
+            FireTimes(weapon, 6);
+            Assert.IsTrue(weapon.IsReloading);
+            Assert.AreEqual(0, weapon.AmmoInMagazine);
+
+            Assert.AreEqual(FireOutcome.Reloading, weapon.TryFire(), "no shell loaded yet, cannot fire");
+            Assert.IsTrue(weapon.IsReloading, "the reload keeps going");
+        }
+
+        [Test]
+        public void ShellReload_LargeDeltaTime_InsertsMultipleShells()
+        {
+            var weapon = new WeaponRuntime(Shotgun());
+            FireTimes(weapon, 6);
+            Assert.AreEqual(2, weapon.Tick(1f), "1.0s covers two full 0.4s shell intervals");
+            Assert.AreEqual(2, weapon.AmmoInMagazine);
+            Assert.AreEqual(34, weapon.ReserveAmmo);
+            Assert.IsTrue(weapon.IsReloading);
+        }
+
+        [Test]
+        public void WeaponDefinition_PelletCount_DefaultsToOne_AndClampsBelowOne()
+        {
+            Assert.AreEqual(1, Pistol().PelletCount);
+            Assert.IsFalse(Pistol().ShellByShellReload);
+            Assert.AreEqual(8, Shotgun().PelletCount);
+            Assert.IsTrue(Shotgun().ShellByShellReload);
+
+            var clamped = new WeaponDefinition("Zero", 1f, 1f, 1f, 1, 1, 1f, 1f, 1f, "weapon.zero", 0f, 0f, 0);
+            Assert.AreEqual(1, clamped.PelletCount);
         }
 
         [Test]

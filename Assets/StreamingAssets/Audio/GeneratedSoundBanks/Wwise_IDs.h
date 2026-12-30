@@ -13,14 +13,23 @@ namespace AK
 {
     namespace EVENTS
     {
+        static const AkUniqueID PLAY_AMMO_REFILL = 2304419907U;
+        static const AkUniqueID PLAY_BULLET_HIT = 1702949728U;
         static const AkUniqueID PLAY_PISTOL_FIRE = 4217296486U;
         static const AkUniqueID PLAY_PISTOL_RELOAD_END = 4108024339U;
         static const AkUniqueID PLAY_PISTOL_RELOAD_LOOP = 1739984046U;
         static const AkUniqueID PLAY_PISTOL_RELOAD_START = 2108151464U;
+        static const AkUniqueID PLAY_PISTOL_SHELL_DROP = 2457262508U;
         static const AkUniqueID PLAY_RIFLE_FIRE = 1046869819U;
         static const AkUniqueID PLAY_RIFLE_RELOAD_END = 88021314U;
         static const AkUniqueID PLAY_RIFLE_RELOAD_LOOP = 1634164085U;
         static const AkUniqueID PLAY_RIFLE_RELOAD_START = 3571683425U;
+        static const AkUniqueID PLAY_RIFLE_SHELL_DROP = 1165752765U;
+        static const AkUniqueID PLAY_SHOTGUN_FIRE = 2682934687U;
+        static const AkUniqueID PLAY_SHOTGUN_PUMP = 1274675397U;
+        static const AkUniqueID PLAY_SHOTGUN_RELOAD = 1248355840U;
+        static const AkUniqueID PLAY_SHOTGUN_SHELL_DROP = 3180451969U;
+        static const AkUniqueID PLAY_WEAPON_SWITCH = 1005210441U;
     } // namespace EVENTS
 
     namespace GAME_PARAMETERS
