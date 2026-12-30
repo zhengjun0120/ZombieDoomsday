@@ -994,6 +994,7 @@ namespace ZombieDoomsday.Gameplay.Combat
                 return false;
             }
 
+            HatchExitBarrier.Install(runtimeRoot, playerView, mapObjects.CollectHatchExitWorldCells());
             RebuildInteractables();
             GameLog.Info(
                 GameLog.Session,

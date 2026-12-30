@@ -914,7 +914,7 @@ namespace ZombieDoomsday.Gameplay.Combat
             for (int i = 0; i < overlaps.Length; i++)
             {
                 Collider2D hit = overlaps[i];
-                if (hit == null || hit == bodyCollider || hit.isTrigger)
+                if (hit == null || hit == bodyCollider || hit.isTrigger || hit.gameObject.layer == HatchExitBarrier.BarrierLayer)
                 {
                     continue;
                 }

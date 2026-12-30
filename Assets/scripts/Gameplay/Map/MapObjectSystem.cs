@@ -303,6 +303,18 @@ namespace ZombieDoomsday.Gameplay.Map
             return cells.ToArray();
         }
 
+        /// <summary>World cells where the discovered spawn hatches open onto the map (player air-wall positions).</summary>
+        public Vector2Int[] CollectHatchExitWorldCells()
+        {
+            var cells = new Vector2Int[hatchRecords.Count];
+            for (int i = 0; i < hatchRecords.Count; i++)
+            {
+                cells[i] = hatchRecords[i].ExitWorldCell;
+            }
+
+            return cells;
+        }
+
         /// <summary>
         /// Starts a session: converts object geometry to grid cells using the navigation
         /// origin, builds DoorLogic / HatchBoardRuntime per object, binds the views and marks

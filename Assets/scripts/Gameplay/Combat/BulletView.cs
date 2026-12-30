@@ -140,6 +140,10 @@ namespace ZombieDoomsday.Gameplay.Combat
             if (other == null || other.GetComponent<BulletView>() != null || other.GetComponent<PlayerView>() != null)
                 return true;
 
+            // Player-only air walls at hatch exits never stop bullets.
+            if (other.gameObject.layer == HatchExitBarrier.BarrierLayer)
+                return true;
+
             // Planks still block actors. Only the assigned hatch blocker lets shots through.
             var hatch = other.GetComponentInParent<SpawnHatchView>();
             return hatch != null && other == hatch.BlockerCollider;
