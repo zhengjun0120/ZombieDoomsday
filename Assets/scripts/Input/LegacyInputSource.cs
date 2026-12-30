@@ -18,6 +18,7 @@ namespace ZombieDoomsday.Input
 
         private SessionPhase phase = SessionPhase.Ready;
         private bool prevFire;
+        private bool prevReload;
         private bool prevInteract;
         private bool prevSwap;
         private bool prevPause;
@@ -43,6 +44,7 @@ namespace ZombieDoomsday.Input
             }
 
             bool fire = Input.GetKey(config.FireKey) && !SafePointerOverUi();
+            bool reload = Input.GetKey(config.ReloadKey);
             bool interact = Input.GetKey(config.InteractKey);
             bool swap = Input.GetKey(config.SwapKey);
             bool pause = Input.GetKey(config.PauseKey);
@@ -59,6 +61,7 @@ namespace ZombieDoomsday.Input
                 aim,
                 fire,
                 fire && !prevFire,
+                reload && !prevReload,
                 interact && !prevInteract,
                 interact,
                 swap && !prevSwap,
@@ -66,6 +69,7 @@ namespace ZombieDoomsday.Input
                 nextRound && !prevNextRound);
 
             prevFire = fire;
+            prevReload = reload;
             prevInteract = interact;
             prevSwap = swap;
             prevPause = pause;
