@@ -22,9 +22,9 @@
 
 ## 角色、地图与特效
 
-战斗主角沿用主菜单的 Q 版造型。先以主菜单插画制作 AI 三视图概念稿，再在空白网格上逐像素绘制五个基础朝向，保留项目提供的[鲸鱼娘成熟版设定图](https://github.com/TreapGoGo/deepseek-whale-girl/blob/main/characters/dafeiyu/reference-sheets/dafeiyu-mature-character-sheet.png)中的鲸鳍、头饰和围裙。原图来自社区维护的[鲸鱼娘开源资产库](https://github.com/TreapGoGo/deepseek-whale-girl#代码内容与素材许可)，未打包进游戏。该仓库的 MIT 许可仅覆盖网站代码，图片使用请单独核对来源说明。
+战斗主角参考用户提供的鲸鱼娘动图，保留[原设定图](https://github.com/TreapGoGo/deepseek-whale-girl/blob/main/characters/dafeiyu/reference-sheets/dafeiyu-mature-character-sheet.png)中的呆毛、鲸鳍、头饰和围裙。角色使用大块蓝紫色、浅蓝发梢和简化的明暗层次，绘图程序直接在空白像素网格上绘制。原图来自社区维护的[鲸鱼娘开源资产库](https://github.com/TreapGoGo/deepseek-whale-girl#代码内容与素材许可)，未打包进游戏。该仓库的 MIT 许可仅覆盖网站代码，图片使用请单独核对来源说明。
 
-- [whale.py](whale.py) 由 [fighters.py](fighters.py) 调用。上身按瞄准方向切换，长发、裙摆和鲸尾按六帧步态摆动。侧面转头时头顶保持居中，眼睛和刘海向瞄准方向偏移。下身按移动方向切换，支撑脚的鞋底固定在第 69 行（从 0 开始）。旧场景的 16×16 待机和行走图独立绘制。
+- [whale.py](whale.py) 由 [fighters.py](fighters.py) 调用。上身按瞄准方向切换，六帧步态中，长发和裙摆跟随步幅摆动，尾鳍错开一帧。侧面转头时头顶保持居中，眼睛和刘海向瞄准方向偏移。下身按移动方向切换，支撑脚的鞋底固定在第 69 行（从 0 开始）。旧场景的 16×16 待机和行走图独立绘制。
 - 主角单帧 56×72，两张 336×360 图集均保持 16 PPU。战斗场景的 Player/Visual/Body 等比缩放至 0.5，局部 Y 偏移 0.09375 使鞋底保留原来的落地点。Weapon 保留在 Player/Visual 下，枪口和后坐力独立于人物缩放。
 - [portrait.py](portrait.py) 和 [gear.py](gear.py) 在 48 像素网格上绘制战斗头像。表情、发饰和尾鳍细节也参考了 [AATINF 扩展图库](https://github.com/AATINF/deepseek-whale-girl-assets)中的 C01、C14、C34。
 - [fighters.py](fighters.py) 分别绘制主角上身和下身。普通僵尸和变异僵尸沿用 24×32 单帧，分别有行走和攻击动作。五个方向经游戏内镜像组成八方向。六张图集共 150 帧，保留 `Assets/Art/P0/Characters/` 中的切片 ID。
