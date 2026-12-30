@@ -148,11 +148,13 @@ namespace ZombieDoomsday.PlayModeTests
             zombie.ApplyHit(1f);
             Assert.IsTrue(zombie.GetComponentsInChildren<SpriteRenderer>()
                 .Any(r => r.sharedMaterial.shader.name == "ZombieDoomsday/HitFlash"));
-            Assert.IsNull(hud.transform.Find("Kill score"));
+            var hit = hud.GetComponentsInChildren<Text>().Single(t => t.name == "Score popup");
+            Assert.AreEqual("+10", hit.text);
             int before = run.Score;
             zombie.ApplyHit(9999f);
             zombie.ApplyHit(9999f);
-            var reward = hud.GetComponentsInChildren<Text>().Single(t => t.name == "Kill score");
+            var reward = hud.GetComponentsInChildren<Text>().Single(t => t.name == "Score popup" && t != hit);
+            Assert.Greater(reward.fontSize, hit.fontSize);
             Assert.AreEqual("+" + (run.Score - before), reward.text);
             Assert.IsFalse(reward.raycastTarget);
 
@@ -160,6 +162,7 @@ namespace ZombieDoomsday.PlayModeTests
             yield return null;
             Assert.IsFalse(edge.enabled);
             Assert.IsFalse(reward.enabled);
+            Assert.IsFalse(hit.enabled);
         }
     }
 }

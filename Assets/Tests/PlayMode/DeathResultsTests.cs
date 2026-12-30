@@ -33,7 +33,7 @@ namespace ZombieDoomsday.PlayModeTests
             int score = run.Score;
             Assert.Greater(score, 0);
             Assert.IsTrue(run.DebugSetGold(5000));
-            var shop = Object.FindObjectOfType<WeaponPurchasePointView>();
+            var shop = GameObject.Find("WeaponBuyPoint").GetComponent<WeaponPurchasePointView>();
             Assert.IsTrue(shop.Interact("results-buy").IsSuccess);
             Assert.Less(run.Gold, 5000);
 

@@ -99,7 +99,37 @@ namespace ZombieDoomsday.PlayModeTests
         }
 
         [UnityTest]
-        public IEnumerator RoundDoor_OpensAtConfiguredRound_AndLinkedHatchJoinsSameRoundsEligibleSnapshot()
+        public IEnumerator UnpaidDoors_DoNotStallRoundsTwoAndThree()
+        {
+            yield return SceneManager.LoadSceneAsync(SceneName);
+            yield return null;
+            var director = CombatDirector.Instance;
+            for (int round = 1; round <= 3; round++)
+            {
+                Assert.AreEqual(round, director.RoundNumber);
+                Assert.IsTrue(director.RequestStartNextRound());
+                Assert.AreEqual(2, director.EligibleHatches.Count);
+                Assert.IsFalse(director.IsDoorOpen("door1"));
+                Assert.IsFalse(director.IsDoorOpen("door2"));
+                int before = director.Kills;
+                float deadline = Time.realtimeSinceStartup + 30f;
+                while (director.RoundPhaseState == RoundPhase.Combat && Time.realtimeSinceStartup < deadline)
+                {
+                    for (int i = director.ActiveZombieCount - 1; i >= 0; i--)
+                    {
+                        var zombie = director.ActiveZombies[i];
+                        StringAssert.StartsWith("hatch_a_", zombie.HatchId);
+                        zombie.ApplyHit(9999f);
+                    }
+                    yield return null;
+                }
+                Assert.Greater(director.Kills, before);
+                Assert.AreEqual(RoundPhase.Intermission, director.RoundPhaseState);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator PaidDoor_ChargesOnce_AndLinkedHatchJoinsNextRound()
         {
             if (!CombatSceneInBuildSettings())
             {
@@ -114,22 +144,19 @@ namespace ZombieDoomsday.PlayModeTests
             var director = CombatDirector.Instance;
             Assert.IsNotNull(director, "CombatDirector must exist in Combat scene");
 
-            // Pick the scene door configured to open on round 2 and its linked hatch.
+            // Check the actual scene door via the same proximity and input path used in play.
             DoorView targetDoor = null;
             DoorView[] doorViews = Object.FindObjectsOfType<DoorView>();
             for (int i = 0; i < doorViews.Length; i++)
             {
-                if (doorViews[i] != null && doorViews[i].OpenRound == 2)
+                if (doorViews[i] != null && doorViews[i].DoorId == "door1")
                 {
                     targetDoor = doorViews[i];
                     break;
                 }
             }
 
-            if (targetDoor == null)
-            {
-                Assert.Ignore("no door configured with Open Round 2 in the scene");
-            }
+            Assert.IsNotNull(targetDoor);
 
             SpawnHatchView linkedHatch = null;
             SpawnHatchView[] hatchViews = Object.FindObjectsOfType<SpawnHatchView>();
@@ -142,17 +169,36 @@ namespace ZombieDoomsday.PlayModeTests
                 }
             }
 
-            Assert.IsNotNull(linkedHatch, "the round-2 door needs a linked hatch for this smoke test");
+            Assert.IsNotNull(linkedHatch, "the first door needs a linked hatch for this smoke test");
             string doorId = targetDoor.DoorId;
             string hatchId = linkedHatch.HatchId;
 
-            Assert.IsFalse(director.IsDoorOpen(doorId), "round-2 door starts closed");
+            Assert.IsFalse(director.IsDoorOpen(doorId), "door starts closed");
             Assert.IsFalse(director.IsHatchUnlocked(hatchId), "linked hatch starts locked");
-            Assert.AreEqual(InteractionPromptKind.None, targetDoor.GetPrompt().Kind, "automatic door shows no purchase prompt");
+            Assert.AreEqual(InteractionPromptKind.DoorInsufficientGold, targetDoor.GetPrompt().Kind);
 
             Assert.IsTrue(director.RequestStartNextRound(), "start round 1");
             yield return null;
-            Assert.IsFalse(director.IsDoorOpen(doorId), "round-2 door stays closed during round 1");
+            var interactions = Object.FindObjectOfType<InteractionController>();
+            Vector2 near = targetDoor.Position + Vector2.left;
+            director.DebugSetGold(targetDoor.Price - 1);
+            Assert.IsFalse(interactions.Tick(near, true, false, 0, false).IsSuccess);
+            Assert.AreEqual(targetDoor.Price - 1, director.Gold);
+            Assert.IsFalse(director.IsDoorOpen(doorId));
+            director.DebugSetGold(2 * targetDoor.Price);
+            Assert.IsFalse(interactions.Tick(Vector2.zero, true, false, 0, false).IsSuccess);
+            Assert.IsFalse(interactions.Tick(near, false, true, 0, false).IsSuccess, "holding E without a new press");
+            Assert.AreEqual(InteractionPromptKind.OpenDoor, interactions.CurrentPrompt.Kind);
+            Assert.AreEqual(targetDoor.Price, interactions.CurrentPrompt.Cost);
+            int score = director.Score;
+            Assert.IsTrue(interactions.Tick(near, true, true, 0, false).IsSuccess);
+            Assert.IsTrue(director.IsDoorOpen(doorId));
+            Assert.IsFalse(targetDoor.BlockingCollider.enabled);
+            Assert.IsTrue(director.IsHatchUnlocked(hatchId));
+            Assert.AreEqual(2, director.EligibleHatches.Count, "in-progress wave keeps its spawn snapshot");
+            Assert.IsFalse(interactions.Tick(near, true, true, 0, false).IsSuccess);
+            Assert.AreEqual(targetDoor.Price, director.Gold);
+            Assert.AreEqual(score, director.Score);
 
             // Clear round 1 fast: kill every spawned zombie as soon as it appears.
             float deadline = Time.realtimeSinceStartup + 25f;
@@ -173,11 +219,12 @@ namespace ZombieDoomsday.PlayModeTests
 
             Assert.AreEqual(2, director.RoundNumber, "round 1 should clear after killing its zombies");
             Assert.AreEqual(RoundPhase.Intermission, director.RoundPhaseState);
-            Assert.IsFalse(director.IsDoorOpen(doorId), "door waits until round 2 actually starts");
+            Assert.IsTrue(director.IsDoorOpen(doorId));
 
             Assert.IsTrue(director.RequestStartNextRound(), "start round 2");
             yield return null;
-            Assert.IsTrue(director.IsDoorOpen(doorId), "door opens automatically when round 2 starts");
+            Assert.IsTrue(director.IsDoorOpen(doorId));
+            Assert.IsFalse(director.IsDoorOpen("door2"), "round changes do not open unpaid doors");
             Assert.IsTrue(director.IsHatchUnlocked(hatchId), "linked hatch unlocks with the door");
 
             bool hatchEligible = false;
@@ -194,7 +241,7 @@ namespace ZombieDoomsday.PlayModeTests
 
             Assert.AreEqual(SessionCommandResult.Executed, root.Session.RestartSession());
             yield return null;
-            Assert.IsFalse(director.IsDoorOpen(doorId), "restart closes the automatic door again");
+            Assert.IsFalse(director.IsDoorOpen(doorId), "restart closes the purchased door again");
             Assert.IsFalse(director.IsHatchUnlocked(hatchId), "restart locks the linked hatch again");
         }
     }

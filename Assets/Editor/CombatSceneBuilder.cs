@@ -76,7 +76,7 @@ namespace ZombieDoomsday.EditorTools
         // or re-link them in the scene freely - the runtime reads the objects, not coordinates.
         private const string SeedDoorId = "door_a_b";
         private const string SeedDoorLabel = "A-B Door";
-        private const int SeedDoorOpenRound = 2;
+        private const int SeedDoorPrice = 500;
         private static readonly Vector2 SeedDoorCenter = new Vector2(12.5f, 0f);
         private static readonly Vector2 SeedDoorSize = new Vector2(1f, 2f);
 
@@ -478,8 +478,8 @@ namespace ZombieDoomsday.EditorTools
             serialized.FindProperty("bulletSpeed").floatValue = 36f;
             serialized.FindProperty("bulletLifetimeSeconds").floatValue = 0.8f;
             serialized.FindProperty("muzzleOffset").floatValue = 0.6f;
-            serialized.FindProperty("standingSpread").floatValue = 0.35f;
-            serialized.FindProperty("movingSpread").floatValue = 4.5f;
+            serialized.FindProperty("standingSpread").floatValue = 1.5f;
+            serialized.FindProperty("movingSpread").floatValue = 6f;
             serialized.FindProperty("purchasePrice").intValue = 500;
             serialized.FindProperty("refillPrice").intValue = 100;
             serialized.ApplyModifiedPropertiesWithoutUndo();
@@ -683,7 +683,7 @@ namespace ZombieDoomsday.EditorTools
         internal static DoorView CreateDoorObject(
             string id,
             string label,
-            int openRound,
+            int price,
             Vector2 center,
             Vector2 size,
             Sprite closedSprite,
@@ -700,7 +700,7 @@ namespace ZombieDoomsday.EditorTools
             collider.size = size;
 
             var view = doorGo.AddComponent<DoorView>();
-            view.Configure(id, label, openRound, renderer, collider, closedSprite, openSprite);
+            view.Configure(id, label, price, renderer, collider, closedSprite, openSprite);
             return view;
         }
 
@@ -791,7 +791,7 @@ namespace ZombieDoomsday.EditorTools
         private static void BuildDefaultMapObjects(Sprite doorClosed, Sprite doorOpen, Sprite hatchClosed, Sprite hatchOpen, Sprite plankSprite)
         {
             DoorView door = CreateDoorObject(
-                SeedDoorId, SeedDoorLabel, SeedDoorOpenRound, SeedDoorCenter, SeedDoorSize, doorClosed, doorOpen);
+                SeedDoorId, SeedDoorLabel, SeedDoorPrice, SeedDoorCenter, SeedDoorSize, doorClosed, doorOpen);
 
             for (int i = 0; i < SeedHatchIds.Length; i++)
             {
@@ -989,16 +989,27 @@ namespace ZombieDoomsday.EditorTools
             SetSpriteArray(playerSerialized.FindProperty("walkSprites"), inputs.playerWalk);
             playerSerialized.ApplyModifiedPropertiesWithoutUndo();
 
-            // Weapon purchase point moved into area B (unlocked by opening the door).
-            var buyPointGo = new GameObject("WeaponBuyPoint");
-            buyPointGo.transform.position = new Vector3(22.5f, 4.5f, 0f);
-            var buyPointRenderer = buyPointGo.AddComponent<SpriteRenderer>();
-            buyPointRenderer.sprite = inputs.buyPointSprite;
-            buyPointRenderer.sortingOrder = 8;
-            var buyPointView = buyPointGo.AddComponent<WeaponPurchasePointView>();
-            var buyPointSerialized = new SerializedObject(buyPointView);
-            buyPointSerialized.FindProperty("spriteRenderer").objectReferenceValue = buyPointRenderer;
-            buyPointSerialized.ApplyModifiedPropertiesWithoutUndo();
+            WeaponPurchasePointView CreatePoint(string name, Vector2 position, Sprite sprite,
+                WeaponConfigAsset config, bool refillOnly)
+            {
+                var point = new GameObject(name);
+                point.transform.position = position;
+                var renderer = point.AddComponent<SpriteRenderer>();
+                renderer.sprite = sprite;
+                renderer.sortingOrder = 8;
+                var view = point.AddComponent<WeaponPurchasePointView>();
+                var serialized = new SerializedObject(view);
+                serialized.FindProperty("spriteRenderer").objectReferenceValue = renderer;
+                serialized.FindProperty("weaponConfig").objectReferenceValue = config;
+                serialized.FindProperty("refillOnly").boolValue = refillOnly;
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+                return view;
+            }
+
+            var buyPointView = CreatePoint("WeaponBuyPoint", new Vector2(22.5f, 4.5f),
+                inputs.buyPointSprite, inputs.rifleConfig, false);
+            var pistolPoint = CreatePoint("PistolAmmoPoint", new Vector2(-4f, 3f),
+                LoadOptionalSingleSprite(ArtP0 + "/Props/prop_pistol_ammo.png"), inputs.weaponConfig, true);
 
             // Growth facilities in area A: five drink machines on the top row, one upgrade
             // station and one mystery box on the bottom row (no colliders on any of them).
@@ -1049,6 +1060,7 @@ namespace ZombieDoomsday.EditorTools
             var interactionSerialized = new SerializedObject(interactionController);
             var interactableComponents = new List<Component>();
             interactableComponents.Add(buyPointView);
+            interactableComponents.Add(pistolPoint);
             interactableComponents.AddRange(drinkViews);
             interactableComponents.Add(upgradeStationView);
             interactableComponents.Add(mysteryBoxView);
@@ -1074,7 +1086,6 @@ namespace ZombieDoomsday.EditorTools
             }
 
             directorSerialized.FindProperty("roundConfig").objectReferenceValue = inputs.roundConfig;
-            directorSerialized.FindProperty("buyPointWeaponConfig").objectReferenceValue = inputs.rifleConfig;
             var weaponsProp = directorSerialized.FindProperty("initialWeapons");
             weaponsProp.arraySize = 1;
             weaponsProp.GetArrayElementAtIndex(0).objectReferenceValue = inputs.weaponConfig;
@@ -1083,7 +1094,10 @@ namespace ZombieDoomsday.EditorTools
             directorSerialized.FindProperty("bulletPrefab").objectReferenceValue = inputs.bulletPrefab;
             directorSerialized.FindProperty("enemyProjectilePrefab").objectReferenceValue = inputs.enemyProjectilePrefab;
             directorSerialized.FindProperty("hud").objectReferenceValue = combatHud;
-            directorSerialized.FindProperty("purchasePointView").objectReferenceValue = buyPointView;
+            var points = directorSerialized.FindProperty("purchasePointViews");
+            points.arraySize = 2;
+            points.GetArrayElementAtIndex(0).objectReferenceValue = buyPointView;
+            points.GetArrayElementAtIndex(1).objectReferenceValue = pistolPoint;
             directorSerialized.FindProperty("interactionController").objectReferenceValue = interactionController;
 
             var drinksProp = directorSerialized.FindProperty("drinkConfigs");

@@ -68,6 +68,23 @@ namespace ZombieDoomsday.EditModeTests
         }
 
         [Test]
+        public void PaidDoorClosed_UsesUnlockedHatchesUntilNextSnapshot()
+        {
+            var selector = new MapSpawnSelector();
+            var unlocked = new HashSet<string> { "hatch_a_1", "hatch_a_2" };
+            var allowed = new[] { "hatch_b_1", "hatch_b_2" };
+            selector.BeginRound(Hatches(), unlocked, allowed);
+            Assert.AreEqual(2, selector.Count);
+            Assert.IsTrue(selector.TryGetNext(out var first));
+            Assert.AreEqual("hatch_a_1", first.Id);
+            unlocked.Add("hatch_b_1");
+            Assert.IsFalse(selector.TryGetById("hatch_b_1", out _));
+            selector.BeginRound(Hatches(), unlocked, allowed);
+            Assert.AreEqual(1, selector.Count);
+            Assert.AreEqual("hatch_b_1", selector.Slots[0].Id);
+        }
+
+        [Test]
         public void NoUnlockedHatches_YieldsNothing()
         {
             var selector = new MapSpawnSelector();

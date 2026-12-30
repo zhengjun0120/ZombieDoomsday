@@ -8,6 +8,7 @@
 | `Assets/Art/Menu/ui_logo_zombiedoomsday.png` | 256×80 | 13 | [title.py](title.py) |
 | `Assets/Art/Hud/ui_survivor.png` | 48×48 | 15 | [gear.py](gear.py) |
 | `Assets/Art/Hud/ui_weapons.png` | 64×64 | 13 | [gear.py](gear.py) |
+| `Assets/Art/P0/UI/ui_crosshair.png` | 40×40 | 3 | [gear.py](gear.py) |
 | `Assets/Art/Results/ui_results_bg.png` | 640×360 | 60 | [results.py](results.py) |
 | `Assets/Art/Results/ui_results_title.png` | 224×60 | 11 | [results.py](results.py) |
 | `Assets/Art/Results/ui_icon_stat_round.png` | 32×32 | 5 | [results.py](results.py) |
@@ -25,6 +26,8 @@
 手持图用独立的像素网格绘制，沿用图标的枪托、瞄具、护木和弹匣配色。`district.py` 里的侧视图朝右，导出时枪口朝上。手枪的原点距底边 5 像素，MK18 侧视图为 12 像素，朝下时使用枪托缩短的正视图，原点距底边 4 像素。武器层缩放为 0.8 时，枪口离角色中心分别为 0.55 和 0.6 世界单位，与武器配置一致。
 
 ![Unity 中的 MK18 八方向持枪效果](../../docs/art/mk18_preview.png)
+
+准星为独立贴图，中心点占 4×4 像素，每个方向的线条含描边占 4×12 像素。HUD 取顶部线条旋转到四个方向，随移动散布调整间距。黄色手枪箱和青色步枪箱都由 `district.py` 在 32×32 网格绘制。
 
 ## 重新绘制
 

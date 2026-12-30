@@ -184,3 +184,17 @@ rect(S,59,43,61,43)
 rect(N,60,44,60,45)
 dot(H,55,44)
 save('ui_weapons', 9, 16)
+
+# 40 px reticle. The four 4 x 12 arms slide independently in the HUD.
+setup(40,40)
+for i in range(4):
+    for x in range(18,22):
+        for y in range(2,14):
+            u,v = x,y
+            for _ in range(i):
+                u,v = 39-v,u
+            outline = x in (18,21) or y in (2,13)
+            dot(O if outline else lens if y>=11 else "f1fff8", u, v)
+rect(O,18,18,21,21)
+rect(lens,19,19,20,20)
+save("ui_crosshair", 12, 4)

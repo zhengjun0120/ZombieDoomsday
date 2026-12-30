@@ -18,12 +18,12 @@ namespace ZombieDoomsday.Gameplay.Weapons
         [SerializeField] private float bulletLifetimeSeconds = 2f / 3f;
         [SerializeField] private float muzzleOffset = 0.55f;
         [Header("Shot spread (half-angle in degrees)")]
-        [SerializeField, Range(0f, 45f)] private float standingSpread = 0.65f;
-        [SerializeField, Range(0f, 45f)] private float movingSpread = 6f;
+        [SerializeField, Range(0f, 45f)] private float standingSpread = 2f;
+        [SerializeField, Range(0f, 45f)] private float movingSpread = 8f;
 
         [Header("Shop")]
         [SerializeField] private int purchasePrice = 500;
-        [SerializeField] private int refillPrice = 100;
+        [SerializeField] private int refillPrice = 50;
 
         public int PurchasePrice => purchasePrice;
         public int RefillPrice => refillPrice;

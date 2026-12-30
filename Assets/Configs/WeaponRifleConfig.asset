@@ -22,7 +22,7 @@ MonoBehaviour:
   bulletSpeed: 36
   bulletLifetimeSeconds: 0.8
   muzzleOffset: 0.6
-  standingSpread: 0.35
-  movingSpread: 4.5
+  standingSpread: 1.5
+  movingSpread: 6
   purchasePrice: 500
   refillPrice: 100

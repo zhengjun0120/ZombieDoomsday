@@ -190,26 +190,42 @@ for name, base, glow, symbol in [
     rect(dark,11,29,13,30)
     save("fac_drink_"+name,8,16)
 
-# Ammunition case with an illuminated stencil.
-setup(32,32)
-rect(dark,1,6,30,26)
-rect(steel,2,7,29,24)
-rect(edge,3,7,28,8)
-rect(shadow,4,10,27,21)
-rect(dark,5,11,26,20)
-for x in (2,26):
-    rect(mid,x,7,x+3,25)
-    rect(yellow,x,8,x+3,10)
-    rect(orange,x,21,x+3,23)
-    line(bright,x,7,x+2,7)
-line("66d9de",7,9,24,9)
-rect("53b4bf",8,13,22,15)
-rect("d7ffed",8,13,22,13)
-poly("53b4bf",10,15,13,15,11,19,8,19)
-line("53b4bf",12,17,15,17,16,15)
-rect(edge,10,22,21,23)
-rect(dark,13,23,18,25)
-save("prop_weapon_buy",8,16)
+# An amber sidearm supply crate and a cyan rifle counter.
+for pistol in (False,True):
+    setup(32,32)
+    glow, stencil = ("ffb132","fff2b0") if pistol else ("53b4bf","d7ffed")
+    rect(dark,1,6,30,26)
+    rect(steel,2,7,29,24)
+    rect(edge,3,7,28,8)
+    rect(shadow,4,10,27,21)
+    rect(dark,5,11,26,20)
+    for x in (2,26):
+        rect(mid,x,7,x+3,25)
+        rect(yellow,x,8,x+3,10)
+        rect(orange,x,21,x+3,23)
+        line(bright,x,7,x+2,7)
+    line(glow,7,9,24,9)
+    if pistol:
+        rect(glow,8,13,18,15)
+        rect(stencil,8,13,18,13)
+        poly(glow,10,15,13,15,11,19,8,19)
+        line(glow,12,17,15,17,16,15)
+        for x in (20,23):
+            rect(glow,x,14,x+1,18)
+            dot(stencil,x,13)
+            rect(stencil,x,18,x+1,18)
+    else:
+        poly(glow,7,14,12,14,7,17)
+        rect(glow,10,14,22,15)
+        rect(stencil,11,14,21,14)
+        rect(glow,13,16,14,18)
+        rect(glow,16,16,17,17)
+        rect(glow,17,18,18,19)
+        rect(stencil,14,12,16,13)
+        line(glow,22,14,24,14)
+    rect(edge,10,22,21,23)
+    rect(dark,13,23,18,25)
+    save("prop_pistol_ammo" if pistol else "prop_weapon_buy",8,16)
 
 for opened in [False,True]:
     setup(32,32)

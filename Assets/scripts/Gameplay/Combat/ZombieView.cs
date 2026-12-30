@@ -74,7 +74,7 @@ namespace ZombieDoomsday.Gameplay.Combat
         private ZombieRuntime runtime;
         private IGameClock clock;
         private PlayerView target;
-        private Action<ZombieView> onDied;
+        private Action<ZombieView> onDamaged;
         private Action<float> onAttackPlayer;
         private Action<Vector2, Vector2, float, float, float> onFireProjectile;
         private IZombieMechanic attackMechanic;
@@ -129,7 +129,7 @@ namespace ZombieDoomsday.Gameplay.Combat
             int assignedTearSlot,
             PlayerView targetPlayer,
             IGameClock gameClock,
-            Action<ZombieView> diedCallback,
+            Action<ZombieView> damageCallback,
             Action<float> attackCallback,
             Action<Vector2, Vector2, float, float, float> fireProjectileCallback = null)
         {
@@ -138,7 +138,7 @@ namespace ZombieDoomsday.Gameplay.Combat
             attackMechanic = ZombieMechanicRegistry.Resolve(definition.Mechanic);
             clock = gameClock;
             target = targetPlayer;
-            onDied = diedCallback;
+            onDamaged = damageCallback;
             onAttackPlayer = attackCallback;
             onFireProjectile = fireProjectileCallback;
             spawnUid = spawnId;
@@ -309,31 +309,21 @@ namespace ZombieDoomsday.Gameplay.Combat
             rawPath.Clear();
             rawPoints.Clear();
             pathIndex = 0;
-            onDied = null;
+            onDamaged = null;
             onAttackPlayer = null;
             onFireProjectile = null;
             attackMechanic = null;
             gameObject.SetActive(false);
         }
 
-        /// <summary>
-        /// Applies a bullet hit. Hits only deal damage (no per-hit reward); the death callback
-        /// fires only for the killing hit, which is where score and gold are settled. Calls on
-        /// an already deactivated (dead/pooled) zombie are ignored.
-        /// </summary>
+        /// <summary>Report each damaging hit once, including the final hit before the view is pooled.</summary>
         public void ApplyHit(float damage)
         {
-            if (!active || runtime == null)
-            {
-                return;
-            }
+            if (!IsAlive || !(damage > 0f)) return;
 
             bool died = runtime.TakeDamage(damage);
-            if (died)
-            {
-                onDied?.Invoke(this);
-                return;
-            }
+            onDamaged?.Invoke(this);
+            if (died) return;
 
             if (spriteRenderer != null)
             {
