@@ -16,6 +16,15 @@ namespace ZombieDoomsday.Audio
             }
         }
 
+        // Wwise scenes have an AkAudioListener. The extra 2D clips need a Unity listener too.
+        public static void Initialize()
+        {
+            Camera camera = Camera.main;
+            if (camera != null && Object.FindObjectOfType<AudioListener>() == null)
+                camera.gameObject.AddComponent<AudioListener>();
+            Apply();
+        }
+
         // Combat initializes Wwise in Awake, after the first visit to the menu.
         public static void Apply()
         {

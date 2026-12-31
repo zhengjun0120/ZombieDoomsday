@@ -3,6 +3,7 @@
   "rootNamespace": "",
   "references": [
     "ZombieDoomsday.Runtime",
+    "AK.Wwise.Unity.API",
     "UnityEngine.TestRunner",
     "UnityEditor.TestRunner"
   ],

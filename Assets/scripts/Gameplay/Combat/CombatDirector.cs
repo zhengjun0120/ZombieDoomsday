@@ -4,6 +4,7 @@ namespace ZombieDoomsday.Gameplay.Combat
     using System.Collections.Generic;
     using UnityEngine;
     using UnityEngine.SceneManagement;
+    using ZombieDoomsday.Audio;
     using ZombieDoomsday.Boot;
     using ZombieDoomsday.Config;
     using ZombieDoomsday.Core.Diagnostics;
@@ -115,6 +116,7 @@ namespace ZombieDoomsday.Gameplay.Combat
         private ObjectPool<DropView> dropPool;
         private Transform runtimeRoot;
         private CombatFeedback feedback;
+        private CombatSounds sounds;
         private readonly Dictionary<string, int> boardCounts = new Dictionary<string, int>();
         private MapSceneTiles mapTiles;
         private MapObjectSystem mapObjects;
@@ -406,6 +408,7 @@ namespace ZombieDoomsday.Gameplay.Combat
             bus = root.Bus;
             runtimeRoot = new GameObject("CombatRuntime").transform;
             feedback = new CombatFeedback(runtimeRoot, hud);
+            sounds = new CombatSounds(runtimeRoot, bus, subscriptions);
             if (playerView != null) feedback.AddShadow(playerView.transform);
             zombiePool = new ObjectPool<ZombieView>(CreateZombie, OnZombieGet, OnZombieRelease, 8);
             bulletPool = new ObjectPool<BulletView>(CreateBullet, OnBulletGet, OnBulletRelease, 16);
@@ -579,6 +582,7 @@ namespace ZombieDoomsday.Gameplay.Combat
                 float moveSpeed = playerStats.Evaluate(StatId.PlayerMoveSpeed, playerDef.MoveSpeed);
                 playerView.SetWeaponVisual(CurrentWeaponId);
                 playerView.Tick(dt, input, input.AimWorld, moveSpeed, !player.IsDead);
+                if (!player.IsDead) sounds.Tick(dt, playerView.Position, playerMoved, activeZombies);
             }
 
             // 8. Interactions (purchases go through TransactionService; gold only).
@@ -595,6 +599,10 @@ namespace ZombieDoomsday.Gameplay.Combat
                     if (target != null)
                         feedback.Reward(target.transform.position, false, target is MysteryBoxView);
                     HandlePurchaseFeedback(target, outcome.Cost);
+                }
+                else if (outcome.Result == TransactionResult.RefusedInsufficientGold)
+                {
+                    sounds.Play(Cue.Denied, 0.4f);
                 }
             }
 
@@ -1170,6 +1178,8 @@ namespace ZombieDoomsday.Gameplay.Combat
             {
                 if (hatch == null || hatch.HatchId != e.HatchId) continue;
                 feedback.Board(hatch.transform.position, e.Boards > previous);
+                if (((Vector2)hatch.transform.position - PlayerPosition).sqrMagnitude <= 100f)
+                    sounds.Play(e.Boards > previous ? Cue.Repair : Cue.Break, 0.35f);
                 break;
             }
         }
@@ -1385,6 +1395,7 @@ namespace ZombieDoomsday.Gameplay.Combat
             var drinkView = target as DrinkMachineView;
             if (drinkView != null)
             {
+                sounds.Play(Cue.Buy);
                 string name = drinkView.DrinkName;
                 if (bus != null)
                 {
@@ -1415,6 +1426,10 @@ namespace ZombieDoomsday.Gameplay.Combat
                 if (weaponPoint.LastInteractionWasRefill && bus != null)
                 {
                     bus.Publish(new AmmoRefilled(weaponPoint.OfferLabel));
+                }
+                else if (!weaponPoint.LastInteractionWasRefill)
+                {
+                    sounds.Play(Cue.Buy);
                 }
 
                 return;
@@ -1937,6 +1952,7 @@ namespace ZombieDoomsday.Gameplay.Combat
         private void ExplodeZombie(Vector2 position, float radius, float damage)
         {
             ZombieExplosionFx.Play(position, radius);
+            if ((position - PlayerPosition).sqrMagnitude <= 225f) sounds.Play(Cue.Blast);
             if (cameraFollow != null)
             {
                 cameraFollow.Shake(0.22f, 0.24f);
@@ -2088,6 +2104,7 @@ namespace ZombieDoomsday.Gameplay.Combat
         {
             ZombieView view = Instantiate(zombiePrefab, runtimeRoot);
             view.HitMaterial = feedback.Flash;
+            view.Sounds = sounds;
             feedback.AddShadow(view.transform);
             view.gameObject.SetActive(false);
             return view;
