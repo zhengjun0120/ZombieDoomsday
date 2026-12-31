@@ -10,6 +10,7 @@ namespace ZombieDoomsday.PlayModeTests
     using ZombieDoomsday.Boot;
     using ZombieDoomsday.Gameplay.Combat;
     using ZombieDoomsday.Gameplay.Drops;
+    using ZombieDoomsday.Gameplay.Zombies;
 
     public sealed class GameAudioTests
     {
@@ -46,6 +47,45 @@ namespace ZombieDoomsday.PlayModeTests
             yield return null;
             root.Session.RestartSession();
             Assert.IsFalse(sources.Any(s => s.isPlaying));
+        }
+
+        [UnityTest]
+        public IEnumerator MutantSpit_PlaysOnlyWhenFiring_WithoutBossCue()
+        {
+            yield return SceneManager.LoadSceneAsync("Combat");
+            yield return null;
+            var run = CombatDirector.Instance;
+            Assert.IsTrue(run.RequestStartNextRound());
+            float deadline = Time.realtimeSinceStartup + 10f;
+            while (run.ActiveZombieCount == 0 && Time.realtimeSinceStartup < deadline) yield return null;
+            Assert.IsNotEmpty(run.ActiveZombies);
+            var zombie = run.ActiveZombies[0];
+            var player = Object.FindObjectOfType<PlayerView>();
+            var definition = Resources.FindObjectsOfTypeAll<RangedZombieConfigAsset>()
+                .First(c => c.ConfigId == "zombie.mutant").ToDefinition();
+            var cues = GameObject.Find("Combat sounds").GetComponents<AudioSource>().ToDictionary(s => s.clip.name);
+            var attack = new RangedZombieMechanic();
+            var runtime = new ZombieRuntime(definition, 1f, 1f);
+            int shots = 0;
+            void Place(float distance)
+            {
+                zombie.Deactivate();
+                Vector2 position = player.Position + Vector2.right * distance;
+                zombie.Activate(definition, 1f, 1f, position, position, null, null, 1, "", 0,
+                    player, CompositionRoot.Instance.Clock, null, null, (p, d, s, damage, life) => shots++);
+            }
+
+            Place(definition.AttackRange + 1f);
+            Assert.IsFalse(attack.TryAttack(definition, runtime, zombie));
+            Assert.IsFalse(cues["AcidSpit"].isPlaying);
+            Place(definition.AttackRange * 0.5f);
+            Assert.IsTrue(attack.TryAttack(definition, runtime, zombie));
+            Assert.IsTrue(cues["AcidSpit"].isPlaying);
+            Assert.IsFalse(cues["Spit"].isPlaying);
+            cues["AcidSpit"].Stop();
+            Assert.IsFalse(attack.TryAttack(definition, runtime, zombie));
+            Assert.AreEqual(1, shots);
+            Assert.IsFalse(cues["AcidSpit"].isPlaying);
         }
 
 #if UNITY_EDITOR_WIN || UNITY_STANDALONE_WIN

@@ -9,7 +9,7 @@ namespace ZombieDoomsday.Audio
 
     internal enum Cue
     {
-        Step1, Step2, Step3, Hurt, Death, Growl, Roar, Dash, Spit, Charge, Warn, Blast,
+        Step1, Step2, Step3, Hurt, Death, Growl, AcidSpit, Roar, Dash, Spit, Charge, Warn, Blast,
         Buy, Denied, Door, Repair, Break, Pickup, Upgrade, Chest, RoundStart, RoundClear
     }
 
@@ -38,7 +38,7 @@ namespace ZombieDoomsday.Audio
             {
                 AudioSource source = host.AddComponent<AudioSource>();
                 source.playOnAwake = false;
-                source.volume = 0.82f;
+                source.volume = 1f;
                 source.clip = Resources.Load<AudioClip>("GameplaySfx/" + cue);
                 voices[(int)cue] = source;
             }

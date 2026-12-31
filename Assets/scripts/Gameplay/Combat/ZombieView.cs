@@ -1328,6 +1328,7 @@ namespace ZombieDoomsday.Gameplay.Combat
             }
 
             onFireProjectile(origin, direction.normalized, speed, damage, lifetime);
+            Sounds?.Play(Cue.AcidSpit);
         }
 
         private void UpdateWalkAnimation(float dt)
