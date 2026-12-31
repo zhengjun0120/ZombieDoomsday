@@ -1,6 +1,7 @@
 namespace ZombieDoomsday.Audio
 {
     using System;
+    using System.Collections;
     using System.Collections.Generic;
     using UnityEngine;
     using ZombieDoomsday.Core.Events;
@@ -15,6 +16,8 @@ namespace ZombieDoomsday.Audio
     public sealed class AudioService : IDisposable
     {
         private const string SoundBankName = "Main";
+        // Fall time is independent of the weapon's firing interval.
+        private const float BrassDropDelay = 0.45f;
         // Shotgun timing: the pump sample is 0.4605s and the base fire interval is 0.6667s,
         // so the pump starts 0.206s after the shot and finishes right as the cooldown ends.
         private const float ShotgunPumpSeconds = 0.4604535f;
@@ -29,6 +32,7 @@ namespace ZombieDoomsday.Audio
         private readonly GameObject host;
         private readonly List<EventSubscription> subscriptions = new List<EventSubscription>();
         private AudioDelayRunner delayRunner;
+        private int sessionVersion;
         private bool bankRequested;
         private uint reloadLoopPlayingId;
         private uint reloadEndPlayingId;
@@ -53,7 +57,11 @@ namespace ZombieDoomsday.Audio
             subscriptions.Add(bus.Subscribe<WeaponReloadStarted>(OnWeaponReloadStarted));
             subscriptions.Add(bus.Subscribe<WeaponReloadEnding>(OnWeaponReloadEnding));
             subscriptions.Add(bus.Subscribe<WeaponReloadEnded>(OnWeaponReloadEnded));
-            subscriptions.Add(bus.Subscribe<SessionCleanedUp>(_ => StopReloadAudio(60)));
+            subscriptions.Add(bus.Subscribe<SessionCleanedUp>(_ =>
+            {
+                sessionVersion++;
+                StopReloadAudio(60);
+            }));
         }
 
         private void OnWeaponFired(WeaponFired evt)
@@ -61,10 +69,12 @@ namespace ZombieDoomsday.Audio
             if (IsPistol(evt.WeaponId, evt.DisplayName))
             {
                 Post("Play_Pistol_Fire");
+                delayRunner.StartCoroutine(DropBrass("Play_Pistol_Shell_Drop", sessionVersion));
             }
             else if (IsRifle(evt.WeaponId, evt.DisplayName))
             {
                 Post("Play_Rifle_Fire");
+                delayRunner.StartCoroutine(DropBrass("Play_Rifle_Shell_Drop", sessionVersion));
             }
             else if (IsShotgun(evt.WeaponId, evt.DisplayName))
             {
@@ -94,6 +104,13 @@ namespace ZombieDoomsday.Audio
                 float shellDropDelay = pumpStart + shellDropInPump / pumpRate;
                 PostDelayed("Play_Shotgun_Shell_Drop", shellDropDelay);
             }
+        }
+
+        private IEnumerator DropBrass(string wwiseEvent, int shotSession)
+        {
+            // Cancel only the new casing sounds on restart, leaving the shotgun runner alone.
+            yield return new WaitForSeconds(BrassDropDelay);
+            if (shotSession == sessionVersion && host != null) Post(wwiseEvent);
         }
 
         private void OnWeaponShellLoaded(WeaponShellLoaded evt)

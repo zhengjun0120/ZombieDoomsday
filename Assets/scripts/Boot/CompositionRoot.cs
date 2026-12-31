@@ -78,7 +78,7 @@ namespace ZombieDoomsday.Boot
 
         private void Start()
         {
-            MasterVolume.Apply();
+            MasterVolume.Initialize();
         }
 
         private void Update()

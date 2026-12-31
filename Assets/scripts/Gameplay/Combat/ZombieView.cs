@@ -4,6 +4,7 @@ namespace ZombieDoomsday.Gameplay.Combat
     using System;
     using System.Collections.Generic;
     using UnityEngine;
+    using ZombieDoomsday.Audio;
     using ZombieDoomsday.Core.Clock;
     using ZombieDoomsday.Core.Diagnostics;
     using ZombieDoomsday.Gameplay.Boards;
@@ -117,6 +118,7 @@ namespace ZombieDoomsday.Gameplay.Combat
         internal Material HitMaterial { get; set; }
         internal bool IsMutant { get; private set; }
         public bool IsExploder { get; private set; }
+        internal CombatSounds Sounds { get; set; }
         public bool IsBoss { get; private set; }
         /// <summary>True when this zombie is part of the round alive count (death decrements the round).</summary>
         public bool CountsTowardRound { get; private set; }
@@ -400,6 +402,7 @@ namespace ZombieDoomsday.Gameplay.Combat
             }
 
             active = false;
+            Sounds?.Silence(this);
             UnregisterActiveZombie();
             if (body != null)
             {
@@ -786,6 +789,7 @@ namespace ZombieDoomsday.Gameplay.Combat
 
             if (state != BossSkillState.Explode && bossCharging)
             {
+                Sounds?.Silence(this);
                 bossCharging = false;
                 SetBossTint(directionalSprites ? Color.white : bossPlaceholderColor);
             }
@@ -799,6 +803,7 @@ namespace ZombieDoomsday.Gameplay.Combat
                     if (previous != BossSkillState.Dash)
                     {
                         BeginBossDash(pos, playerPos);
+                        Sounds?.Play(Cue.Dash);
                     }
 
                     UpdateBossDash(dt, pos, playerPos);
@@ -807,6 +812,7 @@ namespace ZombieDoomsday.Gameplay.Combat
                     if (previous != BossSkillState.Explode)
                     {
                         bossChargePulse = 0f;
+                        Sounds?.Charge(this, runtime.Definition.Boss.Explode.ChargeSeconds);
                     }
 
                     UpdateBossExplodeCharge(dt, pos, playerPos);
@@ -850,6 +856,7 @@ namespace ZombieDoomsday.Gameplay.Combat
             if (delta.sqrMagnitude > 0.0001f)
             {
                 onFireProjectile(pos, delta.normalized, ranged.ProjectileSpeed, ranged.Damage, ranged.ProjectileLifetime);
+                Sounds?.Play(Cue.Spit);
             }
         }
 

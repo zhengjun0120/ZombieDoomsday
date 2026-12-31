@@ -46,7 +46,7 @@ namespace ZombieDoomsday.Menu
             ApplyDisplay();
             volume.SetValueWithoutNotify(MasterVolume.Percent);
             volumeValue.text = MasterVolume.Percent + "%";
-            MasterVolume.Apply();
+            MasterVolume.Initialize();
 
             play.onClick.AddListener(Play);
             controls.onClick.AddListener(() => Show(guide, closeGuide, controls));
