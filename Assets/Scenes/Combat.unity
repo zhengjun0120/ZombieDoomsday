@@ -1693,7 +1693,7 @@ Transform:
   m_GameObject: {fileID: 276210100}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 64.08, y: -7.85, z: 0}
+  m_LocalPosition: {x: 62.11, y: -7.51, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -1735,7 +1735,7 @@ MonoBehaviour:
   label: "\u4E00\u53F7\u95E8"
   openingMode: 0
   openRound: 3
-  price: 500
+  price: 100
   spriteRenderer: {fileID: 291032441}
   blockingCollider: {fileID: 291032440}
   closedSprite: {fileID: 21300000, guid: 2bb70eb1f44fc38459a7d0bda0db523d, type: 3}
@@ -2101,7 +2101,7 @@ Transform:
   m_GameObject: {fileID: 323916043}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -6.0783157, y: -16.939034, z: -0.0029945448}
+  m_LocalPosition: {x: -6.0783157, y: -17.22, z: -0.0029945448}
   m_LocalScale: {x: 2.1304417, y: 2.1304417, z: 2.1304417}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -2605,7 +2605,7 @@ Transform:
   m_GameObject: {fileID: 384865723}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 57.62, y: -7.46, z: 0}
+  m_LocalPosition: {x: 58.36, y: -7.46, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -2638,7 +2638,7 @@ Transform:
   m_GameObject: {fileID: 400928006}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -3.51, y: -17.23, z: -0.0029945448}
+  m_LocalPosition: {x: -3.51, y: -17.38, z: -0.0029945448}
   m_LocalScale: {x: 1.6566, y: 1.6566, z: 1.6566}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -2766,7 +2766,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!114 &408853756
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3724,7 +3724,7 @@ Transform:
   m_GameObject: {fileID: 516337641}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -0.82831573, y: -16.829033, z: -0.0029945448}
+  m_LocalPosition: {x: -0.82831573, y: -17.29, z: -0.0029945448}
   m_LocalScale: {x: 2.1304417, y: 2.1304417, z: 2.1304417}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -4970,7 +4970,7 @@ Transform:
   m_GameObject: {fileID: 672877308}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -5.33, y: -17.23, z: -0.0029945448}
+  m_LocalPosition: {x: -5.33, y: -17.36, z: -0.0029945448}
   m_LocalScale: {x: 1.6566, y: 1.6566, z: 1.6566}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -23767,7 +23767,7 @@ Transform:
   m_GameObject: {fileID: 915041545}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0.1, y: -17.27, z: -0.0029945448}
+  m_LocalPosition: {x: 0.1, y: -17.46, z: -0.0029945448}
   m_LocalScale: {x: 1.6566, y: 1.6566, z: 1.6566}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -23905,7 +23905,7 @@ Transform:
   m_GameObject: {fileID: 917443788}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -1.69, y: -17.3, z: -0.0029945448}
+  m_LocalPosition: {x: -1.69, y: -17.45, z: -0.0029945448}
   m_LocalScale: {x: 1.6566, y: 1.6566, z: 1.6566}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -26195,8 +26195,8 @@ MonoBehaviour:
   interactionRadius: 1.4
   doorId: door3
   label: "\u4E00\u53F7\u95E8"
-  openingMode: 0
-  openRound: 3
+  openingMode: 1
+  openRound: 5
   price: 500
   spriteRenderer: {fileID: 1195407294}
   blockingCollider: {fileID: 1195407293}
@@ -31033,7 +31033,7 @@ Transform:
   m_GameObject: {fileID: 1988228765}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 80.76, y: -16.27, z: 0}
+  m_LocalPosition: {x: 73.81, y: 9.62, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -31066,7 +31066,7 @@ Transform:
   m_GameObject: {fileID: 1988229001}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 76.5, y: -16.3, z: 0}
+  m_LocalPosition: {x: 71.26, y: 11.77, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -31398,7 +31398,7 @@ MonoBehaviour:
   label: "\u4E8C\u53F7\u95E8"
   openingMode: 0
   openRound: 3
-  price: 750
+  price: 500
   spriteRenderer: {fileID: 2040674984}
   blockingCollider: {fileID: 2040674983}
   closedSprite: {fileID: 21300000, guid: 8d47272b8843f5f47a60e21eed022589, type: 3}
@@ -37387,41 +37387,6 @@ Tilemap:
     e31: 0
     e32: 0
     e33: 1
---- !u!1660057539 &9223372036854775807
-SceneRoots:
-  m_ObjectHideFlags: 0
-  m_Roots:
-  - {fileID: 2135339753}
-  - {fileID: 671444576}
-  - {fileID: 181963934}
-  - {fileID: 217082851}
-  - {fileID: 1290112532}
-  - {fileID: 2117009469}
-  - {fileID: 1739094133}
-  - {fileID: 291032442}
-  - {fileID: 1195407295}
-  - {fileID: 2040674985}
-  - {fileID: 46167735}
-  - {fileID: 2064405081}
-  - {fileID: 550164881}
-  - {fileID: 435756663}
-  - {fileID: 1988228768}
-  - {fileID: 1988229002}
-  - {fileID: 667916870}
-  - {fileID: 858713555}
-  - {fileID: 384865726}
-  - {fileID: 2049271619}
-  - {fileID: 550929509}
-  - {fileID: 276210103}
-  - {fileID: 408853758}
-  - {fileID: 761196264}
-  - {fileID: 23735648}
-  - {fileID: 1679893757}
-  - {fileID: 1676064721}
-  - {fileID: 511707990}
-  - {fileID: 1898185665}
-  - {fileID: 2067179373}
-  - {fileID: 409884512}
 --- !u!1 &9182736400
 GameObject:
   m_ObjectHideFlags: 0
@@ -37548,3 +37513,39 @@ Transform:
   m_Children: []
   m_Father: {fileID: 9182736401}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1660057539 &9223372036854775807
+SceneRoots:
+  m_ObjectHideFlags: 0
+  m_Roots:
+  - {fileID: 2135339753}
+  - {fileID: 671444576}
+  - {fileID: 181963934}
+  - {fileID: 217082851}
+  - {fileID: 1290112532}
+  - {fileID: 2117009469}
+  - {fileID: 1739094133}
+  - {fileID: 291032442}
+  - {fileID: 1195407295}
+  - {fileID: 2040674985}
+  - {fileID: 46167735}
+  - {fileID: 2064405081}
+  - {fileID: 550164881}
+  - {fileID: 435756663}
+  - {fileID: 1988228768}
+  - {fileID: 1988229002}
+  - {fileID: 667916870}
+  - {fileID: 858713555}
+  - {fileID: 384865726}
+  - {fileID: 2049271619}
+  - {fileID: 550929509}
+  - {fileID: 276210103}
+  - {fileID: 408853758}
+  - {fileID: 761196264}
+  - {fileID: 23735648}
+  - {fileID: 1679893757}
+  - {fileID: 1676064721}
+  - {fileID: 511707990}
+  - {fileID: 1898185665}
+  - {fileID: 2067179373}
+  - {fileID: 409884512}
+  - {fileID: 9182736401}

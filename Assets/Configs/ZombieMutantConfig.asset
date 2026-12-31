@@ -14,14 +14,14 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   configId: zombie.mutant
   displayName: "\u53D8\u5F02\u50F5\u5C38"
-  maxHealth: 80
+  maxHealth: 100
   moveSpeed: 1.5
   tearSecondsPerPlank: 2.5
-  killScore: 80
-  killGold: 80
-  attackDamage: 12
-  attackRange: 7
-  attackIntervalSeconds: 2
+  killScore: 200
+  killGold: 200
+  attackDamage: 20
+  attackRange: 10
+  attackIntervalSeconds: 2.5
   preferredRange: 4
-  projectileSpeed: 8
+  projectileSpeed: 10
   projectileLifetime: 3

@@ -16,7 +16,7 @@
 | `ZombieExploderConfig.asset` | `zombie.exploder` | 自爆僵尸（近战+死亡范围爆炸）数值 | Zombie Config 面板 | 对之后新生成的僵尸生效 |
 | `ZombieBossConfig.asset` | `zombie.boss` | Boss 僵尸（近战 + 远程模式/冲刺/站桩爆炸三技能）数值 | Zombie Config 面板 | 对之后新生成的僵尸生效 |
 | `RoundConfig.asset` | `rounds.default` | 5 个回合的波次表与出怪口/覆盖 | Round Config 面板 | 重开/新一局生效 |
-| `UpgradeStationConfig.asset` | `upgrade.station` | 强化装置价格与倍率 | 默认 Inspector | 重开/新一局生效 |
+| `UpgradeStationConfig.asset` | `upgrade.station` | 强化装置按武器多级升级配置（价格/多属性修改） | 默认 Inspector | 重开/新一局生效 |
 | `MysteryBoxConfig.asset` | `mystery.box` | 神秘箱价格、权重、强化与武器池 | 默认 Inspector | 重开/新一局生效 |
 | `ReviveConfig.asset` | `revive.rules` | 固定回合复活配给与复活无敌 | 默认 Inspector | 重开/新一局生效 |
 | `DropConfig.asset` | `drop.table` | 击杀掉落概率、权重与增益时长 | 默认 Inspector | 重开/新一局生效 |
@@ -53,7 +53,7 @@
 
 - 代码内的 `Default*` 常量是 **100 / 4.5 / 3.5 / 10**，面板 **Reset To Defaults** 恢复的是这组代码默认值，不是上面的当前资产值。
 - 面板修改在 Play 中立即生效：改 `maxHealth` 时当前生命值只在调低上限时被收束到新上限（不致死、不立即回血）；`Ctrl+R` 重开或重新 Play 会重新读取资产。
-- 回血规则：`距上次受伤 ≥ regenDelaySeconds` 且未满血时，按 `regenPerSecond` 恢复生命。
+- 回血规则：`距上次受伤 ≥ regenDelaySeconds` 且未满血时，按 `regenPerSecond` 恢复生命。**进入间歇回合**（回合清场后、以及开局整备阶段）时生命直接回满（`PlayerSurvival.RestoreFullHealth`），不受回血延迟/速度限制；死亡状态不回血。
 
 ---
 
@@ -79,6 +79,7 @@
 用途与推导：
 
 - 手枪是开局初始武器（`CombatDirector.initialWeapons`）；步枪是武器购买点出售/补弹的武器（`buyPointWeaponConfig`），购买点价格读取步枪的 `purchasePrice=500`、`refillPrice=100`，手枪的价格字段当前流程不参与。
+- **武器栏**：默认最多持有 **3 把**武器（`WeaponInventory.DefaultMaxSlots = 3`），新武器优先填入空槽并成为当前武器，满 3 把后再获得新武器才替换当前槽；`Q`（`swapKey`）在当前持有的武器间循环切换。
 - **理论 DPS（不含换弹/饮料/强化）= damage ÷ fireInterval**：手枪 `20 ÷ 0.2 = 100.0 HP/s`；步枪 `25 ÷ 0.12 ≈ 208.33 HP/s`。
 - **弹道最大射程 ≈ bulletSpeed × bulletLifetimeSeconds**：手枪 `20×1 = 20` 单位；步枪 `24×1.2 = 28.8` 单位。
 - **备弹总输出（未计增益/换弹）= (magazineSize + reserveAmmo) × damage**：手枪 `72×20 = 1440`；步枪 `144×25 = 3600`。
@@ -212,16 +213,33 @@
 
 ## 5. 强化装置：`UpgradeStationConfig.asset`
 
-| 字段 | 当前值 | 含义 |
-| --- | --- | --- |
-| `configId` | `upgrade.station` | 配置标识 |
-| `label` | `Upgrade Station` | 交互提示名称 |
-| `price` | **400**（金币） | 单次强化价格；分数不扣 |
-| `stat` | **0**（`StatId.WeaponDamage`） | 被强化的属性 |
-| `op` | **1**（`ModifierOp.Multiply`） | 叠算方式（0=Add 加算，1=Multiply 乘算） |
-| `value` | **1.35** | 强化倍率：当前武器伤害 ×1.35 |
+字段结构（每把武器独立一条升级轨道，每级可配置独立价格与多条属性修改）：
 
-口径：只强化**当前手持武器**；同一把武器只能装一次装置强化（再次交互提示 Already Upgraded 且不扣费）；每把武器分别计算（两把都强化需各付 400）。示例：手枪 20→**27** 伤害；步枪 25→**33.75** 伤害（再与饮料/回合等其他来源叠算）。
+| 字段 | 含义 |
+| --- | --- |
+| `configId` | `upgrade.station` |
+| `label` | 交互提示名称（`Upgrade Station`） |
+| `defaultLevels` | 未配置专属轨道的武器使用的默认升级序列（`price` + `modifiers[]`） |
+| `weaponTracks[]` | 按武器配置的轨道：`weaponId` 精确匹配武器 `WeaponId`；`levels[]` 为按顺序购买的升级等级；空轨道表示该武器不可强化 |
+| `levels[].price` | 该级金币价格（分数不扣） |
+| `levels[].modifiers[]` | 该级应用的属性修改：`stat`（0=`WeaponDamage` 伤害、1=`WeaponFireInterval` 射击间隔、2=`WeaponReloadTime` 换弹时间）、`op`（0=Add 加算，1=Multiply 乘算）、`value` |
+
+当前配置：
+
+| 武器轨道 | 等级 | 价格（金币） | 修改参数 | 示例（基础值 → 满级） |
+| --- | --- | --- | --- | --- |
+| 默认 `defaultLevels`（未配置专属轨道的武器） | Lv1 | 400 | 伤害 ×1.35 | 20 → 27 |
+| 手枪 `weapon.pistol` | Lv1 | 400 | 伤害 ×1.35 | 伤害 20 → 27 |
+| | Lv2 | 700 | 伤害 ×1.25、射击间隔 ×0.9 | 伤害 27 → 33.75；间隔 0.2s → 0.18s |
+| | Lv3 | 1100 | 伤害 ×1.3、换弹时间 ×0.85 | 伤害 33.75 → 43.875；换弹 1.2s → 1.02s |
+| 步枪 `weapon.rifle` | Lv1 | 500 | 伤害 ×1.25 | 伤害 25 → 31.25 |
+| | Lv2 | 800 | 射击间隔 ×0.9、换弹时间 ×0.85 | 间隔 0.12s → 0.108s；换弹 1.6s → 1.36s |
+| | Lv3 | 1300 | 伤害 ×1.3 | 伤害 31.25 → 40.625 |
+| 霰弹枪 `weapon.shotgun` | Lv1 | 600 | 伤害 ×1.2 | 伤害 18 → 21.6 |
+| | Lv2 | 900 | 换弹时间 ×0.8 | 换弹 2.4s → 1.92s |
+| | Lv3 | 1400 | 伤害 ×1.3、射击间隔 ×0.9 | 伤害 21.6 → 28.08；间隔 0.667s → 0.6s |
+
+口径：只强化**当前手持武器**；每次交互购买该武器轨道的下一级（`CurrentTier` 从 0 起、`MaxTier` 为该武器轨道等级数），满级后提示 Already Upgraded 且不扣费。每级使用独立来源 `upgrade:device`（Lv1）/`upgrade:device:<n>`（Lv n）叠加到该武器 `StatBlock`，并补满该武器弹药；每把武器单独记录已购等级，切换武器后按该武器下一级报价。未配置专属轨道的武器回退到 `defaultLevels`（默认 1 级、400 金、伤害 ×1.35）；其余数值与饮料/回合等来源继续叠算。
 
 ---
 

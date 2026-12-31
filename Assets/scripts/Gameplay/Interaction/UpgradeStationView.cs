@@ -6,8 +6,8 @@ namespace ZombieDoomsday.Gameplay.Interaction
     using ZombieDoomsday.Gameplay.Upgrades;
 
     /// <summary>
-    /// Scene view of the device upgrade station (Instant interaction). Upgrades the current
-    /// weapon once via UpgradeStationLogic; missing art falls back to a tinted square.
+    /// Scene view of the device upgrade station (Instant interaction). Buys the next upgrade
+    /// level of the current weapon via UpgradeStationLogic; missing art falls back to a tinted square.
     /// </summary>
     public sealed class UpgradeStationView : InteractableBehaviour
     {

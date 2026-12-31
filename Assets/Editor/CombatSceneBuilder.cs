@@ -610,14 +610,45 @@ namespace ZombieDoomsday.EditorTools
 
             EnsureFolder(ConfigsFolder);
             var asset = ScriptableObject.CreateInstance<UpgradeStationConfigAsset>();
+            asset.Configure(
+                "Upgrade Station",
+                new[]
+                {
+                    new UpgradeStationConfigAsset.LevelEntry(400,
+                        new UpgradeStationConfigAsset.ModifierEntry(StatId.WeaponDamage, ModifierOp.Multiply, 1.35f))
+                },
+                new[]
+                {
+                    new UpgradeStationConfigAsset.WeaponTrackEntry("weapon.pistol",
+                        new UpgradeStationConfigAsset.LevelEntry(400,
+                            new UpgradeStationConfigAsset.ModifierEntry(StatId.WeaponDamage, ModifierOp.Multiply, 1.35f)),
+                        new UpgradeStationConfigAsset.LevelEntry(700,
+                            new UpgradeStationConfigAsset.ModifierEntry(StatId.WeaponDamage, ModifierOp.Multiply, 1.25f),
+                            new UpgradeStationConfigAsset.ModifierEntry(StatId.WeaponFireInterval, ModifierOp.Multiply, 0.9f)),
+                        new UpgradeStationConfigAsset.LevelEntry(1100,
+                            new UpgradeStationConfigAsset.ModifierEntry(StatId.WeaponDamage, ModifierOp.Multiply, 1.3f),
+                            new UpgradeStationConfigAsset.ModifierEntry(StatId.WeaponReloadTime, ModifierOp.Multiply, 0.85f))),
+                    new UpgradeStationConfigAsset.WeaponTrackEntry("weapon.rifle",
+                        new UpgradeStationConfigAsset.LevelEntry(500,
+                            new UpgradeStationConfigAsset.ModifierEntry(StatId.WeaponDamage, ModifierOp.Multiply, 1.25f)),
+                        new UpgradeStationConfigAsset.LevelEntry(800,
+                            new UpgradeStationConfigAsset.ModifierEntry(StatId.WeaponFireInterval, ModifierOp.Multiply, 0.9f),
+                            new UpgradeStationConfigAsset.ModifierEntry(StatId.WeaponReloadTime, ModifierOp.Multiply, 0.85f)),
+                        new UpgradeStationConfigAsset.LevelEntry(1300,
+                            new UpgradeStationConfigAsset.ModifierEntry(StatId.WeaponDamage, ModifierOp.Multiply, 1.3f))),
+                    new UpgradeStationConfigAsset.WeaponTrackEntry("weapon.shotgun",
+                        new UpgradeStationConfigAsset.LevelEntry(600,
+                            new UpgradeStationConfigAsset.ModifierEntry(StatId.WeaponDamage, ModifierOp.Multiply, 1.2f)),
+                        new UpgradeStationConfigAsset.LevelEntry(900,
+                            new UpgradeStationConfigAsset.ModifierEntry(StatId.WeaponReloadTime, ModifierOp.Multiply, 0.8f)),
+                        new UpgradeStationConfigAsset.LevelEntry(1400,
+                            new UpgradeStationConfigAsset.ModifierEntry(StatId.WeaponDamage, ModifierOp.Multiply, 1.3f),
+                            new UpgradeStationConfigAsset.ModifierEntry(StatId.WeaponFireInterval, ModifierOp.Multiply, 0.9f)))
+                });
             var serialized = new SerializedObject(asset);
             serialized.FindProperty("configId").stringValue = "upgrade.station";
-            serialized.FindProperty("label").stringValue = "Upgrade Station";
-            serialized.FindProperty("price").intValue = 400;
-            serialized.FindProperty("stat").enumValueIndex = (int)StatId.WeaponDamage;
-            serialized.FindProperty("op").enumValueIndex = (int)ModifierOp.Multiply;
-            serialized.FindProperty("value").floatValue = 1.35f;
             serialized.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(asset);
             AssetDatabase.CreateAsset(asset, UpgradeStationConfigPath);
             return asset;
         }

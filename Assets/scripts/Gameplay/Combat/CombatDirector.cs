@@ -852,7 +852,7 @@ namespace ZombieDoomsday.Gameplay.Combat
             reloadWeaponId = string.Empty;
             reloadWeaponName = string.Empty;
             playerStats = new StatBlock();
-            inventory = new WeaponInventory(2);
+            inventory = new WeaponInventory(WeaponInventory.DefaultMaxSlots);
             spread = new WeaponSpread();
             weaponStats = new WeaponStatService(inventory, playerStats);
             upgrades = new WeaponUpgradeRegistry();
@@ -861,7 +861,7 @@ namespace ZombieDoomsday.Gameplay.Combat
             player = new PlayerSurvival(playerDef, playerStats, HandleReviveRequest, revives.InvulnerabilitySeconds);
             player.Reset();
 
-            for (int i = 0; i < initialWeapons.Length && i < 2; i++)
+            for (int i = 0; i < initialWeapons.Length && i < inventory.MaxSlots; i++)
             {
                 var runtime = new WeaponRuntime(initialWeapons[i].ToDefinition());
                 inventory.Add(runtime);
@@ -1357,6 +1357,13 @@ namespace ZombieDoomsday.Gameplay.Combat
 
         private void OnIntermissionStarted(int nextRound, float seconds)
         {
+            // Entering an intermission (round cleared, including the rest before round 1)
+            // tops the player back up to full health.
+            if (player != null && !player.IsDead)
+            {
+                player.RestoreFullHealth();
+            }
+
             bus.Publish(new IntermissionStarted(nextRound, seconds));
         }
 

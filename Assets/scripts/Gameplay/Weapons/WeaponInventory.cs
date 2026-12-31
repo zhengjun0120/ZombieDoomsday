@@ -3,19 +3,22 @@ namespace ZombieDoomsday.Gameplay.Weapons
 {
     using System.Collections.Generic;
 
-    /// <summary>Weapon slots (max 2). Each weapon keeps its own ammo and state; swapping cancels reload.</summary>
+    /// <summary>Weapon slots (default 3). Each weapon keeps its own ammo and state; swapping cancels reload.</summary>
     public sealed class WeaponInventory
     {
+        public const int DefaultMaxSlots = 3;
+
         private readonly List<WeaponRuntime> slots = new List<WeaponRuntime>();
         private readonly int maxSlots;
         private int currentIndex;
 
-        public WeaponInventory(int maxSlots = 2)
+        public WeaponInventory(int maxSlots = DefaultMaxSlots)
         {
             this.maxSlots = maxSlots < 1 ? 1 : maxSlots;
         }
 
         public int Count => slots.Count;
+        public int MaxSlots => maxSlots;
         public int CurrentIndex => currentIndex;
         public WeaponRuntime Current => slots.Count > 0 ? slots[currentIndex] : null;
         public IReadOnlyList<WeaponRuntime> Weapons => slots;
