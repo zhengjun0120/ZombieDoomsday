@@ -107,6 +107,7 @@ namespace ZombieDoomsday.Gameplay.Combat
         private readonly List<BossSpawnZoneView> bossSpawnZones = new List<BossSpawnZoneView>();
         private readonly List<BossSpawnZoneLogic> bossSpawnLogics = new List<BossSpawnZoneLogic>();
         private readonly Dictionary<long, GameObject> bossBarriers = new Dictionary<long, GameObject>();
+        private CombatLightingRig lightingRig;
 
         private CompositionRoot root;
         private IEventBus bus;
@@ -425,6 +426,7 @@ namespace ZombieDoomsday.Gameplay.Combat
             }
 
             CollectBossSpawnZones();
+            InstallLighting();
             FloorDetail.Draw(mapTiles, runtimeRoot);
             subscriptions.Add(bus.Subscribe<HatchBoardsChanged>(OnBoardsChanged));
             EnsureCameraFollow();
@@ -1038,6 +1040,20 @@ namespace ZombieDoomsday.Gameplay.Combat
                 + " obstacleColliders=" + mapTiles.EnvironmentColliderCount
                 + " obstacleCells=" + mapTiles.ObstacleCellCount);
             return true;
+        }
+
+        /// <summary>
+        /// Installs the 2D lighting rig once at startup: dim ambient global light + a warm
+        /// point light following the player (bullets and explosions add transient lights).
+        /// </summary>
+        private void InstallLighting()
+        {
+            if (lightingRig != null)
+            {
+                return;
+            }
+
+            lightingRig = CombatLightingRig.Install(runtimeRoot, playerView != null ? playerView.transform : null);
         }
 
         /// <summary>

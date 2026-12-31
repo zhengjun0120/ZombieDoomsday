@@ -3,6 +3,7 @@ namespace ZombieDoomsday.Gameplay.Combat
 {
     using System;
     using UnityEngine;
+    using UnityEngine.Rendering.Universal;
     using ZombieDoomsday.Gameplay.Interaction;
     using ZombieDoomsday.Core.Clock;
 
@@ -13,8 +14,11 @@ namespace ZombieDoomsday.Gameplay.Combat
     [DisallowMultipleComponent]
     public sealed class BulletView : MonoBehaviour
     {
+        private const float FireLightIntensity = 0.9f;
+
         [SerializeField] private Rigidbody2D body;
 
+        private Light2D fireLight;
         private Vector2 direction;
         private float speed;
         private float damage;
@@ -66,6 +70,7 @@ namespace ZombieDoomsday.Gameplay.Combat
             onDespawn = despawnCallback;
             launched = true;
             start = origin;
+            EnsureFireLight();
             if (streak != null) streak.localScale = Vector3.zero;
 
             transform.position = new Vector3(origin.x, origin.y, 0f);
@@ -80,13 +85,46 @@ namespace ZombieDoomsday.Gameplay.Combat
         public void Stop()
         {
             launched = false;
+            if (fireLight != null) fireLight.enabled = false;
             if (streak != null) streak.localScale = Vector3.zero;
+        }
+
+        /// <summary>
+        /// Warm point light carried by every player bullet: illuminates the surroundings as
+        /// the shot travels; created once per pooled bullet and toggled by Launch/Stop.
+        /// </summary>
+        private void EnsureFireLight()
+        {
+            if (fireLight == null)
+            {
+                fireLight = GetComponent<Light2D>();
+                if (fireLight == null)
+                {
+                    fireLight = gameObject.AddComponent<Light2D>();
+                }
+
+                fireLight.lightType = Light2D.LightType.Point;
+                fireLight.blendStyleIndex = 0;
+                fireLight.color = new Color(1f, 0.62f, 0.28f, 1f);
+                fireLight.pointLightInnerRadius = 0.1f;
+                fireLight.pointLightOuterRadius = 2.6f;
+                fireLight.falloffIntensity = 0.6f;
+                fireLight.shadowsEnabled = false;
+            }
+
+            fireLight.enabled = true;
+            fireLight.intensity = FireLightIntensity;
         }
 
         private float TrailLength(Vector2 tip) => VisibleLength(Vector2.Dot(tip - start, direction), speed);
 
         private void LateUpdate()
         {
+            if (launched && fireLight != null)
+            {
+                fireLight.intensity = FireLightIntensity * (0.86f + 0.14f * Mathf.Sin(Time.time * 42f));
+            }
+
             if (!launched || streak == null) return;
             float length = TrailLength(transform.position);
             var size = feedback.Tracer.bounds.size;

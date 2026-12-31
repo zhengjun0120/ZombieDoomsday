@@ -433,6 +433,18 @@
 5. **改完出现红字/配置校验失败**：`CombatDirector.ValidateAndLoadConfigs` 会检查必填配置是否缺失、`configId` 是否为空或重复；按控制台 `[Config]` 日志修正。
 6. **调试金币残留**：调完把 `DebugConfig.startingGold` 改回 0，避免每局开局自带金币影响正常试玩与冒烟测试。
 
+## 17. 2D 光照（`CombatLightingRig` + `Light2D`，运行时安装）
+
+- 场景 SpriteRenderer / TilemapRenderer 已使用 URP `Sprite-Lit-Default` 材质（`Renderer2D.m_DefaultMaterialType=0 Lit`），无需替换材质即可受 2D 光照影响。
+- `CombatDirector.Start` 调 `CombatLightingRig.Install(runtimeRoot, playerView.transform)`，运行时创建（不改场景 YAML）：
+  - 全局环境光 `AmbientLight`：`Light2D.Global`，颜色 (0.74, 0.8, 1.0)，强度 **0.58**（整体略暗、偏冷）。
+  - 玩家光环 `PlayerAuraLight`：挂为 Player 子物体自动跟随，`Light2D.Point`，颜色 (1, 0.93, 0.82)，强度 **1.1**，内半径 1.2、外半径 5.5、falloff 0.62（玩家周围更亮、暖色）。
+- 玩家子弹火光：`BulletView` 发射时给子弹对象挂 `Light2D.Point`（对象池子弹只建一次），颜色 (1, 0.62, 0.28)、基础强度 **0.9**（LateUpdate `0.86 + 0.14×sin(42t)` 轻微闪烁），外半径 2.6、falloff 0.6；回收（Stop）时关闭。
+- 爆炸照亮：`LightFlashFx.Spawn(...)` 瞬时点光（二次方衰减 + 外半径略扩张后自销毁，`Time.unscaledDeltaTime` 计时）：
+  - 自爆僵尸死亡爆炸：外半径 `radius×2.4`、峰值强度 2.4、暖橙 (1, 0.55, 0.22)、持续 0.45s。
+  - Boss 爆炸技能：外半径 `radius×2.8`（radius=3.5 → 9.8）、峰值强度 4.6、橙黄 (1, 0.62, 0.3)、持续 0.7s。
+- 运行/编译依赖：`ZombieDoomsday.Runtime.asmdef` 已添加 `Unity.RenderPipelines.Universal.Runtime` 引用；若移除 URP 包需同步删掉该引用。
+
 ---
 
 银橙AI出品，官网 https://yinchengai.cn/，反馈邮箱：yincheng@yinchengai.cn，微信公众号：银橙AI。

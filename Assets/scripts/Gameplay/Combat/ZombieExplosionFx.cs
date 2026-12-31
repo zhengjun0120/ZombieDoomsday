@@ -23,6 +23,12 @@ namespace ZombieDoomsday.Gameplay.Combat
         public static void Play(Vector2 position, float radius)
         {
             float scale = Mathf.Clamp(radius <= 0f ? 1f : radius / 2.5f, 0.6f, 1.8f);
+            LightFlashFx.Spawn(
+                position,
+                (radius <= 0f ? 2.5f : radius) * 2.4f,
+                2.4f,
+                new Color(1f, 0.55f, 0.22f, 1f),
+                0.45f);
             var go = new GameObject("ZombieExplosionFx");
             go.transform.position = new Vector3(position.x, position.y, 0f);
 
@@ -121,6 +127,8 @@ namespace ZombieDoomsday.Gameplay.Combat
         {
             float r = radius <= 0f ? 2.5f : radius;
             float scale = Mathf.Clamp(r / 2.5f, 0.8f, 2.6f);
+
+            LightFlashFx.Spawn(position, r * 2.8f, 4.6f, new Color(1f, 0.62f, 0.3f, 1f), 0.7f);
 
             var root = new GameObject("BossExplosionFx");
             root.transform.position = new Vector3(position.x, position.y, 0f);
