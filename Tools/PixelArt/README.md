@@ -30,6 +30,7 @@
 - [portrait.py](portrait.py) 在独立的 48×48 画布上逐像素绘制 HUD 头像，复用 [whale.py](whale.py) 的 15 色战斗角色调色板。白发带、鲸鳍、蓝色发梢和表情与斜向正面的战斗角色保持一致。运行 [gear.py](gear.py) 导出头像。
 - [fighters.py](fighters.py) 分别绘制主角上身和下身。普通僵尸和变异僵尸沿用 24×32 单帧，分别有行走和攻击动作。五个方向经游戏内镜像组成八方向。六张图集共 150 帧，保留 `Assets/Art/P0/Characters/` 中的切片 ID。
 - [exploder.py](exploder.py) 在 32×32 网格上绘制自爆僵尸。额外的横向空间用于挥爪，脚底与普通僵尸对齐。按北、东北、东、东南、南排列，每个方向行走 6 帧、挥爪 3 帧。肩背和腹部的橙红囊体随动作变亮，表示死亡时会爆炸。游戏沿用配置中的 1.5 倍体型与原有死亡爆炸特效。
+- [boss.py](boss.py) 在 56×48 网格绘制首领。行走、冲刺每方向各 6 帧，近战、远程喷吐和爆炸蓄力各 3 帧。五个方向共 105 帧，西侧通过镜像补齐。使用 16 PPU，外观先乘以 32/48，再应用体型倍率。碰撞体仅应用体型倍率。
 - [district.py](district.py) 绘制 `Assets/Art/P0/` 中的武器、地面、墙体、区域地块、出怪口、饮料机和武器购买点。游戏中按地图位置绘制阴影和地面磨损，固定的随机种子让每次载入的细节一致。
 - [fx.py](fx.py) 绘制 `Assets/Art/Combat/Resources/CombatFx/` 中的光迹、火花、烟雾、污迹、阴影、准星提示和屏幕边缘遮罩。光迹原图为 64×7 像素，亮端朝右，运行时按弹头方向旋转。
 
@@ -40,6 +41,8 @@
 ![角色方向预览](../../docs/art/combat_roster_preview.png)
 
 ![自爆僵尸，上排行走，下排挥爪与拆板](../../docs/art/exploder.gif)
+
+![首领动作，从左至右为行走、近战、喷吐、冲刺和蓄力](../../docs/art/boss.gif)
 
 手持图用独立的像素网格绘制，沿用图标的枪托、瞄具、护木和弹匣配色。`district.py` 里的侧视图朝右，导出时枪口朝上。手枪的原点距底边 5 像素，MK18 侧视图为 12 像素，朝下时使用枪托缩短的正视图，原点距底边 4 像素。武器层缩放为 0.8 时，枪口离角色中心分别为 0.55 和 0.6 世界单位，与武器配置一致。
 
@@ -58,6 +61,7 @@ python -B Tools/PixelArt/gear.py
 python -B Tools/PixelArt/results.py
 python -B Tools/PixelArt/fighters.py
 python -B Tools/PixelArt/exploder.py
+python -B Tools/PixelArt/boss.py
 python -B Tools/PixelArt/district.py
 python -B Tools/PixelArt/fx.py
 ```

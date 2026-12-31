@@ -66,12 +66,17 @@ namespace ZombieDoomsday.Gameplay.Combat
         [SerializeField] private Sprite[] mutantAttackSprites;
         [SerializeField] private Sprite[] exploderWalkSprites;
         [SerializeField] private Sprite[] exploderAttackSprites;
+        [SerializeField] private Sprite[] bossWalkSprites;
+        [SerializeField] private Sprite[] bossAttackSprites;
+        [SerializeField] private Sprite[] bossRangedSprites;
+        [SerializeField] private Sprite[] bossDashSprites;
+        [SerializeField] private Sprite[] bossChargeSprites;
         [SerializeField] private float frameSeconds = 0.14f;
         [SerializeField] private float flashSeconds = 0.08f;
         [SerializeField] private Color flashColor = Color.white;
         [Tooltip("Fallback tint for legacy prefabs without exploder sheets.")]
         [SerializeField] private Color exploderPlaceholderColor = new Color(1f, 0.42f, 0.12f, 1f);
-        [Tooltip("Tint of the boss zombie placeholder square (uses the prefab's built-in Sprite material).")]
+        [Tooltip("Fallback tint for legacy prefabs without boss sheets.")]
         [SerializeField] private Color bossPlaceholderColor = new Color(0.78f, 0.16f, 0.72f, 1f);
         [Tooltip("Tint the boss pulses to while charging its explosion skill.")]
         [SerializeField] private Color bossChargeColor = new Color(1f, 0.38f, 0.22f, 1f);
@@ -205,12 +210,17 @@ namespace ZombieDoomsday.Gameplay.Combat
             bossDashBlockedTimer = 0f;
             bool mutant = !exploder && !boss && string.Equals(definition.Id, "zombie.mutant", StringComparison.OrdinalIgnoreCase);
             IsMutant = mutant;
-            Sprite[] directionalWalk = exploder ? exploderWalkSprites : mutant ? mutantWalkSprites : normalWalkSprites;
-            Sprite[] directionalAttack = exploder ? exploderAttackSprites : mutant ? mutantAttackSprites : normalAttackSprites;
-            directionalSprites = !boss && directionalWalk != null && directionalAttack != null
+            Sprite[] directionalWalk = mutant ? mutantWalkSprites : normalWalkSprites;
+            Sprite[] directionalAttack = mutant ? mutantAttackSprites : normalAttackSprites;
+            if (boss || exploder)
+            {
+                directionalWalk = boss ? bossWalkSprites : exploderWalkSprites;
+                directionalAttack = boss ? bossAttackSprites : exploderAttackSprites;
+            }
+            directionalSprites = directionalWalk != null && directionalAttack != null
                 && directionalWalk.Length >= DirectionCount * WalkFramesPerDirection
                 && directionalAttack.Length >= DirectionCount * AttackFramesPerDirection;
-            bool placeholderArt = boss || (exploder && !directionalSprites);
+            bool placeholderArt = (boss || exploder) && !directionalSprites;
             activeWalkSprites = placeholderArt ? null : (directionalSprites ? directionalWalk : walkSprites);
             activeAttackSprites = placeholderArt ? null : (directionalSprites ? directionalAttack : attackSprites);
             ApplyBodyScale(definition.BodyScale <= 0f ? 1f : definition.BodyScale, placeholderArt);
@@ -296,7 +306,9 @@ namespace ZombieDoomsday.Gameplay.Combat
                 }
                 else
                 {
-                    visualRoot.localScale = baseVisualScale * scale;
+                    // Boss sheets use 48 rows for the same world height as a 32-row zombie.
+                    float artScale = IsBoss ? 32f / 48f : 1f;
+                    visualRoot.localScale = baseVisualScale * (scale * artScale);
                 }
             }
 
@@ -775,7 +787,7 @@ namespace ZombieDoomsday.Gameplay.Combat
             if (state != BossSkillState.Explode && bossCharging)
             {
                 bossCharging = false;
-                SetBossTint(bossPlaceholderColor);
+                SetBossTint(directionalSprites ? Color.white : bossPlaceholderColor);
             }
 
             switch (state)
@@ -814,19 +826,22 @@ namespace ZombieDoomsday.Gameplay.Combat
             }
 
             ApplyFacing(playerPos - pos);
-            UpdateAttackAnimation(dt);
             if (stuck != null)
             {
                 stuck.Reset();
             }
 
-            if (distance > ranged.AttackRange || !hasLineOfSight || !bossSkills.RangedAttackReady)
+            bool shoot = distance <= ranged.AttackRange && hasLineOfSight && bossSkills.RangedAttackReady;
+            if (shoot)
             {
-                return;
+                bossSkills.NotifyRangedShot();
             }
 
-            bossSkills.NotifyRangedShot();
-            if (onFireProjectile == null)
+            // The bright mouth appears on a real shot, even after a blocked line of sight.
+            float sinceShot = ranged.AttackInterval - bossSkills.RangedAttackRemaining;
+            int frame = bossSkills.RangedAttackReady ? 0 : sinceShot < frameSeconds ? 1 : sinceShot < frameSeconds * 2 ? 2 : 0;
+            ApplyBossPose(bossRangedSprites, AttackFramesPerDirection, frame);
+            if (!shoot || onFireProjectile == null)
             {
                 return;
             }
@@ -860,7 +875,8 @@ namespace ZombieDoomsday.Gameplay.Combat
             }
 
             ApplyFacing(bossDashDirection);
-            UpdateWalkAnimation(dt);
+            float elapsed = dash.MaxDuration - bossSkills.StateRemaining;
+            ApplyBossPose(bossDashSprites, WalkFramesPerDirection, Mathf.FloorToInt(elapsed / 0.07f));
 
             float bodyRadius = circleCollider != null ? circleCollider.radius : 0.32f * BodyScale;
             float hitDistance = bodyRadius + 0.35f;
@@ -925,8 +941,23 @@ namespace ZombieDoomsday.Gameplay.Combat
 
             bossCharging = true;
             bossChargePulse += dt;
+            float duration = runtime.Definition.Boss.Explode.ChargeSeconds;
+            float progress = 1f - bossSkills.StateRemaining / Mathf.Max(0.001f, duration);
+            ApplyBossPose(bossChargeSprites, AttackFramesPerDirection, progress < 0.4f ? 0 : progress < 0.75f ? 1 : 2);
             float pulse = Mathf.PingPong(bossChargePulse * 4f, 1f);
-            SetBossTint(Color.Lerp(bossPlaceholderColor, bossChargeColor, pulse));
+            SetBossTint(directionalSprites
+                ? Color.Lerp(Color.white, bossChargeColor, pulse * 0.55f)
+                : Color.Lerp(bossPlaceholderColor, bossChargeColor, pulse));
+        }
+
+        private void ApplyBossPose(Sprite[] sheet, int framesPerDirection, int frame)
+        {
+            if (!directionalSprites) return;
+            if (sheet == null || sheet.Length < DirectionCount * framesPerDirection)
+            {
+                sheet = framesPerDirection == WalkFramesPerDirection ? activeWalkSprites : activeAttackSprites;
+            }
+            ApplyDirectionalSprite(sheet, framesPerDirection, frame);
         }
 
         private void TriggerBossExplosion(Vector2 pos)
@@ -952,7 +983,7 @@ namespace ZombieDoomsday.Gameplay.Combat
         private void SetBossTint(Color color)
         {
             activeSpriteColor = color;
-            if (spriteRenderer != null)
+            if (spriteRenderer != null && flashTimer <= 0f)
             {
                 spriteRenderer.color = color;
             }

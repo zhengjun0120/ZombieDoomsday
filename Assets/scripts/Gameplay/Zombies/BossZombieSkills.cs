@@ -127,6 +127,7 @@ namespace ZombieDoomsday.Gameplay.Zombies
         public BossSkillDefinition Definition => definition;
         public BossSkillState State => state;
         public float StateRemaining => stateRemaining;
+        internal float RangedAttackRemaining => rangedAttackTimer;
         public float RangedCooldown => rangedCooldown;
         public float DashCooldown => dashCooldown;
         public float ExplodeCooldown => explodeCooldown;

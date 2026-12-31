@@ -939,9 +939,12 @@ namespace ZombieDoomsday.EditorTools
             serialized.FindProperty("visualRoot").objectReferenceValue = visualGo.transform;
             SetSpriteArray(serialized.FindProperty("walkSprites"), walkSprites);
             SetSpriteArray(serialized.FindProperty("attackSprites"), attackSprites);
-            foreach (string kind in new[] { "normal", "mutant", "exploder" })
+            foreach (string kind in new[] { "normal", "mutant", "exploder", "boss" })
             {
-                foreach (string action in new[] { "Walk", "Attack" })
+                var actions = kind == "boss"
+                    ? new[] { "Walk", "Attack", "Ranged", "Dash", "Charge" }
+                    : new[] { "Walk", "Attack" };
+                foreach (string action in actions)
                 {
                     string prefix = kind + "_" + action.ToLowerInvariant();
                     Sprite[] sheet = LoadSprites(ArtP0 + "/Characters/zmb_" + prefix + ".png", prefix);

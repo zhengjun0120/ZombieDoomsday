@@ -127,7 +127,7 @@
 | `maxHealth` / `moveSpeed` | **600** / **1.4** | 生命 / 移速 |
 | `tearSecondsPerPlank` | **1.5 s** | 拆一块木板耗时 |
 | `killScore` / `killGold` | **500 / 500** | 击杀奖励 |
-| `bodyScale` | **2.2** | 体型与碰撞半径倍率（普通 0.32 → Boss 0.704）；占位美术为内置材质的紫色方块（蓄力爆炸时脉冲变红） |
+| `bodyScale` | **2.2** | 体型与碰撞半径倍率（普通 0.32 → Boss 0.704）；56×48 像素方向帧按 32/48 等比缩放后再应用体型倍率 |
 | 常态近战 `attackDamage` / `attackRange` / `attackIntervalSeconds` | **20** / **1.0** / **1.2 s** | 未释放技能时的近战三参数 |
 | 技能 1 远程模式：`rangedDuration` / `rangedCooldown` | **3.5 s** / **8 s** | 进入远程模式后的持续时间 / 两次远程模式之间的间隔（从结束起算） |
 | 技能 1：`rangedAttackRange` / `rangedDamage` / `rangedAttackInterval` | **9** / **14** / **0.8 s** | 射击距离 / 单发弹体伤害 / 射击间隔 |
@@ -142,7 +142,7 @@
 - 常态：与玩家距离 ≤ 近战 `attackRange` 时停步并按 `attackIntervalSeconds` 冷却造成近战伤害；技能激活期间停止常规追击/近战。
 - 技能 1（远程模式）：有视线且距离 ≤ `rangedAttackRange` 时原地停下并进入远程模式 `rangedDuration` 秒，每 `rangedAttackInterval` 秒朝玩家发射一枚弹体（速度 `rangedProjectileSpeed`、伤害 `rangedDamage`、寿命 `rangedProjectileLifetime`），结束后回到常态。
 - 技能 2（冲刺）：距离 ≤ `dashTriggerRange` 时朝玩家方向以 `dashSpeed` 冲刺，碰到玩家造成一次 `dashDamage`；撞到墙/障碍（导航格不可走或前进受阻）立即停下并进入冷却；`dashMaxDuration` 到了也会停下。冲刺期间不参与近战攻击。
-- 技能 3（站桩爆炸）：距离 ≤ `explodeTriggerRange` 时原地不动 `explodeChargeSeconds` 秒（占位体脉冲变红提示），蓄力结束播放粒子爆炸 + 轻震屏，玩家在 `explodeRadius` 内受到 `explodeDamage` 恒定伤害（同自爆僵尸规则，无衰减/无遮挡）；Boss 自身不会因爆炸死亡或扣血。被击杀时**不会**触发死亡爆炸（`ExplosionRadius`/`ExplosionDamage` 为 0），爆炸只来自技能 3。
+- 技能 3（站桩爆炸）：距离 ≤ `explodeTriggerRange` 时原地不动 `explodeChargeSeconds` 秒（双臂逐步张开，胸口和背部的核心变亮，全身脉冲变红），蓄力结束播放粒子爆炸 + 轻震屏，玩家在 `explodeRadius` 内受到 `explodeDamage` 恒定伤害（同自爆僵尸规则，无衰减/无遮挡）；Boss 自身不会因爆炸死亡或扣血。被击杀时**不会**触发死亡爆炸（`ExplosionRadius`/`ExplosionDamage` 为 0），爆炸只来自技能 3。
 - 面板可调范围（UI 限幅）：近战：攻击 0~200 / 距离 0.2~3 / 间隔 0.1~5s / Body Scale 0.5~4；远程：Duration 0~15 / Cooldown 0~60 / Range 1~20 / Damage 0~300 / Interval 0.1~5 / Projectile Speed 1~40 / Lifetime 0.2~10；冲刺：Speed 1~30 / Damage 0~300 / Cooldown 0~60 / Trigger Range 1~20 / Max Duration 0.2~10；爆炸：Charge Time 0~10 / Radius 0.5~15 / Damage 0~300 / Cooldown 0~60 / Trigger Range 1~20。
 
 ---
