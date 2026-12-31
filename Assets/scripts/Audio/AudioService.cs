@@ -10,14 +10,15 @@ namespace ZombieDoomsday.Audio
 
     /// <summary>
     /// Subscribes to gameplay facts on the session event bus and plays the matching Wwise
-    /// events. Audio never changes gameplay state; all 2D one-shots are posted from the host
-    /// object supplied by the composition root.
+    /// events. Rifle brass uses a separate emitter so its gain does not affect the shared host.
     /// </summary>
     public sealed class AudioService : IDisposable
     {
         private const string SoundBankName = "Main";
         // Fall time is independent of the weapon's firing interval.
         private const float BrassDropDelay = 0.45f;
+        private const float RifleBrassGain = 0.708f; // -3 dB
+        private const string RifleBrassEvent = "Play_Rifle_Shell_Drop";
         // Shotgun timing: the pump sample is 0.4605s and the base fire interval is 0.6667s,
         // so the pump starts 0.206s after the shot and finishes right as the cooldown ends.
         private const float ShotgunPumpSeconds = 0.4604535f;
@@ -32,6 +33,7 @@ namespace ZombieDoomsday.Audio
         private readonly GameObject host;
         private readonly List<EventSubscription> subscriptions = new List<EventSubscription>();
         private AudioDelayRunner delayRunner;
+        private GameObject rifleBrassEmitter;
         private int sessionVersion;
         private bool bankRequested;
         private uint reloadLoopPlayingId;
@@ -74,7 +76,7 @@ namespace ZombieDoomsday.Audio
             else if (IsRifle(evt.WeaponId, evt.DisplayName))
             {
                 Post("Play_Rifle_Fire");
-                delayRunner.StartCoroutine(DropBrass("Play_Rifle_Shell_Drop", sessionVersion));
+                delayRunner.StartCoroutine(DropBrass(RifleBrassEvent, sessionVersion));
             }
             else if (IsShotgun(evt.WeaponId, evt.DisplayName))
             {
@@ -111,6 +113,18 @@ namespace ZombieDoomsday.Audio
             // Cancel only the new casing sounds on restart, leaving the shotgun runner alone.
             yield return new WaitForSeconds(BrassDropDelay);
             if (shotSession == sessionVersion && host != null) Post(wwiseEvent);
+        }
+
+        private GameObject RifleBrassEmitter()
+        {
+            if (rifleBrassEmitter == null)
+            {
+                rifleBrassEmitter = new GameObject("MK18 brass");
+                rifleBrassEmitter.transform.SetParent(host.transform, false);
+                // A null listener applies the gain to all listeners of this emitter only.
+                AkSoundEngine.SetGameObjectOutputBusVolume(rifleBrassEmitter, null, RifleBrassGain);
+            }
+            return rifleBrassEmitter;
         }
 
         private void OnWeaponShellLoaded(WeaponShellLoaded evt)
@@ -308,7 +322,7 @@ namespace ZombieDoomsday.Audio
             }
 
             EnsureBankLoaded();
-            return AkSoundEngine.PostEvent(wwiseEvent, host);
+            return AkSoundEngine.PostEvent(wwiseEvent, wwiseEvent == RifleBrassEvent ? RifleBrassEmitter() : host);
         }
 
         private void EnsureBankLoaded()
@@ -350,6 +364,7 @@ namespace ZombieDoomsday.Audio
         public void Dispose()
         {
             StopReloadAudio(0);
+            if (rifleBrassEmitter != null) UnityEngine.Object.Destroy(rifleBrassEmitter);
             if (delayRunner != null)
             {
                 UnityEngine.Object.Destroy(delayRunner);
