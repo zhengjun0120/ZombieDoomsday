@@ -35,6 +35,7 @@ namespace ZombieDoomsday.EditModeTests
                 Assert.AreEqual("Gold {0}", config.GoldFormat);
                 Assert.AreEqual("Revives: {0}", config.ReviveFormat);
                 Assert.AreEqual("Press TAB to continue to the next round", config.NextRoundPrompt);
+                Assert.AreEqual("迎接最终挑战", config.NextRoundPromptFinal);
                 Assert.AreEqual("[E] Buy {0} ({1} gold)", config.PromptWeaponBuy);
                 Assert.AreEqual(" [{0}/{1}]", config.PromptPurchaseCount);
                 Assert.AreEqual("Got {0}!", config.ToastMysteryGotWeapon);
@@ -92,11 +93,14 @@ namespace ZombieDoomsday.EditModeTests
             {
                 SetString(config, "roundFormat", "Wave {0}");
                 SetString(config, "promptWeaponBuy", "Buy {0} for {1}");
+                SetString(config, "nextRoundPromptFinal", "FINAL");
                 Assert.AreEqual("Wave {0}", config.RoundFormat);
+                Assert.AreEqual("FINAL", config.NextRoundPromptFinal);
 
                 int before = config.Revision;
                 config.ResetToDefaults();
                 Assert.AreEqual(HudTextConfigAsset.DefaultRoundFormat, config.RoundFormat);
+                Assert.AreEqual(HudTextConfigAsset.DefaultNextRoundPromptFinal, config.NextRoundPromptFinal);
                 Assert.AreEqual(HudTextConfigAsset.DefaultPromptWeaponBuy, config.PromptWeaponBuy);
                 Assert.Greater(config.Revision, before, "resetting bumps the revision so live HUDs rebuild");
             }

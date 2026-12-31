@@ -118,14 +118,14 @@
 - 自爆：存活时按近战口径攻击；被击杀时在死亡位置爆炸，播放粒子特效并小幅镜头震动，若玩家与爆炸中心距离 ≤ `explosionRadius` 则立刻造成 `explosionDamage` 伤害（圆内恒定、无衰减、无墙体遮挡）；`explosionRadius` 或 `explosionDamage` ≤ 0 时不触发爆炸。当前爆炸只伤害玩家，不伤害其他僵尸。
 - 体型：`bodyScale` 同时作用于占位外观与 `CircleCollider2D` 半径（普通 0.32 → 自爆 0.48）；自爆僵尸美术为占位（内置 Sprites/Default 材质 + 运行时橙色方块）。
 - 拆板：单只僵尸每拆一块板累计自身 `tearSecondsPerPlank` 秒；多只不同耗时僵尸按板分数（`dt / 各自耗时`）叠加。
-- 面板可调范围（UI 限幅）：Max Health 1~2000、Move Speed 0.1~10、Tear Plank 0.1~15s、Kill Score/Kill Gold 0~500；近战：攻击 0~200 / 距离 0.2~3 / 间隔 0.1~5s；远程：伤害 0~200 / 射程 1~20 / 间隔 0.1~10s / 偏好距离 0.5~20 / 弹速 1~40 / 弹体寿命 0.2~10s；自爆：近战三项同上，Body Scale 0.5~3、Explosion Radius 0.5~10、Explosion Damage 0~300。
+- 面板可调范围（UI 限幅）：Max Health 1~20000、Move Speed 0.1~10、Tear Plank 0.1~15s、Kill Score/Kill Gold 0~500；近战：攻击 0~200 / 距离 0.2~3 / 间隔 0.1~5s；远程：伤害 0~200 / 射程 1~20 / 间隔 0.1~10s / 偏好距离 0.5~20 / 弹速 1~40 / 弹体寿命 0.2~10s；自爆：近战三项同上，Body Scale 0.5~3、Explosion Radius 0.5~10、Explosion Damage 0~300。
 
 #### 3.1.1 Boss 僵尸：`ZombieBossConfig.asset`（`configId = zombie.boss`）
 
 | 字段 | 当前值 | 含义 |
 | --- | --- | --- |
 | 机制（代码） | Boss（默认近战 + 三技能状态机 `BossZombieSkills`） | 技能按 Explode（近距）→ Dash（中距）→ Ranged（有视线）优先级触发；每项技能冷却从该技能结束时开始计时 |
-| `maxHealth` / `moveSpeed` | **600** / **1.4** | 生命 / 移速 |
+| `maxHealth` / `moveSpeed` | **10000** / **1.4** | 生命 / 移速 |
 | `tearSecondsPerPlank` | **1.5 s** | 拆一块木板耗时 |
 | `killScore` / `killGold` | **500 / 500** | 击杀奖励 |
 | `bodyScale` | **2.2** | 体型与碰撞半径倍率（普通 0.32 → Boss 0.704）；56×48 像素方向帧按 32/48 等比缩放后再应用体型倍率 |
@@ -144,6 +144,10 @@
 - 技能 1（远程模式）：有视线且距离 ≤ `rangedAttackRange` 时原地停下并进入远程模式 `rangedDuration` 秒，每 `rangedAttackInterval` 秒朝玩家发射一枚弹体（速度 `rangedProjectileSpeed`、伤害 `rangedDamage`、寿命 `rangedProjectileLifetime`），结束后回到常态。
 - 技能 2（冲刺）：距离 ≤ `dashTriggerRange` 时朝玩家方向以 `dashSpeed` 冲刺，碰到玩家造成一次 `dashDamage`；撞到墙/障碍（导航格不可走或前进受阻）立即停下并进入冷却；`dashMaxDuration` 到了也会停下。冲刺期间不参与近战攻击。
 - 技能 3（站桩爆炸）：距离 ≤ `explodeTriggerRange` 时原地不动 `explodeChargeSeconds` 秒（双臂逐步张开，胸口和背部的核心变亮，全身脉冲变红），蓄力结束播放粒子爆炸 + 轻震屏，玩家在 `explodeRadius` 内受到 `explodeDamage` 恒定伤害（同自爆僵尸规则，无衰减/无遮挡）；Boss 自身不会因爆炸死亡或扣血。被击杀时**不会**触发死亡爆炸（`ExplosionRadius`/`ExplosionDamage` 为 0），爆炸只来自技能 3。
+- 技能 3 追加效果：爆炸结束后立刻在爆炸点周围随机召唤 **2 只非 Boss 僵尸**（从普通/变异/自爆中按种类等概率可重复抽取；生成点取爆炸点周围环形候选位中导航可走格，全被挡时退回爆炸中心）；战斗阶段计入本回合存活数，需一并击杀才清场。
+- 技能 3 特效与镜头：Boss 爆炸走独立 `ZombieExplosionFx.PlayBoss` 多层特效（白热闪光、火球+高速火星、扩散到约 `2.2×explodeRadius` 直径的双层冲击波环、烟尘环、残留焦痕），尺寸随 `explodeRadius` 缩放；镜头震动 `Shake(0.65, 0.6s)`（自爆僵尸死亡爆炸仍为旧特效与 `Shake(0.22, 0.24s)`）。
+- 技能 1/2 特效：Boss 冲刺期间每 0.05s 在身后留下尘烟+火星拖尾（`BossDashFx.PlayTrail`），撞到墙/空气墙或撞到玩家时在撞击点爆出碎片/火星（`BossDashFx.PlayImpact`）；远程模式与变异僵尸发射的敌方弹体带持续拖尾粒子（`EnemyProjectileView` 内置世界空间拖尾，65 粒/秒），发射瞬间有酸液喷溅（`EnemyProjectileFx.PlayLaunch`），命中玩家或到期时爆出酸液溅射（`EnemyProjectileFx.PlayImpact`）。
+- Boss 战区域与空气墙：场景根对象 `BossSpawnZone` 的 `zoneCollider` 定义触发区（x 57~88、y -40~-35），`SpawnPoint` 为 Boss 生成点（71.5, -48.5），`Barrier` 子物体的碰撞体定义空气墙区域（当前 x 70.5~74.5、y -35~-34，即底部房间通往走廊的口子）。Boss 生成（开战）时升起空气墙，位于独立层 `BossBarrier`（层 8，阻挡玩家层 6 与僵尸/Boss 默认层 0，子弹忽略该层可穿透）；Boss 被击杀、玩家死亡或重开时移除。
 - 面板可调范围（UI 限幅）：近战：攻击 0~200 / 距离 0.2~3 / 间隔 0.1~5s / Body Scale 0.5~4；远程：Duration 0~15 / Cooldown 0~60 / Range 1~20 / Damage 0~300 / Interval 0.1~5 / Projectile Speed 1~40 / Lifetime 0.2~10；冲刺：Speed 1~30 / Damage 0~300 / Cooldown 0~60 / Trigger Range 1~20 / Max Duration 0.2~10；爆炸：Charge Time 0~10 / Radius 0.5~15 / Damage 0~300 / Cooldown 0~60 / Trigger Range 1~20。
 
 ---
@@ -182,7 +186,7 @@
 | 4 | **16** | **0.7 s** | 0 | **7** | 1.5 | 1.1 | `zombie.normal` | `hatch_a_1/a_2/b_1/b_2/c_1/d_1/d_2` | — |
 | 5 | **22** | **0.6 s** | 0 | **8** | 1.75 | 1.15 | `zombie.normal` | 空（=全部已解锁） | 1 条（`zombieIndex=0` → `zombie.boss`） |
 
-第 5 回合覆盖项：`zombieIndex = 0`（本回合第 1 只）、`useCustomTime = false`、`zombieTypeId = zombie.boss`、`hatchId = 空（轮转）`；因此第 5 回合为普通 ×21 + Boss ×1（Boss 实际生命 600×1.75 = **1050**、实际移速 1.4×1.15 = **1.61**）。
+第 5 回合覆盖项：`zombieIndex = 0`（本回合第 1 只）、`useCustomTime = false`、`zombieTypeId = zombie.boss`、`hatchId = 空（轮转）`；因此第 5 回合为普通 ×21 + Boss ×1（Boss 实际生命 10000×1.75 = **17500**、实际移速 1.4×1.15 = **1.61**）。
 
 第 2 回合覆盖项：`zombieIndex = 0`（本回合第 1 只）、`useCustomTime = true`、`spawnTime = 5 s`、`zombieTypeId = zombie.mutant`、`hatchId = 空（轮转）`；以及 `zombieIndex = 1`（本回合第 2 只）、`useCustomTime = false`（按间隔 0.9 s 计划）、`zombieTypeId = zombie.exploder`、`hatchId = 空（轮转）`。因此第 2 回合构成为普通 ×6、变异 ×1、自爆 ×1；自爆实际生命 = 60 × 1.15 = **69**、实际移速 = 1.7。
 
@@ -205,7 +209,7 @@
 
 联动注意：
 
-- 可选出怪口 = 本回合 `allowedHatchIds`（空则不限）∩ 当前已解锁出怪口。出怪口解锁来自门：付费门 `Door1`（`door1`，500 金）解锁 `hatch_b_1`、`Door2`（`door2`，750 金）解锁 `hatch_c_1`，付费打开后从下一回合起参与刷怪；特殊门 `Door3`（`door3`，Opening Mode = FixedRound，`Open Round` 默认 3）在该回合开始时自动打开（不扣金币、无交互提示）并解锁其关联出怪口；`hatch_a_1/a_2` 初始可用。
+- 可选出怪口 = 本回合 `allowedHatchIds`（空则不限）∩ 当前已解锁出怪口。出怪口解锁来自门：付费门 `Door1`（`door1`，500 金）解锁 `hatch_b_1`、`Door2`（`door2`，750 金）解锁 `hatch_c_1`，付费打开后从下一回合起参与刷怪；特殊门 `Door3`（`door3`，Opening Mode = FixedRound，`Open Round`=**6**）在第 5 天清场后的整备期提示「迎接最终挑战」，按 Tab 开始第 6 天时自动打开（不扣金币、无交互提示）并解锁其关联出怪口，玩家经走廊进入下方 Boss 房间；`hatch_a_1/a_2` 初始可用。
 - 若某回合的可选口全部未解锁/被删，则本回合没有可出怪口，无法清场，因此改门回合或删出怪口时要同步检查 `allowedHatchIds`。
 - 回合表在 `BeginRun` 时转成定义，Play 中修改波次需重新 Play 或 `Ctrl+R` 才生效。
 
@@ -412,7 +416,7 @@
 
 | 数值 | 当前位置 | 当前值 |
 | --- | --- | --- |
-| 门开启方式与回合 | 场景门对象 `Door1` / `Door2` / `Door3` 的 Door Panel → `Opening Mode` | `door1` 付费 500；`door2` 付费 750；`door3` 为特殊门（FixedRound），`Open Round`=**3**（到达第 3 回合自动开门、不扣金币） |
+| 门开启方式与回合 | 场景门对象 `Door1` / `Door2` / `Door3` 的 Door Panel → `Opening Mode` | `door1` 付费 500；`door2` 付费 750；`door3` 为特殊门（FixedRound），`Open Round`=**6**（第 6 回合开始时自动开门、不扣金币；第 5 天清场后的整备期顶部提示「迎接最终挑战」） |
 | 出怪口木板与修板参数 | 场景 `SpawnHatch_*` 的 `SpawnHatchView` | `maxBoards`=6、`repairSecondsPerPlank`=1.5s、`repairScore`=10、`interactionRadius`=1.7；`tearSecondsPerPlank`=2.5 仅旧重载回退（实际拆板用僵尸配置的 `tearSecondsPerPlank`） |
 | 僵尸/子弹/掉落/敌人弹体物理参数 | 预制体与场景对象（`Zombie.prefab` 等） | 僵尸碰撞半径 0.32、子弹触发半径 0.12 等 |
 | 玩家出生点 | 场景 `Player` 对象位置 | 场景摆放值 |
@@ -422,12 +426,24 @@
 
 ## 16. 常见配置联动与排错
 
-1. **回合没怪/清不了场**：检查该回合 `allowedHatchIds` 里的出怪口是否存在且已解锁；`hatch_b_1` 要等 `Door1` 付费打开，`hatch_c_1` 要等 `Door2` 付费打开；`Door3` 是特殊门，到第 3 回合自动打开（可在门 Inspector 调 `Open Round`）；`allowedHatchIds` 留空表示全部已解锁出怪口。
+1. **回合没怪/清不了场**：检查该回合 `allowedHatchIds` 里的出怪口是否存在且已解锁；`hatch_b_1` 要等 `Door1` 付费打开，`hatch_c_1` 要等 `Door2` 付费打开；`Door3` 是特殊门，到第 6 回合自动打开（可在门 Inspector 调 `Open Round`，整备期顶部提示文案在 `HudTextConfig.asset` 的 `nextRoundPromptFinal`）；`allowedHatchIds` 留空表示全部已解锁出怪口。
 2. **改了波次没效果**：`RoundConfig` 只在 `BeginRun` 读取，需要重新 Play / 按 `Ctrl+R`；`Ctrl+R` 会回到第 1 回合并清零金币、分数、饮料与强化。
 3. **僵尸种类不生效**：`defaultZombieTypeId` / 覆盖项 `zombieTypeId` 必须与僵尸资产的 `configId` 完全一致（`zombie.normal` / `zombie.mutant`），且该僵尸配置需挂在 `CombatDirector.zombieConfigs` 列表中；找不到会回退首个僵尸配置。
 4. **击杀不给分/金币**：确认击杀奖励配置在僵尸面板的 `Kill Score` / `Kill Gold`（命中不结算，只有击杀结算，同一只只结算一次）。
 5. **改完出现红字/配置校验失败**：`CombatDirector.ValidateAndLoadConfigs` 会检查必填配置是否缺失、`configId` 是否为空或重复；按控制台 `[Config]` 日志修正。
 6. **调试金币残留**：调完把 `DebugConfig.startingGold` 改回 0，避免每局开局自带金币影响正常试玩与冒烟测试。
+
+## 17. 2D 光照（`CombatLightingRig` + `Light2D`，运行时安装）
+
+- 场景 SpriteRenderer / TilemapRenderer 已使用 URP `Sprite-Lit-Default` 材质（`Renderer2D.m_DefaultMaterialType=0 Lit`），无需替换材质即可受 2D 光照影响。
+- `CombatDirector.Start` 调 `CombatLightingRig.Install(runtimeRoot, playerView.transform)`，运行时创建（不改场景 YAML）：
+  - 全局环境光 `AmbientLight`：`Light2D.Global`，颜色 (0.74, 0.8, 1.0)，强度 **0.58**（整体略暗、偏冷）。
+  - 玩家光环 `PlayerAuraLight`：挂为 Player 子物体自动跟随，`Light2D.Point`，颜色 (1, 0.93, 0.82)，强度 **1.1**，内半径 1.2、外半径 5.5、falloff 0.62（玩家周围更亮、暖色）。
+- 玩家子弹火光：`BulletView` 发射时给子弹对象挂 `Light2D.Point`（对象池子弹只建一次），颜色 (1, 0.62, 0.28)、基础强度 **0.9**（LateUpdate `0.86 + 0.14×sin(42t)` 轻微闪烁），外半径 2.6、falloff 0.6；回收（Stop）时关闭。
+- 爆炸照亮：`LightFlashFx.Spawn(...)` 瞬时点光（二次方衰减 + 外半径略扩张后自销毁，`Time.unscaledDeltaTime` 计时）：
+  - 自爆僵尸死亡爆炸：外半径 `radius×2.4`、峰值强度 2.4、暖橙 (1, 0.55, 0.22)、持续 0.45s。
+  - Boss 爆炸技能：外半径 `radius×2.8`（radius=3.5 → 9.8）、峰值强度 4.6、橙黄 (1, 0.62, 0.3)、持续 0.7s。
+- 运行/编译依赖：`ZombieDoomsday.Runtime.asmdef` 已添加 `Unity.RenderPipelines.Universal.Runtime` 引用；若移除 URP 包需同步删掉该引用。
 
 ---
 

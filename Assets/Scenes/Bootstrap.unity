@@ -3128,6 +3128,9 @@ MonoBehaviour:
   inputConfig: {fileID: 11400000, guid: b0b269e2f103ada4ab4c7a3c09a708d3, type: 2}
   mainCamera: {fileID: 86068998}
   debugHud: {fileID: 1386899517}
+  fightBgm: {fileID: 8300000, guid: 75a7bdbd7c28e464280d922d9cd1d42c, type: 3}
+  breakBgm: {fileID: 8300000, guid: 98990837cf96b5c41873f5d749fa994b, type: 3}
+  bossBgm: {fileID: 8300000, guid: 18362e89ce042c349a33e25f206ce989, type: 3}
 --- !u!4 &1150239430
 Transform:
   m_ObjectHideFlags: 0

@@ -107,6 +107,8 @@ namespace ZombieDoomsday.Gameplay.Combat
         private readonly Dictionary<string, int> hatchTearCursors = new Dictionary<string, int>();
         private readonly List<BossSpawnZoneView> bossSpawnZones = new List<BossSpawnZoneView>();
         private readonly List<BossSpawnZoneLogic> bossSpawnLogics = new List<BossSpawnZoneLogic>();
+        private readonly Dictionary<long, GameObject> bossBarriers = new Dictionary<long, GameObject>();
+        private CombatLightingRig lightingRig;
 
         private CompositionRoot root;
         private IEventBus bus;
@@ -182,6 +184,24 @@ namespace ZombieDoomsday.Gameplay.Combat
         public int RoundNumber => roundFlow != null ? roundFlow.RoundNumber : 1;
         public RoundPhase RoundPhaseState => roundFlow != null ? roundFlow.Phase : RoundPhase.Intermission;
         public bool CanStartNextRound => runActive && roundFlow != null && roundFlow.CanStartNextRound;
+
+        /// <summary>
+        /// True during the rest phase whose pending round is when a special (FixedRound) door
+        /// opens automatically; the HUD top-centre prompt then shows the final-challenge text.
+        /// </summary>
+        public bool IsFinalChallengePending
+        {
+            get
+            {
+                if (!CanStartNextRound || mapObjects == null)
+                {
+                    return false;
+                }
+
+                int openRound = mapObjects.NextFixedDoorOpenRound;
+                return openRound > 0 && roundFlow.RoundNumber >= openRound;
+            }
+        }
         public float PlayerHealth => player != null ? player.Health : 0f;
         public float PlayerMaxHealth => player != null ? player.MaxHealth : 0f;
         public bool IsPlayerDead => player == null || player.IsDead;
@@ -427,6 +447,7 @@ namespace ZombieDoomsday.Gameplay.Combat
             }
 
             CollectBossSpawnZones();
+            InstallLighting();
             FloorDetail.Draw(mapTiles, runtimeRoot);
             subscriptions.Add(bus.Subscribe<HatchBoardsChanged>(OnBoardsChanged));
             EnsureCameraFollow();
@@ -851,6 +872,8 @@ namespace ZombieDoomsday.Gameplay.Combat
                 return;
             }
 
+            DestroyBossBarriers();
+
             // Re-read PlayerConfig and zombie kinds every run so Inspector edits (and Ctrl+R)
             // always use the latest values.
             playerDef = playerConfig.ToDefinition();
@@ -1046,6 +1069,20 @@ namespace ZombieDoomsday.Gameplay.Combat
         }
 
         /// <summary>
+        /// Installs the 2D lighting rig once at startup: dim ambient global light + a warm
+        /// point light following the player (bullets and explosions add transient lights).
+        /// </summary>
+        private void InstallLighting()
+        {
+            if (lightingRig != null)
+            {
+                return;
+            }
+
+            lightingRig = CombatLightingRig.Install(runtimeRoot, playerView != null ? playerView.transform : null);
+        }
+
+        /// <summary>
         /// Finds every BossSpawnZoneView in the active scene once at startup (root objects
         /// and their children, including inactive ones). Zones stay scene-authored; the
         /// director only reads their trigger collider bounds and Spawn Point each run.
@@ -1194,6 +1231,7 @@ namespace ZombieDoomsday.Gameplay.Combat
             runActive = false;
             feedback.Clear();
             FinishReload(false);
+            DestroyBossBarriers();
 
             if (roundFlow != null)
             {
@@ -1816,9 +1854,22 @@ namespace ZombieDoomsday.Gameplay.Combat
                 HandleZombieDamaged,
                 HandleZombieAttack,
                 SpawnEnemyProjectile,
-                ExplodeZombie,
+                HandleBossExplosion,
                 counted);
             activeZombies.Add(view);
+
+            Rect barrierArea;
+            if (zone.TryGetBarrierArea(out barrierArea))
+            {
+                GameObject barrier = BossArenaBarrier.Create(runtimeRoot, barrierArea);
+                if (barrier != null)
+                {
+                    bossBarriers[spawnUid] = barrier;
+                    GameLog.Info(
+                        GameLog.Session,
+                        "boss arena barrier raised at " + barrierArea.center.x.ToString("0.0") + "," + barrierArea.center.y.ToString("0.0"));
+                }
+            }
 
             bus?.Publish(new BossSpawned(definition.Id, spawnPosition));
             GameLog.Info(
@@ -1914,12 +1965,17 @@ namespace ZombieDoomsday.Gameplay.Combat
             float explosionRadius = view.ExplosionRadius;
             float explosionDamage = view.ExplosionDamage;
             bool countsTowardRound = view.CountsTowardRound;
+            bool isBoss = view.IsBoss;
             Kills++;
             feedback.Death(position, view.IsMutant);
             zombiePool?.Release(view);
 
             int round = roundFlow != null ? roundFlow.RoundNumber : 1;
             bus.Publish(new ZombieKilled(position, round));
+            if (isBoss)
+            {
+                bus.Publish(new BossDefeated(position, round));
+            }
 
             if (rewards != null)
             {
@@ -1938,6 +1994,11 @@ namespace ZombieDoomsday.Gameplay.Combat
                 roundFlow?.NotifyZombieDied();
             }
 
+            if (isBoss)
+            {
+                RemoveBossBarrier(spawnUid);
+            }
+
             if (explosionRadius > 0f && explosionDamage > 0f)
             {
                 ExplodeZombie(position, explosionRadius, explosionDamage);
@@ -1946,8 +2007,8 @@ namespace ZombieDoomsday.Gameplay.Combat
 
         /// <summary>
         /// Area explosion: particle burst + light camera shake, then constant area damage to
-        /// the player when inside the radius. Used by the exploder's death explosion and by
-        /// the boss zombie's timed explode skill.
+        /// the player when inside the radius. Used by the exploder's death explosion;
+        /// the boss explode skill uses <see cref="ExplodeBoss"/> with its bigger blast FX.
         /// </summary>
         private void ExplodeZombie(Vector2 position, float radius, float damage)
         {
@@ -1958,6 +2019,27 @@ namespace ZombieDoomsday.Gameplay.Combat
                 cameraFollow.Shake(0.22f, 0.24f);
             }
 
+            ApplyExplosionDamage(position, radius, damage);
+        }
+
+        /// <summary>
+        /// Boss explode skill blast: radius-scaled layered FX (flash, fireball, sparks, smoke,
+        /// shockwave rings, scorch) and a much stronger camera shake than the exploder's,
+        /// followed by the same constant area damage rule.
+        /// </summary>
+        private void ExplodeBoss(Vector2 position, float radius, float damage)
+        {
+            ZombieExplosionFx.PlayBoss(position, radius);
+            if (cameraFollow != null)
+            {
+                cameraFollow.Shake(0.65f, 0.6f);
+            }
+
+            ApplyExplosionDamage(position, radius, damage);
+        }
+
+        private void ApplyExplosionDamage(Vector2 position, float radius, float damage)
+        {
             if (playerView == null)
             {
                 return;
@@ -1968,6 +2050,106 @@ namespace ZombieDoomsday.Gameplay.Combat
             {
                 ApplyPlayerDamage(dealt);
             }
+        }
+
+        /// <summary>
+        /// Boss explode skill hook: the blast itself (boss-scaled FX + stronger shake + area
+        /// damage) followed by two zombies of random non-boss kinds around the blast point.
+        /// </summary>
+        private void HandleBossExplosion(Vector2 position, float radius, float damage)
+        {
+            ExplodeBoss(position, radius, damage);
+            SpawnBossExplosionSummons(position);
+        }
+
+        /// <summary>
+        /// Spawns <see cref="BossExplosionSummons.Count"/> random non-boss zombies on walkable
+        /// cells around the blast. While a round is in combat they join its alive counter
+        /// (same rule as the boss), so the round cannot clear before they are killed too.
+        /// </summary>
+        private void SpawnBossExplosionSummons(Vector2 center)
+        {
+            if (zombiePool == null || zombiePrefab == null || playerView == null || navigation == null || root == null)
+            {
+                return;
+            }
+
+            var candidates = new List<ZombieDefinition>(zombieDefs.Values);
+            string[] typeIds = BossExplosionSummons.PickTypeIds(candidates, random);
+            if (typeIds.Length == 0)
+            {
+                GameLog.Warning(GameLog.Config, "boss explosion summon skipped: no non-boss zombie kinds configured");
+                return;
+            }
+
+            Vector2[] positions = BossExplosionSummons.PickSpawnPositions(
+                center,
+                typeIds.Length,
+                p =>
+                {
+                    Vector2Int cell = navigation.WorldToCell(p);
+                    return navigation.IsWalkable(cell.x, cell.y);
+                },
+                random);
+            RoundDefinition round = roundFlow != null ? roundFlow.CurrentDefinition : new RoundDefinition(1, 1f, 1, 1f, 1f);
+            for (int i = 0; i < typeIds.Length && i < positions.Length; i++)
+            {
+                ZombieDefinition definition = ResolveZombieDefinition(typeIds[i]);
+                long spawnUid = ++nextZombieUid;
+                bool counted = roundFlow != null && roundFlow.NotifyExternalSpawn();
+                ZombieView view = zombiePool.Get();
+                view.Activate(
+                    definition,
+                    round.HealthMultiplier,
+                    round.SpeedMultiplier,
+                    positions[i],
+                    positions[i],
+                    null,
+                    navigation,
+                    spawnUid,
+                    string.Empty,
+                    0,
+                    playerView,
+                    root.Clock,
+                    HandleZombieDamaged,
+                    HandleZombieAttack,
+                    SpawnEnemyProjectile,
+                    ExplodeZombie,
+                    counted);
+                activeZombies.Add(view);
+            }
+
+            GameLog.Info(GameLog.Session, "boss explosion summoned " + typeIds.Length + " zombie(s): " + string.Join(",", typeIds));
+        }
+
+        private void RemoveBossBarrier(long bossSpawnUid)
+        {
+            GameObject barrier;
+            if (!bossBarriers.TryGetValue(bossSpawnUid, out barrier))
+            {
+                return;
+            }
+
+            bossBarriers.Remove(bossSpawnUid);
+            if (barrier != null)
+            {
+                Destroy(barrier);
+            }
+
+            GameLog.Info(GameLog.Session, "boss arena barrier removed");
+        }
+
+        private void DestroyBossBarriers()
+        {
+            foreach (var pair in bossBarriers)
+            {
+                if (pair.Value != null)
+                {
+                    Destroy(pair.Value);
+                }
+            }
+
+            bossBarriers.Clear();
         }
 
         private void HandleZombieAttack(float damage)

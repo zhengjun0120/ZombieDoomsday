@@ -83,6 +83,7 @@ namespace ZombieDoomsday.EditModeTests
         {
             var zoneGo = new GameObject("BossSpawnZoneTest");
             var spawnGo = new GameObject("SpawnPointTest");
+            var barrierGo = new GameObject("BarrierTest");
             try
             {
                 zoneGo.transform.position = new Vector3(72.5f, -37.5f, 0f);
@@ -91,11 +92,17 @@ namespace ZombieDoomsday.EditModeTests
                 box.size = new Vector2(31f, 5f);
                 spawnGo.transform.SetParent(zoneGo.transform, false);
                 spawnGo.transform.localPosition = new Vector3(-1f, -11f, 0f);
+                barrierGo.transform.SetParent(zoneGo.transform, false);
+                barrierGo.transform.localPosition = new Vector3(0f, 3f, 0f);
+                var barrierBox = barrierGo.AddComponent<BoxCollider2D>();
+                barrierBox.isTrigger = true;
+                barrierBox.size = new Vector2(4f, 1f);
                 var view = zoneGo.AddComponent<BossSpawnZoneView>();
 
                 var serialized = new SerializedObject(view);
                 serialized.FindProperty("zoneCollider").objectReferenceValue = box;
                 serialized.FindProperty("spawnPoint").objectReferenceValue = spawnGo.transform;
+                serialized.FindProperty("barrierCollider").objectReferenceValue = barrierBox;
                 serialized.ApplyModifiedPropertiesWithoutUndo();
                 Physics2D.SyncTransforms();
 
@@ -107,6 +114,12 @@ namespace ZombieDoomsday.EditModeTests
                 Assert.AreEqual(-35f, area.yMax, 0.001f);
                 Assert.AreEqual(new Vector2(71.5f, -48.5f), view.SpawnPosition);
                 Assert.AreEqual("zombie.boss", view.BossTypeId);
+                Rect barrierArea;
+                Assert.IsTrue(view.TryGetBarrierArea(out barrierArea), "barrier marker collider defines the corridor-mouth wall");
+                Assert.AreEqual(70.5f, barrierArea.xMin, 0.001f);
+                Assert.AreEqual(74.5f, barrierArea.xMax, 0.001f);
+                Assert.AreEqual(-35f, barrierArea.yMin, 0.001f);
+                Assert.AreEqual(-34f, barrierArea.yMax, 0.001f);
 
                 BossSpawnZoneLogic logic = view.CreateLogic();
                 Assert.IsNotNull(logic);
@@ -115,6 +128,7 @@ namespace ZombieDoomsday.EditModeTests
             }
             finally
             {
+                Object.DestroyImmediate(barrierGo);
                 Object.DestroyImmediate(spawnGo);
                 Object.DestroyImmediate(zoneGo);
             }

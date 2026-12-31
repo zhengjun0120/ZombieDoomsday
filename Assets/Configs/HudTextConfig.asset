@@ -20,6 +20,7 @@ MonoBehaviour:
   goldFormat: "金币  {0}"
   reviveFormat: "复活 ×{0}"
   nextRoundPrompt: "开始战斗"
+  nextRoundPromptFinal: "迎接最终挑战"
   weaponFormat: "{1} <color=#B1C1D5>/ {2}</color>"
   weaponReloadingSuffix: "  [换弹]"
   weaponDeviceSuffix: "  +"

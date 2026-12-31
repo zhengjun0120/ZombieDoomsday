@@ -20,6 +20,8 @@ namespace ZombieDoomsday.Gameplay.Combat
         [SerializeField] private Collider2D zoneCollider;
         [Tooltip("Spawn Point child marker: the boss appears at this world position.")]
         [SerializeField] private Transform spawnPoint;
+        [Tooltip("Optional marker collider: its bounds become the corridor-mouth air wall while this zone's boss fight is active.")]
+        [SerializeField] private Collider2D barrierCollider;
         [Tooltip("Zombie kind spawned when the player enters the zone (Boss mechanic config id).")]
         [SerializeField] private string bossTypeId = DefaultBossTypeId;
         [SerializeField] private Color gizmoColor = new Color(1f, 0.25f, 0.35f, 0.85f);
@@ -32,8 +34,22 @@ namespace ZombieDoomsday.Gameplay.Combat
         /// <summary>World-space trigger rectangle from the trigger collider bounds; false when missing or empty.</summary>
         public bool TryGetArea(out Rect area)
         {
-            area = default(Rect);
             Collider2D col = zoneCollider != null ? zoneCollider : GetComponent<Collider2D>();
+            return TryGetBounds(col, out area);
+        }
+
+        /// <summary>
+        /// World-space air wall rectangle read from the optional Barrier marker collider;
+        /// false when the zone has no barrier marker (no wall is raised for that boss).
+        /// </summary>
+        public bool TryGetBarrierArea(out Rect area)
+        {
+            return TryGetBounds(barrierCollider, out area);
+        }
+
+        private static bool TryGetBounds(Collider2D col, out Rect area)
+        {
+            area = default(Rect);
             if (col == null)
             {
                 return false;
@@ -77,6 +93,15 @@ namespace ZombieDoomsday.Gameplay.Combat
                 Gizmos.color = Color.yellow;
                 Gizmos.DrawWireSphere(spawnPoint.position, 0.6f);
                 Gizmos.DrawLine(transform.position, spawnPoint.position);
+            }
+
+            Rect barrierArea;
+            if (TryGetBarrierArea(out barrierArea))
+            {
+                Gizmos.color = Color.cyan;
+                Gizmos.DrawWireCube(
+                    new Vector3(barrierArea.center.x, barrierArea.center.y, 0f),
+                    new Vector3(barrierArea.width, barrierArea.height, 0f));
             }
         }
     }

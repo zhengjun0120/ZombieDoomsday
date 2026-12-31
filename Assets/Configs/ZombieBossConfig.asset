@@ -14,29 +14,29 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   configId: zombie.boss
   displayName: "\u9996\u9886\u50F5\u5C38"
-  maxHealth: 2000
-  moveSpeed: 1.4
+  maxHealth: 6000
+  moveSpeed: 2
   tearSecondsPerPlank: 1.5
   killScore: 500
   killGold: 500
-  attackDamage: 20
-  attackRange: 1
+  attackDamage: 30
+  attackRange: 2
   attackIntervalSeconds: 1.2
   bodyScale: 2.2
   rangedDuration: 3.5
-  rangedCooldown: 8
+  rangedCooldown: 15
   rangedAttackRange: 9
-  rangedDamage: 14
-  rangedAttackInterval: 0.8
-  rangedProjectileSpeed: 9
+  rangedDamage: 25
+  rangedAttackInterval: 0.5
+  rangedProjectileSpeed: 12
   rangedProjectileLifetime: 3
-  dashSpeed: 10
-  dashDamage: 25
+  dashSpeed: 14
+  dashDamage: 40
   dashCooldown: 7
-  dashTriggerRange: 9
+  dashTriggerRange: 12
   dashMaxDuration: 3
   explodeChargeSeconds: 2
-  explodeRadius: 3.5
-  explodeDamage: 45
-  explodeCooldown: 12
-  explodeTriggerRange: 5
+  explodeRadius: 10
+  explodeDamage: 50
+  explodeCooldown: 9
+  explodeTriggerRange: 3

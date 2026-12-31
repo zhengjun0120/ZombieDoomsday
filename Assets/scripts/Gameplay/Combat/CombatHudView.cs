@@ -89,7 +89,7 @@ namespace ZombieDoomsday.Gameplay.Combat
         private static readonly Color Warning = new Color32(255, 104, 83, 255);
 
         // Only format labels when their inputs change, including Inspector edits during Play.
-        private (int day, bool preparing, int remaining) wave;
+        private (int day, bool preparing, int remaining, bool finalChallenge) wave;
         private (int hp, int max) health;
         private (int score, int gold, int revives) rewards;
         private (int damage, int ammo) timers;
@@ -256,7 +256,7 @@ namespace ZombieDoomsday.Gameplay.Combat
 
         private void UpdateRound(bool refresh)
         {
-            var current = (director.RoundNumber, director.CanStartNextRound, director.RemainingEnemies);
+            var current = (director.RoundNumber, director.CanStartNextRound, director.RemainingEnemies, director.IsFinalChallengePending);
             if (refresh || wave != current)
             {
                 wave = current;
@@ -265,7 +265,7 @@ namespace ZombieDoomsday.Gameplay.Combat
                     : HudTextConfigAsset.Fill(texts.RoundFormat, HudTextConfigAsset.DefaultRoundFormat, wave.day);
                 phaseText.text = wave.preparing ? "整备中" : $"剩余 {wave.remaining}";
                 nextRoundPanel.SetActive(wave.preparing);
-                nextRoundPromptText.text = texts.NextRoundPrompt;
+                nextRoundPromptText.text = wave.finalChallenge ? texts.NextRoundPromptFinal : texts.NextRoundPrompt;
             }
 
             var balances = (director.Score, director.Gold, director.RevivesAvailable);
