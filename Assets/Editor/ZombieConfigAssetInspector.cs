@@ -69,7 +69,7 @@ namespace ZombieDoomsday.EditorTools
 
             EditorGUILayout.Space();
             EditorGUILayout.LabelField("Shared Stats", EditorStyles.boldLabel);
-            DrawFloatSlider(maxHealth, "Max Health", 1f, 2000f, 1f);
+            DrawFloatSlider(maxHealth, "Max Health", 1f, 20000f, 1f);
             DrawFloatSlider(moveSpeed, "Move Speed", 0.1f, 10f, 10f);
             DrawFloatSlider(tearSecondsPerPlank, "Tear Plank (s)", 0.1f, 15f, 10f);
 

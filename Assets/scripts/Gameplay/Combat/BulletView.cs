@@ -150,6 +150,10 @@ namespace ZombieDoomsday.Gameplay.Combat
             if (other.isTrigger)
                 return true;
 
+            // The boss arena air wall only seals the corridor for actors; shots fly through.
+            if (other.gameObject.layer == BossArenaBarrier.BarrierLayer)
+                return true;
+
             // Planks still block actors. Only the assigned hatch blocker lets shots through.
             var hatch = other.GetComponentInParent<SpawnHatchView>();
             return hatch != null && other == hatch.BlockerCollider;

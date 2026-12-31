@@ -118,14 +118,14 @@
 - 自爆：存活时按近战口径攻击；被击杀时在死亡位置爆炸，播放粒子特效并小幅镜头震动，若玩家与爆炸中心距离 ≤ `explosionRadius` 则立刻造成 `explosionDamage` 伤害（圆内恒定、无衰减、无墙体遮挡）；`explosionRadius` 或 `explosionDamage` ≤ 0 时不触发爆炸。当前爆炸只伤害玩家，不伤害其他僵尸。
 - 体型：`bodyScale` 同时作用于占位外观与 `CircleCollider2D` 半径（普通 0.32 → 自爆 0.48）；自爆僵尸美术为占位（内置 Sprites/Default 材质 + 运行时橙色方块）。
 - 拆板：单只僵尸每拆一块板累计自身 `tearSecondsPerPlank` 秒；多只不同耗时僵尸按板分数（`dt / 各自耗时`）叠加。
-- 面板可调范围（UI 限幅）：Max Health 1~2000、Move Speed 0.1~10、Tear Plank 0.1~15s、Kill Score/Kill Gold 0~500；近战：攻击 0~200 / 距离 0.2~3 / 间隔 0.1~5s；远程：伤害 0~200 / 射程 1~20 / 间隔 0.1~10s / 偏好距离 0.5~20 / 弹速 1~40 / 弹体寿命 0.2~10s；自爆：近战三项同上，Body Scale 0.5~3、Explosion Radius 0.5~10、Explosion Damage 0~300。
+- 面板可调范围（UI 限幅）：Max Health 1~20000、Move Speed 0.1~10、Tear Plank 0.1~15s、Kill Score/Kill Gold 0~500；近战：攻击 0~200 / 距离 0.2~3 / 间隔 0.1~5s；远程：伤害 0~200 / 射程 1~20 / 间隔 0.1~10s / 偏好距离 0.5~20 / 弹速 1~40 / 弹体寿命 0.2~10s；自爆：近战三项同上，Body Scale 0.5~3、Explosion Radius 0.5~10、Explosion Damage 0~300。
 
 #### 3.1.1 Boss 僵尸：`ZombieBossConfig.asset`（`configId = zombie.boss`）
 
 | 字段 | 当前值 | 含义 |
 | --- | --- | --- |
 | 机制（代码） | Boss（默认近战 + 三技能状态机 `BossZombieSkills`） | 技能按 Explode（近距）→ Dash（中距）→ Ranged（有视线）优先级触发；每项技能冷却从该技能结束时开始计时 |
-| `maxHealth` / `moveSpeed` | **600** / **1.4** | 生命 / 移速 |
+| `maxHealth` / `moveSpeed` | **10000** / **1.4** | 生命 / 移速 |
 | `tearSecondsPerPlank` | **1.5 s** | 拆一块木板耗时 |
 | `killScore` / `killGold` | **500 / 500** | 击杀奖励 |
 | `bodyScale` | **2.2** | 体型与碰撞半径倍率（普通 0.32 → Boss 0.704）；56×48 像素方向帧按 32/48 等比缩放后再应用体型倍率 |
@@ -144,6 +144,8 @@
 - 技能 1（远程模式）：有视线且距离 ≤ `rangedAttackRange` 时原地停下并进入远程模式 `rangedDuration` 秒，每 `rangedAttackInterval` 秒朝玩家发射一枚弹体（速度 `rangedProjectileSpeed`、伤害 `rangedDamage`、寿命 `rangedProjectileLifetime`），结束后回到常态。
 - 技能 2（冲刺）：距离 ≤ `dashTriggerRange` 时朝玩家方向以 `dashSpeed` 冲刺，碰到玩家造成一次 `dashDamage`；撞到墙/障碍（导航格不可走或前进受阻）立即停下并进入冷却；`dashMaxDuration` 到了也会停下。冲刺期间不参与近战攻击。
 - 技能 3（站桩爆炸）：距离 ≤ `explodeTriggerRange` 时原地不动 `explodeChargeSeconds` 秒（双臂逐步张开，胸口和背部的核心变亮，全身脉冲变红），蓄力结束播放粒子爆炸 + 轻震屏，玩家在 `explodeRadius` 内受到 `explodeDamage` 恒定伤害（同自爆僵尸规则，无衰减/无遮挡）；Boss 自身不会因爆炸死亡或扣血。被击杀时**不会**触发死亡爆炸（`ExplosionRadius`/`ExplosionDamage` 为 0），爆炸只来自技能 3。
+- 技能 3 追加效果：爆炸结束后立刻在爆炸点周围随机召唤 **2 只非 Boss 僵尸**（从普通/变异/自爆中按种类等概率可重复抽取；生成点取爆炸点周围环形候选位中导航可走格，全被挡时退回爆炸中心）；战斗阶段计入本回合存活数，需一并击杀才清场。
+- Boss 战区域与空气墙：场景根对象 `BossSpawnZone` 的 `zoneCollider` 定义触发区（x 57~88、y -40~-35），`SpawnPoint` 为 Boss 生成点（71.5, -48.5），`Barrier` 子物体的碰撞体定义空气墙区域（当前 x 70.5~74.5、y -35~-34，即底部房间通往走廊的口子）。Boss 生成（开战）时升起空气墙，位于独立层 `BossBarrier`（层 8，阻挡玩家层 6 与僵尸/Boss 默认层 0，子弹忽略该层可穿透）；Boss 被击杀、玩家死亡或重开时移除。
 - 面板可调范围（UI 限幅）：近战：攻击 0~200 / 距离 0.2~3 / 间隔 0.1~5s / Body Scale 0.5~4；远程：Duration 0~15 / Cooldown 0~60 / Range 1~20 / Damage 0~300 / Interval 0.1~5 / Projectile Speed 1~40 / Lifetime 0.2~10；冲刺：Speed 1~30 / Damage 0~300 / Cooldown 0~60 / Trigger Range 1~20 / Max Duration 0.2~10；爆炸：Charge Time 0~10 / Radius 0.5~15 / Damage 0~300 / Cooldown 0~60 / Trigger Range 1~20。
 
 ---
@@ -182,7 +184,7 @@
 | 4 | **16** | **0.7 s** | 0 | **7** | 1.5 | 1.1 | `zombie.normal` | `hatch_a_1/a_2/b_1/b_2/c_1/d_1/d_2` | — |
 | 5 | **22** | **0.6 s** | 0 | **8** | 1.75 | 1.15 | `zombie.normal` | 空（=全部已解锁） | 1 条（`zombieIndex=0` → `zombie.boss`） |
 
-第 5 回合覆盖项：`zombieIndex = 0`（本回合第 1 只）、`useCustomTime = false`、`zombieTypeId = zombie.boss`、`hatchId = 空（轮转）`；因此第 5 回合为普通 ×21 + Boss ×1（Boss 实际生命 600×1.75 = **1050**、实际移速 1.4×1.15 = **1.61**）。
+第 5 回合覆盖项：`zombieIndex = 0`（本回合第 1 只）、`useCustomTime = false`、`zombieTypeId = zombie.boss`、`hatchId = 空（轮转）`；因此第 5 回合为普通 ×21 + Boss ×1（Boss 实际生命 10000×1.75 = **17500**、实际移速 1.4×1.15 = **1.61**）。
 
 第 2 回合覆盖项：`zombieIndex = 0`（本回合第 1 只）、`useCustomTime = true`、`spawnTime = 5 s`、`zombieTypeId = zombie.mutant`、`hatchId = 空（轮转）`；以及 `zombieIndex = 1`（本回合第 2 只）、`useCustomTime = false`（按间隔 0.9 s 计划）、`zombieTypeId = zombie.exploder`、`hatchId = 空（轮转）`。因此第 2 回合构成为普通 ×6、变异 ×1、自爆 ×1；自爆实际生命 = 60 × 1.15 = **69**、实际移速 = 1.7。
 
