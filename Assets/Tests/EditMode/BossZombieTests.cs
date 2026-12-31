@@ -2,11 +2,40 @@
 namespace ZombieDoomsday.EditModeTests
 {
     using NUnit.Framework;
+    using UnityEditor;
     using UnityEngine;
+    using ZombieDoomsday.Gameplay.Combat;
     using ZombieDoomsday.Gameplay.Zombies;
 
     public sealed class BossZombieTests
     {
+        [TestCase("Walk", 6)]
+        [TestCase("Attack", 3)]
+        [TestCase("Ranged", 3)]
+        [TestCase("Dash", 6)]
+        [TestCase("Charge", 3)]
+        public void BossPrefab_HasOrderedDirectionalFrames(string action, int frames)
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Combat/Zombie.prefab");
+            using var view = new SerializedObject(prefab.GetComponent<ZombieView>());
+            var sheet = view.FindProperty($"boss{action}Sprites");
+            Assert.AreEqual(CharacterVisualMath.UniqueDirectionCount * frames, sheet.arraySize);
+            for (int i = 0; i < sheet.arraySize; i++)
+            {
+                int row = i / frames;
+                int column = i % frames;
+                string expected = $"boss_{action.ToLowerInvariant()}_d{row}_f{column}";
+                var sprite = sheet.GetArrayElementAtIndex(i).objectReferenceValue as Sprite;
+                Assert.IsNotNull(sprite, expected);
+                Assert.AreEqual(expected, sprite.name);
+                Assert.AreEqual(new Rect(56 * column, 48 * (4 - row), 56, 48), sprite.rect);
+                Assert.AreEqual(new Vector2(28, 24), sprite.pivot);
+                Assert.AreEqual(16f, sprite.pixelsPerUnit);
+                Assert.AreEqual(FilterMode.Point, sprite.texture.filterMode);
+                Assert.AreEqual(1, sprite.texture.mipmapCount);
+            }
+        }
+
         private sealed class FakeHost : IZombieAttackHost
         {
             public float Distance;
