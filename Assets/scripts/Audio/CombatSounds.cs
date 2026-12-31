@@ -38,7 +38,7 @@ namespace ZombieDoomsday.Audio
             {
                 AudioSource source = host.AddComponent<AudioSource>();
                 source.playOnAwake = false;
-                source.volume = 0.58f;
+                source.volume = 0.82f;
                 source.clip = Resources.Load<AudioClip>("GameplaySfx/" + cue);
                 voices[(int)cue] = source;
             }
