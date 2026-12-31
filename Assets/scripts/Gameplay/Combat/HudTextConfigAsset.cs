@@ -22,6 +22,7 @@ namespace ZombieDoomsday.Gameplay.Combat
         public const string DefaultGoldFormat = "Gold {0}";
         public const string DefaultReviveFormat = "Revives: {0}";
         public const string DefaultNextRoundPrompt = "Press TAB to continue to the next round";
+        public const string DefaultNextRoundPromptFinal = "迎接最终挑战";
 
         // ---- Combat HUD: weapon / buffs -----------------------------------------
         public const string DefaultWeaponFormat = "{0}  {1}/{2}";
@@ -90,6 +91,7 @@ namespace ZombieDoomsday.Gameplay.Combat
         [SerializeField] private string goldFormat = DefaultGoldFormat;
         [SerializeField] private string reviveFormat = DefaultReviveFormat;
         [SerializeField] private string nextRoundPrompt = DefaultNextRoundPrompt;
+        [SerializeField] private string nextRoundPromptFinal = DefaultNextRoundPromptFinal;
 
         [Header("Weapon / Buffs")]
         [SerializeField] private string weaponFormat = DefaultWeaponFormat;
@@ -178,6 +180,7 @@ namespace ZombieDoomsday.Gameplay.Combat
         public string GoldFormat => OrDefault(goldFormat, DefaultGoldFormat);
         public string ReviveFormat => OrDefault(reviveFormat, DefaultReviveFormat);
         public string NextRoundPrompt => OrDefault(nextRoundPrompt, DefaultNextRoundPrompt);
+        public string NextRoundPromptFinal => OrDefault(nextRoundPromptFinal, DefaultNextRoundPromptFinal);
 
         public string WeaponFormat => OrDefault(weaponFormat, DefaultWeaponFormat);
         public string WeaponReloadingSuffix => OrDefault(weaponReloadingSuffix, DefaultWeaponReloadingSuffix);
@@ -293,6 +296,7 @@ namespace ZombieDoomsday.Gameplay.Combat
             goldFormat = DefaultGoldFormat;
             reviveFormat = DefaultReviveFormat;
             nextRoundPrompt = DefaultNextRoundPrompt;
+            nextRoundPromptFinal = DefaultNextRoundPromptFinal;
 
             weaponFormat = DefaultWeaponFormat;
             weaponReloadingSuffix = DefaultWeaponReloadingSuffix;

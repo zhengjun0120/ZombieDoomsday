@@ -332,6 +332,7 @@ namespace ZombieDoomsday.EditModeTests
             Assert.IsNotNull(blocker);
             Assert.IsTrue(blocker.enabled, "special door starts closed and blocks");
             Assert.IsFalse(system.IsDoorOpen("door3"));
+            Assert.AreEqual(3, system.NextFixedDoorOpenRound, "pending special door round is exposed to the HUD");
             Assert.IsFalse(system.IsHatchUnlocked("hatch_d_1"), "linked hatch waits for the special door");
             Assert.AreEqual(InteractionPromptKind.None, door.GetPrompt().Kind, "special doors never show a purchase prompt");
             Assert.AreEqual(
@@ -349,6 +350,7 @@ namespace ZombieDoomsday.EditModeTests
 
             Assert.AreEqual(1, system.NotifyRoundStarted(3), "opens when round 3 starts");
             Assert.IsTrue(system.IsDoorOpen("door3"));
+            Assert.AreEqual(0, system.NextFixedDoorOpenRound, "no special door is pending once it opened");
             Assert.IsFalse(blocker.enabled, "opening the special door removes the blocking volume");
             Assert.IsTrue(nav.IsWalkable(28, 7), "door cells become walkable");
             Assert.IsTrue(nav.IsWalkable(28, 8));

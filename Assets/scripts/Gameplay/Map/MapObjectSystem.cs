@@ -78,6 +78,34 @@ namespace ZombieDoomsday.Gameplay.Map
         public int DoorCount => doorRecords.Count;
         public int HatchCount => hatchRecords.Count;
 
+        /// <summary>
+        /// Earliest Open Round among FixedRound (special) doors that are still closed; 0 when
+        /// no such door is pending. Lets the HUD announce the final challenge before the round
+        /// in which the special door opens automatically.
+        /// </summary>
+        public int NextFixedDoorOpenRound
+        {
+            get
+            {
+                int next = 0;
+                for (int i = 0; i < doorRecords.Count; i++)
+                {
+                    DoorLogic logic = doorRecords[i].Logic;
+                    if (logic == null || logic.IsPaid || logic.IsOpen)
+                    {
+                        continue;
+                    }
+
+                    if (next == 0 || logic.OpenRound < next)
+                    {
+                        next = logic.OpenRound;
+                    }
+                }
+
+                return next;
+            }
+        }
+
         // ---------------------------------------------------------------- discovery
 
         /// <summary>

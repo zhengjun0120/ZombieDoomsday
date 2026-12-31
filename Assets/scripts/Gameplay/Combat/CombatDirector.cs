@@ -182,6 +182,24 @@ namespace ZombieDoomsday.Gameplay.Combat
         public int RoundNumber => roundFlow != null ? roundFlow.RoundNumber : 1;
         public RoundPhase RoundPhaseState => roundFlow != null ? roundFlow.Phase : RoundPhase.Intermission;
         public bool CanStartNextRound => runActive && roundFlow != null && roundFlow.CanStartNextRound;
+
+        /// <summary>
+        /// True during the rest phase whose pending round is when a special (FixedRound) door
+        /// opens automatically; the HUD top-centre prompt then shows the final-challenge text.
+        /// </summary>
+        public bool IsFinalChallengePending
+        {
+            get
+            {
+                if (!CanStartNextRound || mapObjects == null)
+                {
+                    return false;
+                }
+
+                int openRound = mapObjects.NextFixedDoorOpenRound;
+                return openRound > 0 && roundFlow.RoundNumber >= openRound;
+            }
+        }
         public float PlayerHealth => player != null ? player.Health : 0f;
         public float PlayerMaxHealth => player != null ? player.MaxHealth : 0f;
         public bool IsPlayerDead => player == null || player.IsDead;

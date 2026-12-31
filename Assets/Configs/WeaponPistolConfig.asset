@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   configId: weapon.pistol
   displayName: "\u624B\u67AA"
-  damage: 10
+  damage: 15
   fireInterval: 0.8
   reloadSeconds: 3
   magazineSize: 12

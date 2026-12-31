@@ -26255,9 +26255,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   interactionRadius: 1.4
   doorId: door3
-  label: "\u4E00\u53F7\u95E8"
+  label: "\u4E09\u53F7\u95E8"
   openingMode: 1
-  openRound: 5
+  openRound: 6
   price: 500
   spriteRenderer: {fileID: 1195407294}
   blockingCollider: {fileID: 1195407293}

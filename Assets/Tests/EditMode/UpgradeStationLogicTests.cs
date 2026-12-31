@@ -217,7 +217,7 @@ namespace ZombieDoomsday.EditModeTests
             Assert.AreEqual(500, f.logic.Price, "rifle has its own first-level price");
             Assert.AreEqual(1, f.logic.MaxTier, "rifle track configures one level");
             Assert.IsTrue(f.logic.TryInteract("rifle-1").IsSuccess);
-            Assert.AreEqual(25f * 1.25f, rifle.Damage, 0.0001f, "rifle uses its own modifier");
+            Assert.AreEqual(20f * 1.25f, rifle.Damage, 0.0001f, "rifle uses its own modifier (base 20 from WeaponWithId * 1.25)");
             Assert.AreEqual(UpgradeOfferState.AlreadyUpgraded, f.logic.Evaluate(), "rifle is maxed after its single level");
 
             f.inventory.TrySwap(); // current = shotgun, no track -> default levels

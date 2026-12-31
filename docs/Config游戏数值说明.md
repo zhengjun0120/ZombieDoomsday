@@ -209,7 +209,7 @@
 
 联动注意：
 
-- 可选出怪口 = 本回合 `allowedHatchIds`（空则不限）∩ 当前已解锁出怪口。出怪口解锁来自门：付费门 `Door1`（`door1`，500 金）解锁 `hatch_b_1`、`Door2`（`door2`，750 金）解锁 `hatch_c_1`，付费打开后从下一回合起参与刷怪；特殊门 `Door3`（`door3`，Opening Mode = FixedRound，`Open Round` 默认 3）在该回合开始时自动打开（不扣金币、无交互提示）并解锁其关联出怪口；`hatch_a_1/a_2` 初始可用。
+- 可选出怪口 = 本回合 `allowedHatchIds`（空则不限）∩ 当前已解锁出怪口。出怪口解锁来自门：付费门 `Door1`（`door1`，500 金）解锁 `hatch_b_1`、`Door2`（`door2`，750 金）解锁 `hatch_c_1`，付费打开后从下一回合起参与刷怪；特殊门 `Door3`（`door3`，Opening Mode = FixedRound，`Open Round`=**6**）在第 5 天清场后的整备期提示「迎接最终挑战」，按 Tab 开始第 6 天时自动打开（不扣金币、无交互提示）并解锁其关联出怪口，玩家经走廊进入下方 Boss 房间；`hatch_a_1/a_2` 初始可用。
 - 若某回合的可选口全部未解锁/被删，则本回合没有可出怪口，无法清场，因此改门回合或删出怪口时要同步检查 `allowedHatchIds`。
 - 回合表在 `BeginRun` 时转成定义，Play 中修改波次需重新 Play 或 `Ctrl+R` 才生效。
 
@@ -416,7 +416,7 @@
 
 | 数值 | 当前位置 | 当前值 |
 | --- | --- | --- |
-| 门开启方式与回合 | 场景门对象 `Door1` / `Door2` / `Door3` 的 Door Panel → `Opening Mode` | `door1` 付费 500；`door2` 付费 750；`door3` 为特殊门（FixedRound），`Open Round`=**3**（到达第 3 回合自动开门、不扣金币） |
+| 门开启方式与回合 | 场景门对象 `Door1` / `Door2` / `Door3` 的 Door Panel → `Opening Mode` | `door1` 付费 500；`door2` 付费 750；`door3` 为特殊门（FixedRound），`Open Round`=**6**（第 6 回合开始时自动开门、不扣金币；第 5 天清场后的整备期顶部提示「迎接最终挑战」） |
 | 出怪口木板与修板参数 | 场景 `SpawnHatch_*` 的 `SpawnHatchView` | `maxBoards`=6、`repairSecondsPerPlank`=1.5s、`repairScore`=10、`interactionRadius`=1.7；`tearSecondsPerPlank`=2.5 仅旧重载回退（实际拆板用僵尸配置的 `tearSecondsPerPlank`） |
 | 僵尸/子弹/掉落/敌人弹体物理参数 | 预制体与场景对象（`Zombie.prefab` 等） | 僵尸碰撞半径 0.32、子弹触发半径 0.12 等 |
 | 玩家出生点 | 场景 `Player` 对象位置 | 场景摆放值 |
@@ -426,7 +426,7 @@
 
 ## 16. 常见配置联动与排错
 
-1. **回合没怪/清不了场**：检查该回合 `allowedHatchIds` 里的出怪口是否存在且已解锁；`hatch_b_1` 要等 `Door1` 付费打开，`hatch_c_1` 要等 `Door2` 付费打开；`Door3` 是特殊门，到第 3 回合自动打开（可在门 Inspector 调 `Open Round`）；`allowedHatchIds` 留空表示全部已解锁出怪口。
+1. **回合没怪/清不了场**：检查该回合 `allowedHatchIds` 里的出怪口是否存在且已解锁；`hatch_b_1` 要等 `Door1` 付费打开，`hatch_c_1` 要等 `Door2` 付费打开；`Door3` 是特殊门，到第 6 回合自动打开（可在门 Inspector 调 `Open Round`，整备期顶部提示文案在 `HudTextConfig.asset` 的 `nextRoundPromptFinal`）；`allowedHatchIds` 留空表示全部已解锁出怪口。
 2. **改了波次没效果**：`RoundConfig` 只在 `BeginRun` 读取，需要重新 Play / 按 `Ctrl+R`；`Ctrl+R` 会回到第 1 回合并清零金币、分数、饮料与强化。
 3. **僵尸种类不生效**：`defaultZombieTypeId` / 覆盖项 `zombieTypeId` 必须与僵尸资产的 `configId` 完全一致（`zombie.normal` / `zombie.mutant`），且该僵尸配置需挂在 `CombatDirector.zombieConfigs` 列表中；找不到会回退首个僵尸配置。
 4. **击杀不给分/金币**：确认击杀奖励配置在僵尸面板的 `Kill Score` / `Kill Gold`（命中不结算，只有击杀结算，同一只只结算一次）。
