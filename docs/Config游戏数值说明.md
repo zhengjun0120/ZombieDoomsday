@@ -174,7 +174,7 @@
 | --- | --- | --- |
 | `configId` | `rounds.default` | 配置标识 |
 | `intermissionSeconds` | **3** | 间歇时长，仅作为 `IntermissionStarted` 事件的载荷/兼容字段；**当前不会自动开战**，每回合需按 Tab（屏幕顶部提示 `Press TAB to continue to the next round`）才开始 |
-| `rounds` | 5 条（见下表） | 每个元素是一回合；**超过配置条数的回合沿用最后一行**（第 6 回合起按第 5 回合配置） |
+| `rounds` | **7 条** | 每个元素是一回合；**第 6 行 = Boss 日（`zombieCount: 0`，普通出怪口不刷怪，仅 BossSpawnZone 生成的 Boss 及其爆炸召唤）**；第 7 行 = 延续波次（与第 5 天相同配置，供第 7 回合起按“超过配置条数沿用最后一行”继续） |
 
 每回合字段：`zombieCount` 总数、`spawnInterval` 间隔(s)、`firstSpawnDelay` 首只延迟(s)、`maxAlive` 同屏存活上限、`healthMultiplier` 生命倍率、`speedMultiplier` 移速倍率、`defaultZombieTypeId` 默认僵尸种类（空=Director 上第一个僵尸配置）、`allowedHatchIds` 允许出怪口（空=全部已解锁出怪口）、`overrides` 个例覆盖。
 
@@ -284,7 +284,7 @@
 口径：
 
 - 每个配给节点每局只发一次，按**回合号精确匹配**在回合开始时发放（`ReviveService.OnRoundStarted`）；到达致命伤时自动消耗 1 次，触发复活并保留死亡前已获得的增益。
-- 复活只能由回合配给获得，不售卖、不掉落。第 6 回合存在，因为超过 5 回合后沿用第 5 回合波次。
+- 复活只能由回合配给获得，不售卖、不掉落。第 6 回合（Boss 日）存在：该回合 `zombieCount = 0`，原有房间/出怪口不产生僵尸，Boss 由 BossSpawnZone 在玩家进入底部房间时生成并计入存活；第 7 回合起沿用最后一行（与第 5 天相同的波次配置）。
 - 初始复活次数为 0；HUD 的 `Revives: N` 显示当前可用数。
 
 ---
