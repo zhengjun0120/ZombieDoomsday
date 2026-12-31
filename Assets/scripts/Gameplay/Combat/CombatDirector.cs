@@ -1954,8 +1954,8 @@ namespace ZombieDoomsday.Gameplay.Combat
 
         /// <summary>
         /// Area explosion: particle burst + light camera shake, then constant area damage to
-        /// the player when inside the radius. Used by the exploder's death explosion and by
-        /// the boss zombie's timed explode skill.
+        /// the player when inside the radius. Used by the exploder's death explosion;
+        /// the boss explode skill uses <see cref="ExplodeBoss"/> with its bigger blast FX.
         /// </summary>
         private void ExplodeZombie(Vector2 position, float radius, float damage)
         {
@@ -1965,6 +1965,27 @@ namespace ZombieDoomsday.Gameplay.Combat
                 cameraFollow.Shake(0.22f, 0.24f);
             }
 
+            ApplyExplosionDamage(position, radius, damage);
+        }
+
+        /// <summary>
+        /// Boss explode skill blast: radius-scaled layered FX (flash, fireball, sparks, smoke,
+        /// shockwave rings, scorch) and a much stronger camera shake than the exploder's,
+        /// followed by the same constant area damage rule.
+        /// </summary>
+        private void ExplodeBoss(Vector2 position, float radius, float damage)
+        {
+            ZombieExplosionFx.PlayBoss(position, radius);
+            if (cameraFollow != null)
+            {
+                cameraFollow.Shake(0.65f, 0.6f);
+            }
+
+            ApplyExplosionDamage(position, radius, damage);
+        }
+
+        private void ApplyExplosionDamage(Vector2 position, float radius, float damage)
+        {
             if (playerView == null)
             {
                 return;
@@ -1978,12 +1999,12 @@ namespace ZombieDoomsday.Gameplay.Combat
         }
 
         /// <summary>
-        /// Boss explode skill hook: the blast itself (FX + area damage) followed by two
-        /// zombies of random non-boss kinds appearing around the blast point.
+        /// Boss explode skill hook: the blast itself (boss-scaled FX + stronger shake + area
+        /// damage) followed by two zombies of random non-boss kinds around the blast point.
         /// </summary>
         private void HandleBossExplosion(Vector2 position, float radius, float damage)
         {
-            ExplodeZombie(position, radius, damage);
+            ExplodeBoss(position, radius, damage);
             SpawnBossExplosionSummons(position);
         }
 

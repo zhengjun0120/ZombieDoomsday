@@ -26,6 +26,7 @@ namespace ZombieDoomsday.Gameplay.Combat
         private Action<float> onHitPlayer;
         private Action<EnemyProjectileView> onDespawn;
         private bool active;
+        private ParticleSystem trail;
 
         public bool IsActive => active;
 
@@ -41,6 +42,14 @@ namespace ZombieDoomsday.Gameplay.Combat
             Action<EnemyProjectileView> despawnCallback)
         {
             EnsureRenderer();
+            EnsureTrail();
+            if (trail != null)
+            {
+                trail.Clear();
+                trail.Play();
+            }
+
+            EnemyProjectileFx.PlayLaunch(origin, travelDirection);
             direction = travelDirection.sqrMagnitude > 0.0001f ? travelDirection.normalized : Vector2.right;
             speed = moveSpeed < 0f ? 0f : moveSpeed;
             damage = hitDamage;
@@ -57,6 +66,11 @@ namespace ZombieDoomsday.Gameplay.Combat
         public void Stop()
         {
             active = false;
+            if (trail != null)
+            {
+                trail.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            }
+
             target = null;
             clock = null;
             onHitPlayer = null;
@@ -71,6 +85,75 @@ namespace ZombieDoomsday.Gameplay.Combat
                 spriteRenderer.sortingOrder = 18;
                 spriteRenderer.sprite = Resources.Load<Sprite>("CombatFx/fx_acid");
             }
+        }
+
+        /// <summary>
+        /// World-space looping trail particle system parented to the projectile: particles are
+        /// left behind along the flight path and fade out, so every shot (mutant or boss)
+        /// leaves a glowing acid trail.
+        /// </summary>
+        private void EnsureTrail()
+        {
+            if (trail != null)
+            {
+                return;
+            }
+
+            var trailGo = new GameObject("Trail");
+            trailGo.transform.SetParent(transform, false);
+            trailGo.transform.localPosition = Vector3.zero;
+
+            var ps = trailGo.AddComponent<ParticleSystem>();
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+
+            ParticleSystem.MainModule main = ps.main;
+            main.loop = true;
+            main.playOnAwake = false;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.maxParticles = 64;
+            main.startSpeed = 0f;
+            main.startLifetime = 0.34f;
+            main.startSize = 0.26f;
+            main.startColor = new ParticleSystem.MinMaxGradient(new Color(0.62f, 1f, 0.42f, 0.9f));
+            main.gravityModifier = 0f;
+            main.stopAction = ParticleSystemStopAction.None;
+
+            ParticleSystem.EmissionModule emission = ps.emission;
+            emission.enabled = true;
+            emission.rateOverTime = 65f;
+
+            ParticleSystem.ShapeModule shape = ps.shape;
+            shape.enabled = true;
+            shape.shapeType = ParticleSystemShapeType.Circle;
+            shape.radius = 0.07f;
+
+            ParticleSystem.ColorOverLifetimeModule colorOverLifetime = ps.colorOverLifetime;
+            colorOverLifetime.enabled = true;
+            var gradient = new Gradient();
+            gradient.SetKeys(
+                new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+                new[] { new GradientAlphaKey(0.9f, 0f), new GradientAlphaKey(0.55f, 0.4f), new GradientAlphaKey(0f, 1f) });
+            colorOverLifetime.color = new ParticleSystem.MinMaxGradient(gradient);
+
+            ParticleSystem.SizeOverLifetimeModule sizeOverLifetime = ps.sizeOverLifetime;
+            sizeOverLifetime.enabled = true;
+            sizeOverLifetime.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(
+                new Keyframe(0f, 1f), new Keyframe(1f, 0.25f)));
+
+            var renderer = trailGo.GetComponent<ParticleSystemRenderer>();
+            if (renderer != null)
+            {
+                Material material = ZombieExplosionFx.SharedParticleMaterial;
+                if (material != null)
+                {
+                    renderer.sharedMaterial = material;
+                }
+
+                renderer.sortingOrder = 17;
+                renderer.renderMode = ParticleSystemRenderMode.Billboard;
+            }
+
+            trail = ps;
         }
 
         private void Update()
@@ -98,6 +181,7 @@ namespace ZombieDoomsday.Gameplay.Combat
                 {
                     float dealt = damage;
                     Action<float> hit = onHitPlayer;
+                    EnemyProjectileFx.PlayImpact(pos, direction);
                     Despawn();
                     hit?.Invoke(dealt);
                     return;
@@ -106,6 +190,7 @@ namespace ZombieDoomsday.Gameplay.Combat
 
             if (remaining <= 0f)
             {
+                EnemyProjectileFx.PlayImpact(pos, direction);
                 Despawn();
             }
         }

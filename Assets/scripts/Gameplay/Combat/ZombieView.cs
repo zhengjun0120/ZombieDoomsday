@@ -98,6 +98,7 @@ namespace ZombieDoomsday.Gameplay.Combat
         private Vector2 bossDashDirection = Vector2.right;
         private Vector2 bossLastDashPos;
         private float bossDashBlockedTimer;
+        private float bossDashFxTimer;
         private float bossChargePulse;
         private bool bossCharging;
         private StuckDetector stuck;
@@ -208,6 +209,7 @@ namespace ZombieDoomsday.Gameplay.Combat
             bossCharging = false;
             bossChargePulse = 0f;
             bossDashBlockedTimer = 0f;
+            bossDashFxTimer = 0f;
             bool mutant = !exploder && !boss && string.Equals(definition.Id, "zombie.mutant", StringComparison.OrdinalIgnoreCase);
             IsMutant = mutant;
             Sprite[] directionalWalk = mutant ? mutantWalkSprites : normalWalkSprites;
@@ -429,6 +431,7 @@ namespace ZombieDoomsday.Gameplay.Combat
             bossCharging = false;
             bossChargePulse = 0f;
             bossDashBlockedTimer = 0f;
+            bossDashFxTimer = 0f;
             bossDashDirection = Vector2.right;
             CountsTowardRound = false;
             gameObject.SetActive(false);
@@ -859,6 +862,7 @@ namespace ZombieDoomsday.Gameplay.Combat
             bossDashDirection = delta.sqrMagnitude > 0.0001f ? delta.normalized : facingDirection;
             bossLastDashPos = pos;
             bossDashBlockedTimer = 0f;
+            bossDashFxTimer = 0f;
             if (stuck != null)
             {
                 stuck.Reset();
@@ -880,8 +884,16 @@ namespace ZombieDoomsday.Gameplay.Combat
 
             float bodyRadius = circleCollider != null ? circleCollider.radius : 0.32f * BodyScale;
             float hitDistance = bodyRadius + 0.35f;
+            bossDashFxTimer -= dt;
+            if (bossDashFxTimer <= 0f)
+            {
+                bossDashFxTimer = 0.05f;
+                BossDashFx.PlayTrail(pos, bossDashDirection, bodyRadius, BodyScale);
+            }
+
             if ((playerPos - pos).sqrMagnitude <= hitDistance * hitDistance && bossSkills.TryMarkDashHitPlayer())
             {
+                BossDashFx.PlayImpact(Vector2.Lerp(pos, playerPos, 0.6f), bossDashDirection, true, BodyScale);
                 onAttackPlayer?.Invoke(dash.Damage);
             }
 
@@ -913,6 +925,7 @@ namespace ZombieDoomsday.Gameplay.Combat
 
             if (hitWall)
             {
+                BossDashFx.PlayImpact(pos + bossDashDirection * bodyRadius, bossDashDirection, false, BodyScale);
                 if (body != null)
                 {
                     body.velocity = Vector2.zero;

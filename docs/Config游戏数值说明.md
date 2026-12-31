@@ -145,6 +145,8 @@
 - 技能 2（冲刺）：距离 ≤ `dashTriggerRange` 时朝玩家方向以 `dashSpeed` 冲刺，碰到玩家造成一次 `dashDamage`；撞到墙/障碍（导航格不可走或前进受阻）立即停下并进入冷却；`dashMaxDuration` 到了也会停下。冲刺期间不参与近战攻击。
 - 技能 3（站桩爆炸）：距离 ≤ `explodeTriggerRange` 时原地不动 `explodeChargeSeconds` 秒（双臂逐步张开，胸口和背部的核心变亮，全身脉冲变红），蓄力结束播放粒子爆炸 + 轻震屏，玩家在 `explodeRadius` 内受到 `explodeDamage` 恒定伤害（同自爆僵尸规则，无衰减/无遮挡）；Boss 自身不会因爆炸死亡或扣血。被击杀时**不会**触发死亡爆炸（`ExplosionRadius`/`ExplosionDamage` 为 0），爆炸只来自技能 3。
 - 技能 3 追加效果：爆炸结束后立刻在爆炸点周围随机召唤 **2 只非 Boss 僵尸**（从普通/变异/自爆中按种类等概率可重复抽取；生成点取爆炸点周围环形候选位中导航可走格，全被挡时退回爆炸中心）；战斗阶段计入本回合存活数，需一并击杀才清场。
+- 技能 3 特效与镜头：Boss 爆炸走独立 `ZombieExplosionFx.PlayBoss` 多层特效（白热闪光、火球+高速火星、扩散到约 `2.2×explodeRadius` 直径的双层冲击波环、烟尘环、残留焦痕），尺寸随 `explodeRadius` 缩放；镜头震动 `Shake(0.65, 0.6s)`（自爆僵尸死亡爆炸仍为旧特效与 `Shake(0.22, 0.24s)`）。
+- 技能 1/2 特效：Boss 冲刺期间每 0.05s 在身后留下尘烟+火星拖尾（`BossDashFx.PlayTrail`），撞到墙/空气墙或撞到玩家时在撞击点爆出碎片/火星（`BossDashFx.PlayImpact`）；远程模式与变异僵尸发射的敌方弹体带持续拖尾粒子（`EnemyProjectileView` 内置世界空间拖尾，65 粒/秒），发射瞬间有酸液喷溅（`EnemyProjectileFx.PlayLaunch`），命中玩家或到期时爆出酸液溅射（`EnemyProjectileFx.PlayImpact`）。
 - Boss 战区域与空气墙：场景根对象 `BossSpawnZone` 的 `zoneCollider` 定义触发区（x 57~88、y -40~-35），`SpawnPoint` 为 Boss 生成点（71.5, -48.5），`Barrier` 子物体的碰撞体定义空气墙区域（当前 x 70.5~74.5、y -35~-34，即底部房间通往走廊的口子）。Boss 生成（开战）时升起空气墙，位于独立层 `BossBarrier`（层 8，阻挡玩家层 6 与僵尸/Boss 默认层 0，子弹忽略该层可穿透）；Boss 被击杀、玩家死亡或重开时移除。
 - 面板可调范围（UI 限幅）：近战：攻击 0~200 / 距离 0.2~3 / 间隔 0.1~5s / Body Scale 0.5~4；远程：Duration 0~15 / Cooldown 0~60 / Range 1~20 / Damage 0~300 / Interval 0.1~5 / Projectile Speed 1~40 / Lifetime 0.2~10；冲刺：Speed 1~30 / Damage 0~300 / Cooldown 0~60 / Trigger Range 1~20 / Max Duration 0.2~10；爆炸：Charge Time 0~10 / Radius 0.5~15 / Damage 0~300 / Cooldown 0~60 / Trigger Range 1~20。
 
