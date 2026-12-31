@@ -2,6 +2,7 @@
 namespace ZombieDoomsday.PlayModeTests
 {
     using System.Collections;
+    using System.Linq;
     using NUnit.Framework;
     using UnityEngine;
     using UnityEngine.SceneManagement;
@@ -34,7 +35,7 @@ namespace ZombieDoomsday.PlayModeTests
         }
 
         [UnityTest]
-        public IEnumerator PistolSupply_RefillsOnlyPistolEvenWhileHoldingRifle()
+        public IEnumerator RifleSupply_RefillsOnlyRifleWhileHoldingShotgun()
         {
             yield return SceneManager.LoadSceneAsync(SceneName);
             yield return null;
@@ -42,30 +43,39 @@ namespace ZombieDoomsday.PlayModeTests
             var inventory = (WeaponInventory)typeof(CombatDirector)
                 .GetField("inventory", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
                 .GetValue(run);
-            var pistol = inventory.Current;
-            pistol.TryFire();
-            pistol.TryReload();
-            pistol.Tick(2);
-            pistol.TryFire();
-            run.DebugSetGold(500);
-            var rifleShop = GameObject.Find("WeaponBuyPoint").GetComponent<WeaponPurchasePointView>();
-            Assert.IsTrue(rifleShop.Interact("buy-rifle").IsSuccess);
-            Assert.AreEqual("weapon.rifle", run.CurrentWeaponId);
-            inventory.Current.TryFire();
-            var box = GameObject.Find("PistolAmmoPoint").GetComponent<WeaponPurchasePointView>();
+            var shops = Object.FindObjectsOfType<WeaponPurchasePointView>().ToDictionary(s => s.WeaponConfig.ConfigId);
+            var rifleShop = shops["weapon.rifle"];
+            var shotgunShop = shops["weapon.shotgun"];
             var controller = Object.FindObjectOfType<InteractionController>();
-            Assert.IsFalse(controller.Tick(box.Position, true, false, 0, false).IsSuccess);
-            Assert.AreEqual(InteractionPromptKind.WeaponRefillInsufficientGold, controller.CurrentPrompt.Kind);
-            Assert.AreEqual(50, controller.CurrentPrompt.Cost);
-            Assert.AreEqual("手枪", controller.CurrentPrompt.Label);
-            run.DebugSetGold(100);
-            Assert.IsTrue(controller.Tick(box.Position, true, false, 0, false).IsSuccess);
-            Assert.IsTrue(pistol.IsAmmoFull);
+
+            run.DebugSetGold(1200);
+            Assert.IsTrue(controller.Tick(rifleShop.Position, true, false, 0, false).IsSuccess);
+            Assert.AreEqual(800, run.Gold);
             Assert.AreEqual("weapon.rifle", run.CurrentWeaponId);
-            Assert.AreEqual(23, run.AmmoInMagazine);
+            var rifle = inventory.Current;
+            rifle.TryFire();
+            rifle.TryReload();
+            rifle.Tick(5);
+            rifle.TryFire();
+            Assert.AreEqual(23, rifle.AmmoInMagazine);
+            Assert.AreEqual(119, rifle.ReserveAmmo);
+
+            Assert.IsTrue(controller.Tick(shotgunShop.Position, true, false, 0, false).IsSuccess);
+            Assert.AreEqual(0, run.Gold);
+            Assert.AreEqual("weapon.shotgun", run.CurrentWeaponId);
+            inventory.Current.TryFire();
+            Assert.IsFalse(controller.Tick(rifleShop.Position, true, false, 0, false).IsSuccess);
+            Assert.AreEqual(InteractionPromptKind.WeaponRefillInsufficientGold, controller.CurrentPrompt.Kind);
+            Assert.AreEqual(100, controller.CurrentPrompt.Cost);
+            Assert.IsFalse(rifle.IsAmmoFull);
+            run.DebugSetGold(200);
+            Assert.IsTrue(controller.Tick(rifleShop.Position, true, false, 0, false).IsSuccess);
+            Assert.IsTrue(rifle.IsAmmoFull);
+            Assert.AreEqual("weapon.shotgun", run.CurrentWeaponId);
+            Assert.AreEqual(5, run.AmmoInMagazine);
             Assert.AreEqual(InteractionPromptKind.WeaponAmmoFull, controller.CurrentPrompt.Kind);
-            Assert.IsFalse(controller.Tick(box.Position, true, false, 0, false).IsSuccess);
-            Assert.AreEqual(50, run.Gold);
+            Assert.IsFalse(controller.Tick(rifleShop.Position, true, false, 0, false).IsSuccess);
+            Assert.AreEqual(100, run.Gold);
             Assert.AreEqual(0, run.Score);
         }
 

@@ -184,7 +184,7 @@ namespace ZombieDoomsday.Gameplay.Combat
 
             // Trigger volumes (boss spawn zone, pickups, bullet bodies...) are gameplay
             // markers, not obstacles: shots only stop on solid world geometry, zombies,
-            // closed doors and standing boards.
+            // and closed doors.
             if (other.isTrigger)
                 return true;
 

@@ -2,6 +2,7 @@
 namespace ZombieDoomsday.PlayModeTests
 {
     using System.Collections;
+    using System.Linq;
     using NUnit.Framework;
     using UnityEngine;
     using UnityEngine.SceneManagement;
@@ -9,6 +10,7 @@ namespace ZombieDoomsday.PlayModeTests
     using ZombieDoomsday.Boot;
     using ZombieDoomsday.Gameplay.Combat;
     using ZombieDoomsday.Gameplay.Rounds;
+    using ZombieDoomsday.Gameplay.Interaction;
     using ZombieDoomsday.Session;
 
     public sealed class CombatSceneSmokeTests
@@ -72,7 +74,12 @@ namespace ZombieDoomsday.PlayModeTests
             // Map-defense behaviour: the first zombie spawns outside the boarded hatch and tears boards.
             var zombie = director.ActiveZombies[0];
             Assert.IsTrue(zombie.IsTearing, "with full boards the zombie must be tearing outside");
-            Assert.Less(zombie.Position.x, -13.5f, "the first zombie spawns west, outside area A");
+            var hatch = Object.FindObjectsOfType<SpawnHatchView>().Single(h => h.HatchId == zombie.HatchId);
+            Assert.IsNull(hatch.LinkedDoor);
+            Vector2 center = hatch.BlockerCollider.bounds.center;
+            Vector2 outward = (Vector2)hatch.SpawnPoint.position - center;
+            Assert.Greater(Vector2.Dot(zombie.Position - center, outward), 0f, "spawn on the exterior side of the boards");
+            Assert.Less(Vector2.Dot(director.PlayerPosition - center, outward), 0f, "player starts inside");
             yield return null;
 
             // Pause freezes both player and zombies.

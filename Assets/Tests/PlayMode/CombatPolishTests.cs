@@ -1,6 +1,7 @@
 namespace ZombieDoomsday.PlayModeTests
 {
     using System.Collections;
+    using System.Collections.Generic;
     using System.Linq;
     using NUnit.Framework;
     using UnityEngine;
@@ -44,32 +45,61 @@ namespace ZombieDoomsday.PlayModeTests
         }
 
         [UnityTest]
-        public IEnumerator ShotThroughClosedHatch_KillsOutsideZombieButLeavesBoardsIntact()
+        public IEnumerator ShotsThroughAllFourHatches_KillOutsideZombiesButLeaveBoardsIntact()
         {
             yield return SceneManager.LoadSceneAsync("Combat");
             yield return null;
             var run = CombatDirector.Instance;
+            run.DebugSetGold(600);
+            foreach (var door in Object.FindObjectsOfType<DoorView>().Where(d => d.DoorId == "door1" || d.DoorId == "door2"))
+                Assert.IsTrue(door.Interact("unlock-" + door.DoorId).IsSuccess);
+            for (int day = 1; day <= 2; day++)
+            {
+                Assert.IsTrue(run.RequestStartNextRound());
+                yield return MapDefenseSmokeTests.ClearLobbyWave(run, 6);
+            }
+
             Assert.IsTrue(run.RequestStartNextRound());
+            var tested = new HashSet<string>();
+            for (int i = 0; i < 4; i++)
+            {
+                yield return ShootThroughBoards(run, tested);
+            }
+            CollectionAssert.AreEquivalent(new[] { "hatch_a_1", "hatch_a_2", "hatch_b_1", "hatch_c_1" }, tested);
+        }
+
+        private static IEnumerator ShootThroughBoards(CombatDirector run, HashSet<string> tested)
+        {
             float deadline = Time.realtimeSinceStartup + 10f;
             while (run.ActiveZombieCount == 0 && Time.realtimeSinceStartup < deadline) yield return null;
+            Assert.Greater(run.ActiveZombieCount, 0);
             var zombie = run.ActiveZombies.First();
+            Assert.IsTrue(tested.Add(zombie.HatchId), zombie.HatchId);
+            int before = run.Kills;
             Assert.IsTrue(zombie.IsTearing);
             var hatch = Object.FindObjectsOfType<SpawnHatchView>().Single(h => h.HatchId == zombie.HatchId);
             Vector2 center = hatch.BlockerCollider.bounds.center;
             Vector2 direction = (zombie.Position - center).normalized;
             int boards = run.GetHatchBoards(hatch.HatchId);
-            Assert.Greater(boards, 0);
+            Assert.AreEqual(6, boards);
+            // Start just inside the opening. Two units back can overlap the lobby weapon stand.
+            Vector2 origin = center - direction;
+            Assert.IsFalse(hatch.BlockerCollider.OverlapPoint(origin));
+            Assert.IsFalse(hatch.BlockerCollider.OverlapPoint(zombie.Position));
+            Assert.IsTrue(Physics2D.LinecastAll(origin, zombie.Position).Any(hit => hit.collider == hatch.BlockerCollider),
+                hatch.HatchId + " must be between the muzzle and the zombie");
             var prefab = Resources.FindObjectsOfTypeAll<BulletView>().First(b => !b.gameObject.scene.IsValid());
             var bullet = Object.Instantiate(prefab);
             try
             {
                 bullet.gameObject.SetActive(true);
-                bullet.Launch(center - direction * 2f, direction, 36f, 9999f, 0.8f,
+                bullet.Launch(origin, direction, 36f, 9999f, 0.8f,
                     CompositionRoot.Instance.Clock, null);
                 deadline = Time.realtimeSinceStartup + 2f;
                 while (bullet.IsLaunched && Time.realtimeSinceStartup < deadline) yield return null;
                 Assert.IsFalse(bullet.IsLaunched);
-                Assert.AreEqual(1, run.Kills);
+                Assert.AreEqual(before + 1, run.Kills, hatch.HatchId);
+                Assert.IsFalse(zombie.IsAlive, hatch.HatchId);
                 Assert.AreEqual(boards, run.GetHatchBoards(hatch.HatchId));
                 Assert.IsTrue(hatch.BlockerCollider.enabled);
             }
