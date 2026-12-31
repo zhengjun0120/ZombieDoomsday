@@ -17,8 +17,8 @@ MonoBehaviour:
   maxHealth: 50
   moveSpeed: 1.8
   tearSecondsPerPlank: 2.5
+  killScore: 100
+  killGold: 100
   attackDamage: 10
   attackRange: 0.85
   attackIntervalSeconds: 1
-  killScore: 50
-  killGold: 50

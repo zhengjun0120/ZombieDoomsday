@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   configId: zombie.boss
   displayName: "\u9996\u9886\u50F5\u5C38"
-  maxHealth: 600
+  maxHealth: 2000
   moveSpeed: 1.4
   tearSecondsPerPlank: 1.5
   killScore: 500

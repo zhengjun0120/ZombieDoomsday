@@ -107,6 +107,27 @@ namespace ZombieDoomsday.EditModeTests
         }
 
         [Test]
+        public void RestoreFullHealth_HealsLivingPlayer_AndIgnoresDeadPlayer()
+        {
+            var player = new PlayerSurvival(Definition(), new StatBlock());
+            Assert.IsFalse(player.RestoreFullHealth(), "already at full health reports no change");
+            Assert.AreEqual(100f, player.Health, 0.0001f);
+
+            player.TakeDamage(40f);
+            Assert.AreEqual(60f, player.Health, 0.0001f);
+            Assert.IsTrue(player.RestoreFullHealth());
+            Assert.AreEqual(100f, player.Health, 0.0001f);
+            Assert.IsFalse(player.RestoreFullHealth(), "full health again: no further change");
+
+            var dead = new PlayerSurvival(Definition(), new StatBlock());
+            dead.TakeDamage(999f);
+            Assert.IsTrue(dead.IsDead);
+            Assert.IsFalse(dead.RestoreFullHealth(), "dead players are left untouched");
+            Assert.AreEqual(0f, dead.Health, 0.0001f);
+            Assert.IsTrue(dead.IsDead);
+        }
+
+        [Test]
         public void MaxHealth_EvaluatesThroughStatBlock()
         {
             var stats = new StatBlock();

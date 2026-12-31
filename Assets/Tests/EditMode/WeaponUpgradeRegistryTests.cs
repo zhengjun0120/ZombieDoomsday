@@ -79,6 +79,30 @@ namespace ZombieDoomsday.EditModeTests
         }
 
         [Test]
+        public void DeviceUpgradeTiers_StackInOrder_WithDistinctSources_AndClearResets()
+        {
+            var registry = new WeaponUpgradeRegistry();
+            var weapon = Weapon("Pistol");
+            Assert.AreEqual(0, registry.GetDeviceUpgradeTier(weapon));
+            Assert.IsFalse(registry.TryAddDeviceUpgrade(weapon, DeviceMods, 2), "cannot skip level 1");
+
+            Assert.IsTrue(registry.TryAddDeviceUpgrade(weapon, DeviceMods, 1));
+            Assert.AreEqual(1, registry.GetDeviceUpgradeTier(weapon));
+            Assert.IsFalse(registry.TryAddDeviceUpgrade(weapon, DeviceMods, 1), "the same level is refused");
+
+            Assert.IsTrue(registry.TryAddDeviceUpgrade(weapon, MysteryMods, 2));
+            Assert.AreEqual(2, registry.GetDeviceUpgradeTier(weapon));
+            Assert.IsTrue(weapon.Stats.HasSource(WeaponUpgradeRegistry.DeviceSourceId), "level 1 keeps the legacy source id");
+            Assert.IsTrue(weapon.Stats.HasSource("upgrade:device:2"), "level 2 gets its own source id");
+            Assert.AreEqual(20f * 1.35f * 1.15f, weapon.Damage, 0.0001f, "levels multiply together");
+            Assert.IsFalse(registry.TryAddDeviceUpgrade(weapon, DeviceMods, 4), "levels must be sequential");
+
+            registry.Clear();
+            Assert.AreEqual(0, registry.GetDeviceUpgradeTier(weapon));
+            Assert.IsFalse(registry.HasDeviceUpgrade(weapon));
+        }
+
+        [Test]
         public void Upgrades_ArePerWeaponInstance_AndClearResets()
         {
             var registry = new WeaponUpgradeRegistry();

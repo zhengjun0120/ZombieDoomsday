@@ -85,6 +85,23 @@ namespace ZombieDoomsday.Gameplay.Player
         }
 
         /// <summary>
+        /// Restores health to MaxHealth (entering intermission tops the player back up).
+        /// A dead player is left untouched. Returns true when health actually changed.
+        /// </summary>
+        public bool RestoreFullHealth()
+        {
+            if (dead)
+            {
+                return false;
+            }
+
+            float max = MaxHealth;
+            bool changed = Health < max;
+            Health = max;
+            return changed;
+        }
+
+        /// <summary>
         /// Applies damage. Invulnerability ignores damage without touching timers; lethal
         /// damage asks the revive check first, which restores full health and starts the
         /// post-revive protection window. Without revive it kills once.

@@ -14,9 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   configId: weapon.shotgun
   displayName: "\u9730\u5F39\u67AA"
-  damage: 18
-  fireInterval: 0.6666667
-  reloadSeconds: 2.4
+  damage: 15
+  fireInterval: 3.25
+  reloadSeconds: 3.5
   magazineSize: 6
   reserveAmmo: 36
   bulletSpeed: 28
@@ -24,7 +24,7 @@ MonoBehaviour:
   muzzleOffset: 0.65
   standingSpread: 10
   movingSpread: 16
-  pelletCount: 8
+  pelletCount: 12
   shellByShellReload: 1
-  purchasePrice: 1200
-  refillPrice: 400
+  purchasePrice: 800
+  refillPrice: 200

@@ -160,5 +160,55 @@ namespace ZombieDoomsday.EditModeTests
             var inventory = new WeaponInventory(2);
             Assert.IsFalse(inventory.AddOrReplaceCurrent(null));
         }
+
+        [Test]
+        public void DefaultInventory_HoldsThreeWeapons_AndSwapCyclesThroughAll()
+        {
+            var a = Make("A", 12);
+            var b = Make("B", 8);
+            var c = Make("C", 6);
+            var inventory = new WeaponInventory();
+            Assert.AreEqual(WeaponInventory.DefaultMaxSlots, inventory.MaxSlots, "default capacity is three weapons");
+            Assert.AreEqual(3, inventory.MaxSlots);
+
+            Assert.IsTrue(inventory.Add(a));
+            Assert.IsTrue(inventory.Add(b));
+            Assert.IsTrue(inventory.Add(c));
+            Assert.AreEqual(3, inventory.Count);
+            Assert.IsFalse(inventory.Add(Make("D", 4)), "a fourth weapon is still refused by Add");
+            Assert.AreEqual(3, inventory.Count);
+
+            Assert.AreSame(a, inventory.Current);
+            Assert.IsTrue(inventory.TrySwap());
+            Assert.AreSame(b, inventory.Current);
+            Assert.IsTrue(inventory.TrySwap());
+            Assert.AreSame(c, inventory.Current);
+            Assert.IsTrue(inventory.TrySwap());
+            Assert.AreSame(a, inventory.Current, "swap cycles back to the first slot after the third weapon");
+        }
+
+        [Test]
+        public void AddOrReplaceCurrent_WithThreeSlots_FillsFreeSlotsBeforeReplacing()
+        {
+            var a = Make("A", 12);
+            var b = Make("B", 8);
+            var c = Make("C", 6);
+            var inventory = new WeaponInventory();
+            inventory.Add(a);
+
+            Assert.IsTrue(inventory.AddOrReplaceCurrent(b));
+            Assert.IsTrue(inventory.AddOrReplaceCurrent(c));
+            Assert.AreEqual(3, inventory.Count);
+            Assert.AreSame(c, inventory.Current);
+            Assert.IsTrue(inventory.TrySwap());
+            Assert.AreSame(a, inventory.Current, "no weapon was replaced while free slots remained");
+            Assert.IsTrue(inventory.TrySwap());
+            Assert.AreSame(b, inventory.Current);
+
+            var d = Make("D", 4);
+            Assert.IsTrue(inventory.AddOrReplaceCurrent(d));
+            Assert.AreEqual(3, inventory.Count);
+            Assert.AreSame(d, inventory.Current, "a fourth weapon replaces the current slot only");
+        }
     }
 }

@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: DropConfig
   m_EditorClassIdentifier: 
   configId: drop.table
-  dropChancePercent: 4
+  dropChancePercent: 10
   doubleDamageWeight: 1
   infiniteAmmoWeight: 1
   ammoRefillWeight: 1

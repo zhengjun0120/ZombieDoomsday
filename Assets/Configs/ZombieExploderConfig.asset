@@ -14,14 +14,14 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   configId: zombie.exploder
   displayName: "\u81EA\u7206\u50F5\u5C38"
-  maxHealth: 60
-  moveSpeed: 1.7
+  maxHealth: 300
+  moveSpeed: 2.5
   tearSecondsPerPlank: 2.5
   killScore: 60
   killGold: 60
   attackDamage: 12
   attackRange: 0.85
-  attackIntervalSeconds: 1.1
+  attackIntervalSeconds: 2.5
   bodyScale: 1.5
-  explosionRadius: 6.1
+  explosionRadius: 4
   explosionDamage: 40

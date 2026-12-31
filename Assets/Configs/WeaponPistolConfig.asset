@@ -14,9 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   configId: weapon.pistol
   displayName: "\u624B\u67AA"
-  damage: 20
-  fireInterval: 0.2
-  reloadSeconds: 1.2
+  damage: 10
+  fireInterval: 0.8
+  reloadSeconds: 3
   magazineSize: 12
   reserveAmmo: 60
   bulletSpeed: 30
@@ -24,4 +24,7 @@ MonoBehaviour:
   muzzleOffset: 0.55
   standingSpread: 2
   movingSpread: 8
+  pelletCount: 1
+  shellByShellReload: 0
+  purchasePrice: 100
   refillPrice: 50
