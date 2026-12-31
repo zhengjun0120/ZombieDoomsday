@@ -8,7 +8,7 @@
 | 版本 | v2.3（v2.2 男性幸存者三视图 + 八向图；取代 v1.0 正俯视方案） |
 | 日期 | 2026-12-25 |
 | 适用工具 | Midjourney、Stable Diffusion（SDXL / Flux）、GPT-Image、即梦等文生图模型 + Aseprite 后处理 |
-| 上游依据 | `docs/第14组-美术资源清单与制作规范.md`（v0.2）、`docs/第14组-软件需求说明书-v2.md`（FR-02-01 八方向移动）、`Assets/Art/P0/README.md`、`docs/art/zombiedoomsday_palette_v0.2.gpl` |
+| 上游依据 | `docs/第14组-美术资源清单与制作规范.md`（v0.2）、`docs/第14组-软件需求说明书v2.md`（FR-02-01 八方向移动）、`Assets/Art/P0/README.md`、`docs/art/zombiedoomsday_palette_v0.2.gpl` |
 
 > **一句话原则**：AI 只负责出「构图与氛围草案」，进入 Unity 的每一张图都必须经过 **抠底 → 整数倍最近邻降采样 → 23 色限色 → 人工清像素** 四道工序，并由美术人工修过像素；**斜俯视下所有可朝向对象一律使用八方向图，不能用一张正俯视图靠引擎 360° 旋转代替**。模型原图不能直接进场景。
 
@@ -728,7 +728,7 @@ docs/art/wastland/
 相关文档：
 
 - `docs/第14组-美术资源清单与制作规范.md`（v0.2，色板、命名前缀与 Sorting Layer 的最终依据）
-- `docs/第14组-软件需求说明书-v2.md`（FR-02-01 玩家八方向移动）
+- `docs/第14组-软件需求说明书v2.md`（FR-02-01 玩家八方向移动）
 - `Assets/Art/P0/README.md`（P0 正俯视占位素材约定，仅作回退参考）
 - `docs/art/zombiedoomsday_palette_v0.2.gpl` / `.hex` / `_preview.png`（锁定色板）
 - `docs/assets-license.md`（素材登记台账）
