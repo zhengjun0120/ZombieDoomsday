@@ -106,18 +106,28 @@ namespace ZombieDoomsday.PlayModeTests
             root.Bus.Publish(new WeaponFired("weapon.rifle", "MK18"));
             yield return new WaitForSeconds(0.58f);
             Assert.AreEqual(1, Playing(root, "Play_Pistol_Shell_Drop"));
-            Assert.AreEqual(2, Playing(root, "Play_Rifle_Shell_Drop"));
+            var brass = root.transform.Find("MK18 brass");
+            Assert.IsNotNull(brass);
+            Assert.AreEqual(0, Playing(root, "Play_Rifle_Shell_Drop"));
+            Assert.AreEqual(2, Playing(brass, "Play_Rifle_Shell_Drop"));
+            var listener = Camera.main.gameObject;
+            Assert.AreEqual(AKRESULT.AK_Success,
+                AkSoundEngine.GetGameObjectDryLevelValue(brass.gameObject, listener, out float brassGain));
+            Assert.AreEqual(0.708f, brassGain, 0.001f);
+            Assert.AreEqual(AKRESULT.AK_Success,
+                AkSoundEngine.GetGameObjectDryLevelValue(root.gameObject, listener, out float sharedGain));
+            Assert.AreEqual(1f, sharedGain, 0.001f);
             root.Bus.Publish(new WeaponFired("weapon.pistol", "手枪"));
             root.Session.RestartSession();
             yield return new WaitForSeconds(0.65f);
             Assert.AreEqual(0, Playing(root, "Play_Pistol_Shell_Drop"));
         }
 
-        private static int Playing(CompositionRoot root, string name)
+        private static int Playing(Component emitter, string name)
         {
             uint count = 32;
             var ids = new uint[count];
-            AkSoundEngine.GetPlayingIDsFromGameObject(root.gameObject, ref count, ids);
+            AkSoundEngine.GetPlayingIDsFromGameObject(emitter.gameObject, ref count, ids);
             uint expected = AkSoundEngine.GetIDFromString(name);
             return ids.Take((int)count).Count(id => AkSoundEngine.GetEventIDFromPlayingID(id) == expected);
         }
