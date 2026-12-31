@@ -344,4 +344,16 @@ namespace ZombieDoomsday.Gameplay.Combat
             Position = position;
         }
     }
+
+    /// <summary>Published once when a boss spawned by a boss zone dies (after its kill rewards).</summary>
+    public readonly struct BossDefeated
+    {
+        public readonly Vector2 Position;
+        public readonly int Round;
+        public BossDefeated(Vector2 position, int round)
+        {
+            Position = position;
+            Round = round;
+        }
+    }
 }

@@ -4826,6 +4826,7 @@ GameObject:
   - component: {fileID: 1910000021}
   - component: {fileID: 1910000023}
   - component: {fileID: 1910000022}
+  - component: {fileID: 1910000024}
   m_Layer: 0
   m_Name: Main Camera
   m_TagString: MainCamera
@@ -29197,6 +29198,9 @@ MonoBehaviour:
   inputConfig: {fileID: 11400000, guid: b0b269e2f103ada4ab4c7a3c09a708d3, type: 2}
   mainCamera: {fileID: 671444575}
   debugHud: {fileID: 181963933}
+  fightBgm: {fileID: 8300000, guid: 75a7bdbd7c28e464280d922d9cd1d42c, type: 3}
+  breakBgm: {fileID: 8300000, guid: 98990837cf96b5c41873f5d749fa994b, type: 3}
+  bossBgm: {fileID: 8300000, guid: 18362e89ce042c349a33e25f206ce989, type: 3}
 --- !u!4 &1679893757
 Transform:
   m_ObjectHideFlags: 0
@@ -37622,6 +37626,14 @@ BoxCollider2D:
   serializedVersion: 2
   m_Size: {x: 4, y: 1}
   m_EdgeRadius: 0
+--- !u!81 &1910000024
+AudioListener:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 671444574}
+  m_Enabled: 1
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

@@ -24,12 +24,16 @@ namespace ZombieDoomsday.Boot
         [SerializeField] private InputConfigAsset inputConfig;
         [SerializeField] private Camera mainCamera;
         [SerializeField] private DebugHudView debugHud;
+        [SerializeField] private AudioClip fightBgm;
+        [SerializeField] private AudioClip breakBgm;
+        [SerializeField] private AudioClip bossBgm;
 
         private EventBus bus;
         private GameClock clock;
         private LegacyInputSource input;
         private GameSession session;
         private AudioService audio;
+        private BgmService bgm;
 
         public GameSession Session => session;
         public IGameClock Clock => clock;
@@ -67,6 +71,7 @@ namespace ZombieDoomsday.Boot
             input = new LegacyInputSource(inputConfig, mainCamera, IsPointerOverUi);
             session = new GameSession(bus, clock, sessionConfig);
             audio = new AudioService(bus, gameObject);
+            bgm = new BgmService(bus, gameObject, fightBgm, breakBgm, bossBgm);
 
             if (debugHud != null)
             {
@@ -125,6 +130,8 @@ namespace ZombieDoomsday.Boot
             session.Shutdown("exit");
             audio?.Dispose();
             audio = null;
+            bgm?.Dispose();
+            bgm = null;
             bus.Dispose();
             clock.SetRunning(true);
             GameLog.Info(GameLog.Cleanup, "composition root disposed");

@@ -1939,6 +1939,10 @@ namespace ZombieDoomsday.Gameplay.Combat
 
             int round = roundFlow != null ? roundFlow.RoundNumber : 1;
             bus.Publish(new ZombieKilled(position, round));
+            if (isBoss)
+            {
+                bus.Publish(new BossDefeated(position, round));
+            }
 
             if (rewards != null)
             {
