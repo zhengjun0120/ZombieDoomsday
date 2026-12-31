@@ -97,7 +97,7 @@ docs/             课程文档（Word 和 Markdown）
 
 - [可行性研究报告](docs/第14组-可行性研究报告.docx)
 - [项目开发计划](docs/第14组-项目开发计划.docx)
-- [软件需求说明书](docs/第14组-软件需求说明书.docx)
+- [软件需求说明书](docs/第14组-软件需求说明书v2.docx)
 
 Markdown 版本在 `docs/` 目录下，和 Word 内容同步。
 
